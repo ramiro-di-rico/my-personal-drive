@@ -214,3 +214,19 @@ public sealed class GraphSharingLink
     [JsonPropertyName("webUrl")]
     public string WebUrl { get; set; } = string.Empty;
 }
+
+/// <summary>The slice of <c>GET /me/drive</c> the storage badge needs.</summary>
+public sealed class GraphDriveInfo
+{
+    [JsonPropertyName("quota")]
+    public GraphDriveQuota? Quota { get; set; }
+}
+
+public sealed class GraphDriveQuota
+{
+    [JsonPropertyName("total")]
+    public long? Total { get; set; }
+
+    [JsonPropertyName("used")]
+    public long? Used { get; set; }
+}

@@ -59,6 +59,9 @@ public sealed class GenericCloudDriveProvider : ICloudDriveProvider, IDriveOpera
 
     public IProviderDiagnostics? Diagnostics => null;
 
+    /// <summary>No backend behind this stub, so there is nothing to ask.</summary>
+    public IStorageUsageSource? StorageUsage => null;
+
     public IDeltaSource? DeltaSource => null;
 
     public event EventHandler<ProviderActivity>? Activity;

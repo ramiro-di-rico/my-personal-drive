@@ -11,7 +11,7 @@ namespace MyPersonalDrive.Services.Providers.Proton;
 /// 1:1 onto the interface; everything else in the app talks to the facade.
 /// See docs/PLAN-CLOUD-PROVIDERS.md P1.
 /// </summary>
-public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations, IDriveAuthenticator, IRemoteViewInvalidator, IProviderDiagnostics
+public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations, IDriveAuthenticator, IRemoteViewInvalidator, IProviderDiagnostics, IStorageUsageSource
 {
     private readonly ProtonDriveService _service;
     private readonly ProtonPathSyntax _paths = new();
@@ -63,6 +63,9 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
 
     public IProviderDiagnostics? Diagnostics => this;
 
+    /// <summary>Usage only: the CLI has no account/quota command, so there is no total to report.</summary>
+    public IStorageUsageSource? StorageUsage => this;
+
     /// <summary>The CLI has no delta/events command (docs/PLAN-LOCAL-SYNC.md §6.2/Appendix A, docs/PLAN-CLOUD-PROVIDERS.md P8).</summary>
     public IDeltaSource? DeltaSource => null;
 
@@ -109,4 +112,7 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
 
     Task<string?> IProviderDiagnostics.GetVersionAsync(CancellationToken cancellationToken)
         => _service.GetCliVersionAsync(cancellationToken);
+
+    async Task<StorageUsage> IStorageUsageSource.GetStorageUsageAsync(CancellationToken cancellationToken)
+        => new(await _service.GetTotalSizeAsync("/my-files", cancellationToken), TotalBytes: null);
 }

@@ -234,6 +234,7 @@ public class DeltaRemoteScannerTests : IDisposable
         public IProviderPathSyntax Paths { get; } = new FakePathSyntax(comparison);
         public IRemoteViewInvalidator? RemoteView => null;
         public IProviderDiagnostics? Diagnostics => null;
+        public IStorageUsageSource? StorageUsage => null;
         public IDeltaSource? DeltaSource => deltaSource;
         public event EventHandler<ProviderActivity>? Activity;
         public event EventHandler<string>? ListingParseWarning;

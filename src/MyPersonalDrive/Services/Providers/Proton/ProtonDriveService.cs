@@ -79,6 +79,38 @@ public sealed class ProtonDriveService
     public Task LogoutAsync(CancellationToken cancellationToken = default)
         => _executor.ExecuteAsync(["auth", "logout"], cancellationToken);
 
+    /// <summary>
+    /// Total size of everything under <paramref name="path"/>, trashed items included
+    /// (`filesystem size --json`, verified against cli-drive 0.8: <c>{"size":N,"numberOfDescendants":M}</c>).
+    /// It walks the whole tree, so it is slow on a large drive — callers should not poll it.
+    /// </summary>
+    public async Task<long> GetTotalSizeAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var output = await _executor.ExecuteAsync(["filesystem", "size", "--json", path], cancellationToken);
+        foreach (var line in output.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith('{'))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var document = System.Text.Json.JsonDocument.Parse(trimmed);
+                if (document.RootElement.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes))
+                {
+                    return bytes;
+                }
+            }
+            catch (System.Text.Json.JsonException)
+            {
+            }
+        }
+
+        throw new InvalidOperationException("The Proton Drive CLI returned no size for the folder.");
+    }
+
     public Task<IReadOnlyList<DriveItem>> GetChildrenAsync(string path, CancellationToken cancellationToken = default)
         => LoadFolderAsync(path, cancellationToken);
 

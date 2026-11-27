@@ -254,5 +254,16 @@ public static class DriveDatabaseMigrations
         new SqliteMigration(9, """
             CREATE INDEX IF NOT EXISTS idx_SyncQueue_Path ON SyncQueue(PairId, RelativePath);
             """),
+        // The account's last reported storage usage, so the header badge can show it immediately on
+        // a provider switch instead of waiting for the provider (Proton's takes a full tree walk).
+        // One row per account; TotalBytes is NULL when the backend reports usage without a limit.
+        new SqliteMigration(10, """
+            CREATE TABLE StorageUsage (
+                AccountKey TEXT NOT NULL PRIMARY KEY,
+                UsedBytes  INTEGER NOT NULL,
+                TotalBytes INTEGER,
+                FetchedAt  TEXT NOT NULL
+            );
+            """),
     ];
 }

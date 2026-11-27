@@ -364,6 +364,7 @@ public class RemoteScannerTests
         public IProviderPathSyntax Paths { get; } = new FakePathSyntax(allowsDuplicateNames);
         public IRemoteViewInvalidator? RemoteView => null;
         public IProviderDiagnostics? Diagnostics => null;
+        public IStorageUsageSource? StorageUsage => null;
         public IDeltaSource? DeltaSource => null;
         public event EventHandler<ProviderActivity>? Activity;
         public event EventHandler<string>? ListingParseWarning;

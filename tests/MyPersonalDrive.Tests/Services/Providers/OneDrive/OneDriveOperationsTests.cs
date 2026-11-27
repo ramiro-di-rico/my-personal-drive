@@ -41,6 +41,34 @@ public class OneDriveOperationsTests : IDisposable
     }
 
     [Fact]
+    public async Task GetStorageUsageAsync_ReadsDriveQuota()
+    {
+        _handler.When(request => request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.EndsWith("/me/drive", StringComparison.Ordinal), _ =>
+            FakeHttpMessageHandler.Json(HttpStatusCode.OK, """
+                {"quota":{"total":1099511627776,"used":754974720,"remaining":1098756653056,"state":"normal"}}
+                """));
+
+        var usage = await _sut.GetStorageUsageAsync();
+
+        Assert.Equal(754974720, usage.UsedBytes);
+        Assert.Equal(1099511627776, usage.TotalBytes);
+    }
+
+    [Fact]
+    public async Task GetStorageUsageAsync_TreatsAZeroTotalAsNoLimit()
+    {
+        _handler.When(request => request.Method == HttpMethod.Get && request.RequestUri!.AbsolutePath.EndsWith("/me/drive", StringComparison.Ordinal), _ =>
+            FakeHttpMessageHandler.Json(HttpStatusCode.OK, """
+                {"quota":{"total":0,"used":42}}
+                """));
+
+        var usage = await _sut.GetStorageUsageAsync();
+
+        Assert.Equal(42, usage.UsedBytes);
+        Assert.Null(usage.TotalBytes);
+    }
+
+    [Fact]
     public async Task ListFolderAsync_FollowsNextLinkToExhaustion()
     {
         _handler.When(request => request.Method == HttpMethod.Get, request =>

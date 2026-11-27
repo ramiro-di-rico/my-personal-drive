@@ -61,6 +61,9 @@ public sealed class OneDriveProvider : ICloudDriveProvider, IDisposable
     /// <summary>No external binary to version — there is nothing for this to report.</summary>
     public IProviderDiagnostics? Diagnostics => null;
 
+    /// <summary>Graph's <c>drive.quota</c> — total and used for the whole account.</summary>
+    public IStorageUsageSource? StorageUsage => _operations;
+
     /// <summary>Graph's whole-drive delta query — see docs/PLAN-CLOUD-PROVIDERS.md P8.</summary>
     public IDeltaSource? DeltaSource => _operations;
 

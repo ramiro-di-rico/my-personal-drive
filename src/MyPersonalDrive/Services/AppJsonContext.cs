@@ -21,6 +21,7 @@ namespace MyPersonalDrive.Services;
 [JsonSerializable(typeof(GraphUser))]
 [JsonSerializable(typeof(GraphItemsPage))]
 [JsonSerializable(typeof(GraphDriveItem))]
+[JsonSerializable(typeof(GraphDriveInfo))]
 [JsonSerializable(typeof(GraphDeltaPage))]
 [JsonSerializable(typeof(GraphErrorEnvelope))]
 [JsonSerializable(typeof(GraphCopyMonitorStatus))]

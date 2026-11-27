@@ -12,7 +12,7 @@ namespace MyPersonalDrive.Services.Providers.OneDrive;
 /// <c>Providers.Proton.ProtonDriveService</c> but a Graph request instead of a CLI process — see
 /// docs/PLAN-CLOUD-PROVIDERS.md §4.3 for the request-by-request mapping this follows.
 /// </summary>
-public sealed class OneDriveOperations : IDriveOperations, IDeltaSource
+public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorageUsageSource
 {
     private const string BaseUrl = "https://graph.microsoft.com/v1.0/me/drive";
 
@@ -31,6 +31,18 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource
     public OneDriveOperations(GraphHttpClient http)
     {
         _http = http;
+    }
+
+    public async Task<StorageUsage> GetStorageUsageAsync(CancellationToken cancellationToken = default)
+    {
+        const string url = $"{BaseUrl}?$select=quota";
+        using var response = await _http.SendAsync("GET drive?$select=quota", () => new HttpRequestMessage(HttpMethod.Get, url), cancellationToken);
+        var drive = await response.Content.ReadFromJsonAsync(AppJsonContext.Default.GraphDriveInfo, cancellationToken);
+        var quota = drive?.Quota
+            ?? throw new DriveException(url, (int)response.StatusCode, string.Empty, string.Empty, "OneDrive returned no quota.", DriveErrorKind.Unknown);
+
+        // Graph sends total = 0 for drives that have no fixed limit; a 0 B ceiling would read as "full".
+        return new StorageUsage(quota.Used ?? 0, quota.Total is > 0 ? quota.Total : null);
     }
 
     public async Task<IReadOnlyList<DriveItem>> ListFolderAsync(string path, CancellationToken cancellationToken = default)

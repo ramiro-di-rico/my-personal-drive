@@ -60,6 +60,7 @@ public partial class App : Application
             var mainWindowViewModel = new MainWindowViewModel(
                 primary.Provider, primary.CacheService, settings, syncPanelViewModel, releaseFeed: new CliReleaseFeed(),
                 metricsStore: primary.MetricsStore,
+                usageStore: primary.UsageStore,
                 statsScanner: new FolderStatsScanner(primary.Provider),
                 providerCatalog: catalog,
                 previewLoader: new TextFilePreviewService(primary.Provider.Operations),
@@ -77,6 +78,7 @@ public partial class App : Application
                 mainWindowViewModel.AddBrowsableAccount(
                     other.Provider, other.CacheService,
                     metricsStore: other.MetricsStore,
+                    usageStore: other.UsageStore,
                     statsScanner: new FolderStatsScanner(other.Provider),
                     previewLoader: new TextFilePreviewService(other.Provider.Operations),
                     imagePreviewLoader: new ImageFilePreviewService(other.Provider.Operations),
@@ -147,6 +149,7 @@ public partial class App : Application
         // per P7, once per active provider rather than once for the whole app.
         var syncStateStore = new SyncStateStore(dbPath, accountKey);
         var metricsStore = new FolderMetricsStore(dbPath, accountKey);
+        var usageStore = new StorageUsageStore(dbPath, accountKey);
 
         // One suppressor per context, shared only by that context's own executor/scheduler pair
         // (which registers its own writes and deletions) and that pair's own watchers (which
@@ -181,6 +184,6 @@ public partial class App : Application
             // MainWindowViewModel's own IsAuthenticated field selection.
             isAuthenticated: () => settings.Load().IsProviderAuthenticated(provider.Id));
 
-        return new AccountSyncContext(provider, accountKey, provider.DisplayName, cacheService, syncStateStore, metricsStore, syncExecutor, syncScheduler);
+        return new AccountSyncContext(provider, accountKey, provider.DisplayName, cacheService, syncStateStore, metricsStore, usageStore, syncExecutor, syncScheduler);
     }
 }

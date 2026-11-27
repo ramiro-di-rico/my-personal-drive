@@ -50,6 +50,33 @@ public class GoogleDriveOperationsTests : IDisposable
     private void WhenGet(string decodedUrlContains, Func<HttpRequestMessage, HttpResponseMessage> respond)
         => _handler.When(request => request.Method == HttpMethod.Get && DecodedUrlContains(request, decodedUrlContains), respond);
 
+    // Drive sends storageQuota's int64 values as JSON strings, and omits `limit` on unlimited plans.
+    [Fact]
+    public async Task GetStorageUsageAsync_ReadsStringEncodedQuota()
+    {
+        WhenGet("about?fields=storageQuota", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """
+            {"storageQuota":{"limit":"16106127360","usage":"5368709120"}}
+            """));
+
+        var usage = await _sut.GetStorageUsageAsync();
+
+        Assert.Equal(5368709120, usage.UsedBytes);
+        Assert.Equal(16106127360, usage.TotalBytes);
+    }
+
+    [Fact]
+    public async Task GetStorageUsageAsync_HasNoTotal_WhenThePlanIsUnlimited()
+    {
+        WhenGet("about?fields=storageQuota", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """
+            {"storageQuota":{"usage":"1000"}}
+            """));
+
+        var usage = await _sut.GetStorageUsageAsync();
+
+        Assert.Equal(1000, usage.UsedBytes);
+        Assert.Null(usage.TotalBytes);
+    }
+
     [Fact]
     public async Task ListFolderAsync_FollowsNextPageTokenToExhaustion()
     {

@@ -13,6 +13,20 @@ namespace MyPersonalDrive.Tests.Services.Providers.Proton;
 public class ProtonDriveProviderTests
 {
     [Fact]
+    public async Task StorageUsage_ReportsTheCliTreeSize_WithoutATotal()
+    {
+        var executor = new FakeCliExecutor();
+        executor.EnqueueOutput("""{"size":11248737800,"numberOfDescendants":5444}""");
+        var provider = new ProtonDriveProvider(new ProtonDriveService(executor));
+
+        var usage = await provider.StorageUsage!.GetStorageUsageAsync();
+
+        Assert.Equal(11248737800, usage.UsedBytes);
+        Assert.Null(usage.TotalBytes);
+        Assert.Equal(["filesystem", "size", "--json", "/my-files"], executor.Calls.Single().Arguments);
+    }
+
+    [Fact]
     public async Task Listing_RaisesStartedThenFinished_WithTheCommandLineAsLabel()
     {
         var executor = new FakeCliExecutor();

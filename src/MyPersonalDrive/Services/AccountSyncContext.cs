@@ -17,5 +17,6 @@ public sealed record AccountSyncContext(
     DriveCacheService CacheService,
     SyncStateStore StateStore,
     FolderMetricsStore MetricsStore,
+    StorageUsageStore UsageStore,
     SyncExecutor Executor,
     SyncScheduler Scheduler);

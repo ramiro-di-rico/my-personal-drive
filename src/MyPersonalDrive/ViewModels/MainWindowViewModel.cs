@@ -28,6 +28,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private readonly AppSettingsService _settings;
     private readonly IProviderCatalog _providerCatalog;
     private FolderMetricsStore? _metricsStore;
+    private StorageUsageStore? _usageStore;
     private FolderStatsScanner? _statsScanner;
     private CancellationTokenSource? _deepScanCts;
     private readonly Stack<string> _navigationHistory = new();
@@ -59,7 +60,8 @@ public sealed class MainWindowViewModel : ObservableObject
         FolderStatsScanner? StatsScanner,
         ITextFilePreviewLoader? PreviewLoader,
         IImageFilePreviewLoader? ImagePreviewLoader,
-        IPdfFilePreviewLoader? PdfPreviewLoader);
+        IPdfFilePreviewLoader? PdfPreviewLoader,
+        StorageUsageStore? UsageStore);
 
     private readonly List<BrowserAccountSession> _browserSessions = new();
     // Doubled from CommandLogBuffer's own default (200): with two provider sessions able to be
@@ -112,6 +114,19 @@ public sealed class MainWindowViewModel : ObservableObject
     // full of files (docs/PLAN-UX-ROUND-2.md §3).
     private bool _quotaUsedIsKnown;
     private bool _quotaUsedIsPartial;
+
+    // What the provider itself says about the account (IStorageUsageSource). Tied to the provider
+    // instance it came from: the same ProviderId can be a different account after a switch.
+    private long? _quotaTotalBytes;
+    private StorageUsage? _accountUsage;
+    private ICloudDriveProvider? _accountUsageProvider;
+    private DateTimeOffset _accountUsageFetchedAtUtc;
+    private bool _accountUsageInFlight;
+
+    // Until the stored figure has been read, a refresh would race it and could be overwritten by
+    // an older row; the refresh waits for the read to finish.
+    private bool _accountUsageStoreLoaded;
+    private static readonly TimeSpan AccountUsageMaxAge = TimeSpan.FromMinutes(2);
     private DriveErrorKind _lastErrorKind = DriveErrorKind.Unknown;
 
     private bool _isStatusPanelVisible;
@@ -359,8 +374,11 @@ public sealed class MainWindowViewModel : ObservableObject
         IImageFilePreviewLoader? imagePreviewLoader = null,
         IPdfFilePreviewLoader? pdfPreviewLoader = null,
         LocalFileSystemService? localFileSystem = null,
-        IPdfMergeService? pdfMerge = null)
+        IPdfMergeService? pdfMerge = null,
+        StorageUsageStore? usageStore = null)
     {
+        _usageStore = usageStore;
+        _accountUsageStoreLoaded = usageStore is null;
         // Same shape as the preview loaders above: a real default so the app needs no container,
         // an injection point so view-model tests never touch PdfPig or the filesystem.
         _pdfMerge = pdfMerge ?? new PdfMergeService();
@@ -501,7 +519,8 @@ public sealed class MainWindowViewModel : ObservableObject
         UpdateConnectionTelemetry();
         UpdateQuotaMetrics();
 
-        _browserSessions.Add(new BrowserAccountSession(_provider, _cacheService, _metricsStore, _statsScanner, previewLoader, imagePreviewLoader, pdfPreviewLoader));
+        _browserSessions.Add(new BrowserAccountSession(_provider, _cacheService, _metricsStore, _statsScanner, previewLoader, imagePreviewLoader, pdfPreviewLoader, _usageStore));
+        LoadStoredAccountUsage();
 
         // Every derived label on this view model reads through Loc at get time, so a language
         // change only has to tell the bindings to re-read (docs/PLAN-I18N.md §3). The view model
@@ -521,8 +540,9 @@ public sealed class MainWindowViewModel : ObservableObject
         FolderStatsScanner? statsScanner = null,
         ITextFilePreviewLoader? previewLoader = null,
         IImageFilePreviewLoader? imagePreviewLoader = null,
-        IPdfFilePreviewLoader? pdfPreviewLoader = null)
-        => _browserSessions.Add(new BrowserAccountSession(provider, cacheService, metricsStore, statsScanner, previewLoader, imagePreviewLoader, pdfPreviewLoader));
+        IPdfFilePreviewLoader? pdfPreviewLoader = null,
+        StorageUsageStore? usageStore = null)
+        => _browserSessions.Add(new BrowserAccountSession(provider, cacheService, metricsStore, statsScanner, previewLoader, imagePreviewLoader, pdfPreviewLoader, usageStore));
 
     public ObservableCollection<DriveNodeViewModel> RootItems { get; }
 
@@ -809,15 +829,11 @@ public sealed class MainWindowViewModel : ObservableObject
     public bool IsQuotaUsageKnown => _quotaUsedIsKnown;
 
     /// <summary>
-    /// The header gauge: what was measured, and nothing else.
-    ///
-    /// It used to read "— / 500 GB" — and that 500 GB was a per-provider constant, not the
-    /// account's quota. A Proton free account is 5 GB; an S3 bucket has no quota at all, and was
-    /// being told it had 5 TB. Round 2's U3 established that the app must not conflate "unknown"
-    /// with a number, and fixed the used half of this very string while the total half went on
-    /// asserting. There is no quota API on the provider seam yet, so the honest version of this
-    /// gauge has no denominator, no percentage and no bar — all three were derived from the
-    /// constant. When a provider can report a real total, it comes from the provider.
+    /// The header gauge. With a provider that can report account usage
+    /// (<see cref="IStorageUsageSource"/>) it is the real figure, with a total when the backend
+    /// has one. Otherwise — or until the first answer arrives — it falls back to what was measured
+    /// from the root listing, labelled as a lower bound. Never a per-provider constant: the old
+    /// "— / 500 GB" asserted a quota nobody had reported (docs/PLAN-UX-ROUND-4.md Y2).
     /// </summary>
     public string QuotaDisplay
     {
@@ -829,6 +845,11 @@ public sealed class MainWindowViewModel : ObservableObject
             }
 
             var used = ByteSize.Format(_quotaUsedBytes);
+            if (_quotaTotalBytes is { } total)
+            {
+                return Loc.F(StringKeys.Quota.UsedOf, used, ByteSize.Format(total));
+            }
+
             return _quotaUsedIsPartial
                 ? Loc.F(StringKeys.Quota.UsedAtLeast, used)
                 : Loc.F(StringKeys.Quota.Used, used);
@@ -836,9 +857,25 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>Explains what the figure above actually counted, and what is still not known.</summary>
-    public string QuotaTooltip => _quotaUsedIsPartial
-        ? Loc.T(StringKeys.Quota.TooltipPartial)
-        : Loc.T(StringKeys.Quota.TooltipExact);
+    public string QuotaTooltip
+    {
+        get
+        {
+            if (_quotaTotalBytes is not null)
+            {
+                return Loc.T(StringKeys.Quota.TooltipAccount);
+            }
+
+            if (_quotaUsedIsPartial)
+            {
+                return Loc.T(StringKeys.Quota.TooltipPartial);
+            }
+
+            return Loc.T(_accountUsage is not null && _accountUsageProvider == _provider
+                ? StringKeys.Quota.TooltipAccountNoTotal
+                : StringKeys.Quota.TooltipExact);
+        }
+    }
 
     /// <summary>
     /// What the listing is ordered by. Clicking the active key again flips the direction, which is
@@ -1731,6 +1768,12 @@ public sealed class MainWindowViewModel : ObservableObject
             SetStatus(StringKeys.Status.AuthSigningOut, _provider.DisplayName);
             await _provider.Auth.LogoutAsync();
             IsAuthenticated = false;
+            _accountUsage = null;
+            if (_usageStore is { } usageStore)
+            {
+                await usageStore.ClearAsync();
+            }
+
             _settings.Update(settings => settings.SetProviderAuthenticated(_provider.Id, false));
             UpdateConnectionTelemetry();
             UpdateQuotaMetrics();
@@ -1817,6 +1860,12 @@ public sealed class MainWindowViewModel : ObservableObject
         _provider = session.Provider;
         _cacheService = session.CacheService;
         _metricsStore = session.MetricsStore;
+        _usageStore = session.UsageStore;
+        // Whatever the previous account reported stays in the database under its own key; here it
+        // only has to stop being shown, and the new account's stored figure takes its place.
+        _accountUsage = null;
+        _accountUsageProvider = null;
+        _accountUsageStoreLoaded = _usageStore is null;
         _statsScanner = session.StatsScanner;
         Preview.SetLoaders(session.PreviewLoader, session.ImagePreviewLoader, session.PdfPreviewLoader);
         _rootPath = _provider.Id == ProviderId.Proton ? "/my-files" : "/";
@@ -1848,6 +1897,7 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SearchText));
         FilterSummary = string.Empty;
 
+        LoadStoredAccountUsage();
         UpdateQuotaMetrics();
         UpdateConnectionTelemetry();
 
@@ -3718,31 +3768,158 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public void UpdateQuotaMetrics()
     {
-
-        // Only the root listing stands in for "account usage" here — there's no real quota API on
-        // the provider seam yet, so this is an approximation. Recomputing it from whatever subfolder
-        // is currently browsed would make the gauge jump to near-zero on every navigation.
-        if (_currentPath == _rootPath)
+        if (_provider.StorageUsage is not null && IsAuthenticated)
         {
-            var files = _loadedItems.Where(i => !i.IsFolder).ToList();
-            var sized = files.Where(i => i.Size.HasValue).ToList();
-
-            _quotaUsedBytes = sized.Sum(i => i.Size!.Value);
-
-            // "No files at all" is a real zero. "Files, none of which reported a size" is not —
-            // that's a provider that doesn't populate the field (Google-native Docs have no size
-            // whatsoever, PLAN-CLOUD-PROVIDERS.md §8.4) and summing it yields a confident 0 B.
-            _quotaUsedIsKnown = files.Count == 0 || sized.Count > 0;
-
-            // Almost always true, and honestly so: the sum covers the root's own files only, so
-            // any subfolder at all makes it a lower bound rather than a total.
-            _quotaUsedIsPartial = sized.Count < files.Count || _loadedItems.Any(i => i.IsFolder);
+            RequestAccountUsageRefresh();
         }
 
+        if (_accountUsage is { } usage && ReferenceEquals(_accountUsageProvider, _provider) && IsAuthenticated)
+        {
+            _quotaUsedBytes = usage.UsedBytes;
+            _quotaTotalBytes = usage.TotalBytes;
+            _quotaUsedIsKnown = true;
+            _quotaUsedIsPartial = false;
+        }
+        else
+        {
+            _quotaTotalBytes = null;
+
+            // Only the root listing stands in for "account usage" here when the provider cannot (or
+            // not yet) say — an approximation. Recomputing it from whatever subfolder is currently
+            // browsed would make the gauge jump to near-zero on every navigation.
+            if (_currentPath == _rootPath)
+            {
+                var files = _loadedItems.Where(i => !i.IsFolder).ToList();
+                var sized = files.Where(i => i.Size.HasValue).ToList();
+
+                _quotaUsedBytes = sized.Sum(i => i.Size!.Value);
+
+                // "No files at all" is a real zero. "Files, none of which reported a size" is not —
+                // that's a provider that doesn't populate the field (Google-native Docs have no size
+                // whatsoever, PLAN-CLOUD-PROVIDERS.md §8.4) and summing it yields a confident 0 B.
+                _quotaUsedIsKnown = files.Count == 0 || sized.Count > 0;
+
+                // Almost always true, and honestly so: the sum covers the root's own files only, so
+                // any subfolder at all makes it a lower bound rather than a total.
+                _quotaUsedIsPartial = sized.Count < files.Count || _loadedItems.Any(i => i.IsFolder);
+            }
+        }
+
+        RaiseQuotaChanged();
+    }
+
+    private void RaiseQuotaChanged()
+    {
         OnPropertyChanged(nameof(QuotaUsedBytes));
         OnPropertyChanged(nameof(QuotaDisplay));
         OnPropertyChanged(nameof(QuotaTooltip));
         OnPropertyChanged(nameof(IsQuotaUsageKnown));
+    }
+
+    /// <summary>
+    /// Asks the provider for the account's real usage, at most once per <see cref="AccountUsageMaxAge"/>
+    /// and never two at a time — Proton's answer walks the whole tree through the one CLI process.
+    /// A failed query keeps whatever was shown before; the badge is not worth an error banner.
+    /// </summary>
+    private void RequestAccountUsageRefresh()
+    {
+        var provider = _provider;
+        var source = provider.StorageUsage;
+        if (source is null || _accountUsageInFlight || !_accountUsageStoreLoaded)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(_accountUsageProvider, provider) && _timeProvider.GetUtcNow() - _accountUsageFetchedAtUtc < AccountUsageMaxAge)
+        {
+            return;
+        }
+
+        _accountUsageInFlight = true;
+        _ = FetchAccountUsageAsync(provider, source, _usageStore);
+    }
+
+    /// <summary>
+    /// Reads the account's last stored usage so the badge has something true to show the instant the
+    /// provider is switched to. Its age is kept, so a stale row is still refreshed straight away.
+    /// </summary>
+    private void LoadStoredAccountUsage()
+    {
+        var store = _usageStore;
+        var provider = _provider;
+        if (store is null)
+        {
+            return;
+        }
+
+        _ = LoadAsync();
+
+        async Task LoadAsync()
+        {
+            StoredStorageUsage? stored = null;
+            try
+            {
+                stored = await store.GetAsync();
+            }
+            catch (Exception)
+            {
+                // Nothing stored is the same as a first run: the provider will be asked.
+            }
+
+            if (!ReferenceEquals(provider, _provider) || !ReferenceEquals(store, _usageStore))
+            {
+                return;
+            }
+
+            if (stored is not null && _accountUsage is null)
+            {
+                _accountUsage = stored.Usage;
+                _accountUsageProvider = provider;
+                _accountUsageFetchedAtUtc = stored.FetchedAt;
+            }
+
+            _accountUsageStoreLoaded = true;
+            UpdateQuotaMetrics();
+        }
+    }
+
+    private async Task FetchAccountUsageAsync(ICloudDriveProvider provider, IStorageUsageSource source, StorageUsageStore? store)
+    {
+        try
+        {
+            var usage = await source.GetStorageUsageAsync();
+            _accountUsageFetchedAtUtc = _timeProvider.GetUtcNow();
+            if (!ReferenceEquals(provider, _provider))
+            {
+                return;
+            }
+
+            _accountUsage = usage;
+            _accountUsageProvider = provider;
+            UpdateQuotaMetrics();
+
+            if (store is not null)
+            {
+                try
+                {
+                    await store.SaveAsync(usage, _accountUsageFetchedAtUtc);
+                }
+                catch (Exception)
+                {
+                    // A figure that could not be written is only a slower first paint next time.
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Back off for a full interval instead of retrying on every refresh of the listing.
+            _accountUsageFetchedAtUtc = _timeProvider.GetUtcNow();
+            _accountUsageProvider ??= provider;
+        }
+        finally
+        {
+            _accountUsageInFlight = false;
+        }
     }
 
     public async Task SetThemeAsync(string theme)

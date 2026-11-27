@@ -14,7 +14,7 @@ namespace MyPersonalDrive.Services.Providers.GoogleDrive;
 /// <see cref="GoogleDriveHttpClient"/> and <see cref="GoogleDriveOperations"/>'s OneDrive
 /// counterpart already establish.
 /// </summary>
-public sealed class GoogleDriveOperations : IDriveOperations
+public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSource
 {
     private const string RootId = "root";
     private const string GoogleNativeMimePrefix = "application/vnd.google-apps.";
@@ -43,6 +43,18 @@ public sealed class GoogleDriveOperations : IDriveOperations
     public GoogleDriveOperations(GoogleDriveHttpClient http)
     {
         _http = http;
+    }
+
+    public async Task<StorageUsage> GetStorageUsageAsync(CancellationToken cancellationToken = default)
+    {
+        var url = $"{GoogleDriveHttpClient.BaseUrl}about?fields=storageQuota";
+        using var response = await _http.SendAsync("GET about?fields=storageQuota", () => new HttpRequestMessage(HttpMethod.Get, url), cancellationToken);
+        var about = await response.Content.ReadFromJsonAsync(AppJsonContext.Default.GoogleDriveAboutResponse, cancellationToken);
+        var quota = about?.StorageQuota
+            ?? throw new DriveException(url, (int)response.StatusCode, string.Empty, string.Empty, "Google Drive returned no storage quota.", DriveErrorKind.Unknown);
+
+        // `limit` is absent on unlimited plans, which is exactly "usage without a total".
+        return new StorageUsage(quota.Usage ?? 0, quota.Limit is > 0 ? quota.Limit : null);
     }
 
     public async Task<IReadOnlyList<DriveItem>> ListFolderAsync(string path, CancellationToken cancellationToken = default)

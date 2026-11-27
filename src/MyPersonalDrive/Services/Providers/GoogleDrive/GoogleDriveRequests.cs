@@ -108,6 +108,21 @@ public sealed class GoogleDriveAboutResponse
 {
     [JsonPropertyName("user")]
     public GoogleDriveAboutUser? User { get; set; }
+
+    [JsonPropertyName("storageQuota")]
+    public GoogleDriveStorageQuota? StorageQuota { get; set; }
+}
+
+/// <summary>Drive v3 sends these int64 values as JSON strings, hence the number handling.</summary>
+public sealed class GoogleDriveStorageQuota
+{
+    [JsonPropertyName("limit")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public long? Limit { get; set; }
+
+    [JsonPropertyName("usage")]
+    [JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
+    public long? Usage { get; set; }
 }
 
 public sealed class GoogleDriveAboutUser

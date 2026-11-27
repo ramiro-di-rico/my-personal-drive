@@ -317,6 +317,9 @@ public static class StringKeys
         public const string Used = "quota.used";
         public const string UsedAtLeast = "quota.used.atleast";
         public const string TooltipPartial = "quota.tooltip.partial";
+        public const string UsedOf = "quota.used.of";
+        public const string TooltipAccount = "quota.tooltip.account";
+        public const string TooltipAccountNoTotal = "quota.tooltip.account.nototal";
     }
 
     /// <summary>The folder-metrics panel in the status sidebar.</summary>

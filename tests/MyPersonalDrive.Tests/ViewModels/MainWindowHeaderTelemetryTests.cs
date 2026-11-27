@@ -39,7 +39,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         }
     }
 
-    private MainWindowViewModel Build(bool? isAuthenticated = null)
+    private MainWindowViewModel Build(bool? isAuthenticated = null, StorageUsageStore? usageStore = null)
     {
         var settingsService = new AppSettingsService();
         if (isAuthenticated.HasValue)
@@ -55,7 +55,8 @@ public class MainWindowHeaderTelemetryTests : IDisposable
             provider,
             new DriveCacheService(Path.Combine(_tempAppData, "cache.db")),
             settingsService,
-            panel);
+            panel,
+            usageStore: usageStore);
     }
 
     [Fact]
@@ -230,6 +231,27 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         // labelled as one rather than dressed up with a percentage (U3).
         Assert.StartsWith("≥", sut.QuotaDisplay);
         Assert.DoesNotContain("%", sut.QuotaDisplay);
+    }
+
+    // Switching to a provider must not blank the badge while it re-asks: the last stored figure is
+    // shown straight away.
+    [Fact]
+    public async Task StorageQuota_ShowsTheStoredUsage_BeforeTheProviderAnswers()
+    {
+        var store = new StorageUsageStore(_dbPath, "proton:default");
+        await store.SaveAsync(new StorageUsage(5L * 1024 * 1024 * 1024, 15L * 1024 * 1024 * 1024), DateTimeOffset.UtcNow);
+
+        var sut = Build(isAuthenticated: true, usageStore: store);
+
+        for (var i = 0; i < 100 && !sut.QuotaDisplay.Contains("15", StringComparison.Ordinal); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.True(sut.IsQuotaUsageKnown);
+        Assert.Contains("5", sut.QuotaDisplay);
+        Assert.Contains("15", sut.QuotaDisplay);
+        Assert.DoesNotContain("≥", sut.QuotaDisplay);
     }
 
     // The bug U3 fixes: files whose size the provider never reported summed to 0, and the header

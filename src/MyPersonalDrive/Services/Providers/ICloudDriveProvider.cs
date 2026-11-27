@@ -28,6 +28,9 @@ public interface ICloudDriveProvider
     /// <summary>Null when the backend has no delta/changes query of its own (Proton's CLI). See <see cref="IDeltaSource"/>, docs/PLAN-CLOUD-PROVIDERS.md P8.</summary>
     IDeltaSource? DeltaSource { get; }
 
+    /// <summary>Null when the backend cannot report how much of the account is in use. See <see cref="IStorageUsageSource"/>.</summary>
+    IStorageUsageSource? StorageUsage { get; }
+
     /// <summary>The activity console feed — see <see cref="ProviderActivity"/>.</summary>
     event EventHandler<ProviderActivity>? Activity;
 

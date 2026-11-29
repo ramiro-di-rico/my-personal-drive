@@ -526,6 +526,9 @@ public sealed class MainWindowViewModel : ObservableObject
         // change only has to tell the bindings to re-read (docs/PLAN-I18N.md §3). The view model
         // outlives the window, so there is nothing to unsubscribe from.
         Localizer.Instance.LanguageChanged += (_, _) => OnLanguageChanged();
+
+        // Last, because it reads the commands, the provider list and the quota that are all built above.
+        Sidebar = new Shell.SidebarViewModel(this, () => _quotaTotalBytes);
     }
 
     /// <summary>
@@ -555,6 +558,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public ObservableCollection<KindFilterViewModel> KindFilters { get; }
 
     public Sync.SyncPanelViewModel SyncPanel { get; }
+
+    /// <summary>The left sidebar's state (docs/PLAN-UX-ROUND-6.md, C1).</summary>
+    public Shell.SidebarViewModel Sidebar { get; }
 
     public LocalExplorerViewModel LocalExplorer { get; }
 

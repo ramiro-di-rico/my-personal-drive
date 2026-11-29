@@ -219,4 +219,60 @@ public class SyncFailureReviewTests : IDisposable
 
         Assert.False(h.Row.HasFailures);
     }
+
+    private async Task<SyncPanelViewModel> BuildPanelAsync(int healthyPairs, int failingPairs)
+    {
+        var cli = new FakeCliExecutor();
+        cli.RespondForPath("/", "[]");
+        var provider = new ProtonDriveProvider(new ProtonDriveService(cli));
+        var store = new SyncStateStore(_dbPath);
+        var executor = new SyncExecutor(provider.Operations, store, new LocalScanner(), new RemoteScanner(provider));
+
+        for (var i = 0; i < healthyPairs + failingPairs; i++)
+        {
+            var localDir = Directory.CreateDirectory(Path.Combine(_localRoot, $"pair-{i}")).FullName;
+            var pair = await store.CreatePairAsync($"/remote-{i}", localDir, SyncDirection.RemoteToLocal, ConflictPolicy.Ask);
+            if (i < failingPairs)
+            {
+                await store.UpdatePairStatusAsync(pair.Id, DateTimeOffset.UtcNow, SyncPairStatus.Error, "2 acción(es) fallaron");
+            }
+        }
+
+        return new SyncPanelViewModel(store, executor, new SyncCrashRecovery(store));
+    }
+
+    // D19: the sidebar's Sync item shows how many pairs need attention, not just that some do.
+    [Fact]
+    public async Task FailingPairCount_CountsEveryPairThatNeedsAttention()
+    {
+        var panel = await BuildPanelAsync(healthyPairs: 1, failingPairs: 2);
+        await panel.InitializeAsync();
+
+        Assert.Equal(2, panel.FailingPairCount);
+        Assert.True(panel.HasFailingPairs);
+    }
+
+    [Fact]
+    public async Task FailingPairCount_IsZero_WhenEveryPairIsHealthy()
+    {
+        var panel = await BuildPanelAsync(healthyPairs: 2, failingPairs: 0);
+        await panel.InitializeAsync();
+
+        Assert.Equal(0, panel.FailingPairCount);
+        Assert.False(panel.HasFailingPairs);
+    }
+
+    [Fact]
+    public async Task FailingPairCount_IsRaisedTogetherWithHasFailingPairs()
+    {
+        var panel = await BuildPanelAsync(healthyPairs: 0, failingPairs: 1);
+        var raised = new List<string?>();
+        panel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await panel.InitializeAsync();
+
+        Assert.Contains(nameof(SyncPanelViewModel.HasFailingPairs), raised);
+        Assert.Contains(nameof(SyncPanelViewModel.FailingPairCount), raised);
+        Assert.Equal(1, panel.FailingPairCount);
+    }
 }

@@ -115,6 +115,17 @@ public static class StringKeys
         public const string ViewIconsTooltip = "explorer.view.icons.tooltip";
         public const string ViewListTooltip = "explorer.view.list.tooltip";
         public const string ViewMenuTooltip = "explorer.view.menu.tooltip";
+        public const string SearchPlaceholderIn = "explorer.search.placeholder.in";
+        public const string SearchShortcut = "explorer.search.shortcut";
+        public const string SplitTooltip = "explorer.split.tooltip";
+        public const string InspectorTooltip = "explorer.inspector.tooltip";
+        public const string ViewGroupA11y = "explorer.view.group.a11y";
+        public const string ColumnSync = "explorer.column.sync";
+        public const string ColumnSortedAscA11y = "explorer.column.sorted.asc.a11y";
+        public const string ColumnSortedDescA11y = "explorer.column.sorted.desc.a11y";
+        public const string ColumnSortableA11y = "explorer.column.sortable.a11y";
+        public const string ColumnSortByType = "explorer.column.sortbytype";
+        public const string ClearFilters = "explorer.clearfilters";
     }
 
     /// <summary>A listing row’s own affordances and the tooltips explaining a disabled one.</summary>
@@ -876,5 +887,101 @@ public static class StringKeys
         public const string NoSession = "provider.nosession";
         public const string SignedIn = "provider.signedin";
         public const string SignedOut = "provider.signedout";
+    }
+
+    /// <summary>The workspace sidebar: brand, New menu, locations, storage badge, theme and density toggles.</summary>
+    public static class Shell
+    {
+        public const string Brand = "shell.brand";
+        public const string New = "shell.new";
+        public const string NewTooltip = "shell.new.tooltip";
+        public const string NewFolder = "shell.new.folder";
+        public const string NewUpload = "shell.new.upload";
+        public const string Transfers = "shell.transfers";
+        public const string TransfersTooltip = "shell.transfers.tooltip";
+        public const string Locations = "shell.locations";
+        public const string LocationThisComputer = "shell.location.thiscomputer";
+        public const string LocationSignedInA11y = "shell.location.signedin.a11y";
+        public const string LocationSignedOutA11y = "shell.location.signedout.a11y";
+        public const string LocationSignIn = "shell.location.signin";
+        public const string StorageUsed = "shell.storage.used";
+        public const string StorageUsedOfTotal = "shell.storage.usedoftotal";
+        public const string StorageA11y = "shell.storage.a11y";
+        public const string ThemeToggleTooltip = "shell.theme.toggle.tooltip";
+        public const string CompactTooltip = "shell.compact.tooltip";
+        /// <summary>Plural prefix.</summary>
+        public const string SyncFailuresCount = "shell.sync.failures.count";
+    }
+
+    /// <summary>The details panel on the right of Files: tabs, actions, folder summary and sync state.</summary>
+    public static class Inspector
+    {
+        public const string TabDetails = "inspector.tab.details";
+        public const string TabSync = "inspector.tab.sync";
+        public const string Open = "inspector.open";
+        public const string Download = "inspector.download";
+        public const string MoreTooltip = "inspector.more.tooltip";
+        /// <summary>Plural prefix.</summary>
+        public const string FolderSummary = "inspector.folder.summary";
+        public const string SyncNone = "inspector.sync.none";
+        public const string SyncAdd = "inspector.sync.add";
+        public const string Sharing = "inspector.sharing";
+        public const string ResizeTooltip = "inspector.resize.tooltip";
+        public const string Trash = "inspector.trash";
+        public const string Merge = "inspector.merge";
+    }
+
+    /// <summary>The status bar along the bottom of the window: last exit code, running transfer, CLI log toggle.</summary>
+    public static class StatusBar
+    {
+        public const string Exit = "statusbar.exit";
+        public const string ExitDuration = "statusbar.exitduration";
+        public const string Running = "statusbar.running";
+        public const string TransferA11y = "statusbar.transfer.a11y";
+        public const string CliLog = "statusbar.clilog";
+        public const string CliLogTooltip = "statusbar.clilog.tooltip";
+    }
+
+    /// <summary>The bottom drawer hosting the transfers list and the CLI log.</summary>
+    public static class Drawer
+    {
+        public const string TabTransfers = "drawer.tab.transfers";
+        public const string TabLog = "drawer.tab.log";
+        public const string CloseTooltip = "drawer.close.tooltip";
+        public const string TransfersEmpty = "drawer.transfers.empty";
+    }
+
+    /// <summary>The Sync page: automatic-sync note, pair table headings and the empty state.</summary>
+    public static class SyncPage
+    {
+        public const string Title = "syncpage.title";
+        public const string Automatic = "syncpage.automatic";
+        public const string AutomaticNote = "syncpage.automatic.note";
+        public const string ColumnFolders = "syncpage.column.folders";
+        public const string ColumnDirection = "syncpage.column.direction";
+        public const string ColumnStatus = "syncpage.column.status";
+        public const string SyncNow = "syncpage.syncnow";
+        public const string EmptyTitle = "syncpage.empty.title";
+        public const string EmptyDetail = "syncpage.empty.detail";
+    }
+
+    /// <summary>The Settings page: group headings and the descriptions beside each setting.</summary>
+    public static class SettingsPage
+    {
+        public const string Title = "settingspage.title";
+        public const string GroupAppearance = "settingspage.group.appearance";
+        public const string GroupFiles = "settingspage.group.files";
+        public const string GroupAccounts = "settingspage.group.accounts";
+        public const string GroupCli = "settingspage.group.cli";
+        public const string GroupAdvanced = "settingspage.group.advanced";
+        public const string ThemeDesc = "settingspage.theme.desc";
+        public const string LanguageDesc = "settingspage.language.desc";
+        public const string InspectorTitle = "settingspage.inspector.title";
+        public const string InspectorDesc = "settingspage.inspector.desc";
+        public const string DefaultFolderDesc = "settingspage.defaultfolder.desc";
+        public const string BandwidthDesc = "settingspage.bandwidth.desc";
+        public const string CliDesc = "settingspage.cli.desc";
+        public const string AccountConnected = "settingspage.account.connected";
+        public const string AccountNotConnected = "settingspage.account.notconnected";
     }
 }

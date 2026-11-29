@@ -391,14 +391,16 @@ public class NoHardcodedStringsTests
         or "dialog.preview.warning"       // "⛔ {0}"
         or "dialog.properties.field"      // "{0}: {1}"
         or "dialog.remotebrowser.folder"  // "📁 {0}"
+        or "explorer.search.shortcut"     // "Ctrl F" — a key chord
         or "filekind.audio"
         or "filekind.pdf"
-        or "metrics.depthnote"            // "{0} · {1}"
+        or "metrics.depthnote"           // "{0} · {1}"
         or "metrics.headline"             // "{0} · {1}"
         or "quota.atleast"
         or "quota.summary"
         or "quota.unknown"
-        or "status.download.itemerror"    // "{0}: {1}"
+        or "shell.brand"                  // product name
+        or "status.download.itemerror"   // "{0}: {1}"
         or "sync.exec.progress"
         or "sync.failure.summary"
         or "sync.filter.label"

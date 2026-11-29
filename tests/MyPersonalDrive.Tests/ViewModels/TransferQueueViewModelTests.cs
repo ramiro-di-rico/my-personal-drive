@@ -192,7 +192,8 @@ public class TransferQueueViewModelTests
         Assert.Equal("report.pdf", sut.CurrentItemName);
         Assert.False(sut.IsUpload);
         Assert.Equal(0, sut.CurrentProgress);
-        Assert.Equal("report.pdf, 0 percent", sut.CurrentTransferDescription);
+        Assert.True(sut.IsProgressIndeterminate);
+        Assert.Equal("report.pdf", sut.CurrentTransferDescription);
         Assert.Contains(nameof(TransferQueueViewModel.HasActiveTransfer), raised);
         Assert.Contains(nameof(TransferQueueViewModel.CurrentItemName), raised);
 
@@ -248,10 +249,49 @@ public class TransferQueueViewModelTests
 
         Assert.Equal("c.txt", sut.CurrentItemName);
         Assert.Equal(1.0 / 3, sut.CurrentProgress, precision: 6); // a done; c running, d waiting
+        Assert.False(sut.IsProgressIndeterminate);
         Assert.Equal("c.txt, 33 percent", sut.CurrentTransferDescription);
 
         gate.SetResult();
         await running;
+    }
+
+    [Fact]
+    public async Task SingleItemBatch_IsIndeterminate_ButAThreeItemBatchIsNot()
+    {
+        var ops = new FakeDriveOperations();
+        var sut = new TransferQueueViewModel();
+        Assert.False(sut.IsProgressIndeterminate); // idle
+
+        var gate = new TaskCompletionSource();
+        ops.NextCallBlocksOn = gate.Task;
+        var only = sut.EnqueueDownload(ops, new DriveItem("/my-files/a.txt", "a.txt", IsFolder: false), "/dl");
+        while (sut.Items[0].Status != TransferStatus.Transferring)
+        {
+            await Task.Yield();
+        }
+
+        Assert.True(sut.IsProgressIndeterminate);
+        gate.SetResult();
+        await only;
+        Assert.False(sut.IsProgressIndeterminate); // idle again
+
+        await sut.ClearFinishedCommand.ExecuteAsync();
+        var gate2 = new TaskCompletionSource();
+        ops.NextCallBlocksOn = gate2.Task;
+        var first = sut.EnqueueDownload(ops, new DriveItem("/my-files/a.txt", "a.txt", IsFolder: false), "/dl");
+        _ = sut.EnqueueDownload(ops, new DriveItem("/my-files/b.txt", "b.txt", IsFolder: false), "/dl");
+        _ = sut.EnqueueDownload(ops, new DriveItem("/my-files/c.txt", "c.txt", IsFolder: false), "/dl");
+        while (sut.Items[0].Status != TransferStatus.Transferring)
+        {
+            await Task.Yield();
+        }
+
+        Assert.False(sut.IsProgressIndeterminate);
+        Assert.Equal("a.txt, 0 percent", sut.CurrentTransferDescription);
+
+        gate2.SetResult();
+        await first;
     }
 
     /// <summary>A minimal <see cref="IDriveOperations"/> the queue can be driven against directly, without a real CLI in the loop.</summary>

@@ -96,11 +96,32 @@ public sealed class TransferQueueViewModel : ObservableObject
         }
     }
 
-    /// <summary>"photo.jpg, 50 percent" for assistive technology; empty when idle.</summary>
+    /// <summary>
+    /// True while a transfer runs and the queue's live work is a single item: finished / total then says
+    /// nothing (it would read 0 % until the item ends), so the status bar shows an indeterminate meter and
+    /// no percent. With two or more items <see cref="CurrentProgress"/> is a real count and is shown.
+    /// </summary>
+    public bool IsProgressIndeterminate
+    {
+        get
+        {
+            if (!HasActiveTransfer)
+            {
+                return false;
+            }
+
+            var batch = Items.Count(i => i.Status is TransferStatus.Done or TransferStatus.Queued or TransferStatus.Transferring);
+            return batch < 2;
+        }
+    }
+
+    /// <summary>"photo.jpg, 50 percent" for assistive technology; just the name when the progress is indeterminate; empty when idle.</summary>
     public string CurrentTransferDescription
-        => CurrentItem is { } item
-            ? Loc.F(StringKeys.StatusBar.TransferA11y, item.SourceLabel, (int)Math.Round(CurrentProgress * 100))
-            : string.Empty;
+        => CurrentItem is not { } item
+            ? string.Empty
+            : IsProgressIndeterminate
+                ? item.SourceLabel
+                : Loc.F(StringKeys.StatusBar.TransferA11y, item.SourceLabel, (int)Math.Round(CurrentProgress * 100));
 
     private void RaiseCurrentTransferChanged()
     {
@@ -108,6 +129,7 @@ public sealed class TransferQueueViewModel : ObservableObject
         OnPropertyChanged(nameof(CurrentItemName));
         OnPropertyChanged(nameof(IsUpload));
         OnPropertyChanged(nameof(CurrentProgress));
+        OnPropertyChanged(nameof(IsProgressIndeterminate));
         OnPropertyChanged(nameof(CurrentTransferDescription));
     }
 

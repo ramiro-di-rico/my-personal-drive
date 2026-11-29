@@ -82,9 +82,11 @@
                          VerticalAlignment="Center"
                          Minimum="0"
                          Maximum="1"
+                         IsIndeterminate="{Binding TransferQueue.IsProgressIndeterminate}"
                          Value="{Binding TransferQueue.CurrentProgress}" />
             <TextBlock Classes="tnum"
                        VerticalAlignment="Center"
+                       IsVisible="{Binding !TransferQueue.IsProgressIndeterminate}"
                        Text="{Binding TransferQueue.CurrentProgress, StringFormat={}{0:P0}}" />
           </StackPanel>
         </StackPanel>

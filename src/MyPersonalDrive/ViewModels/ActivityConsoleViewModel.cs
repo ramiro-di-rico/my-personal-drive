@@ -29,7 +29,21 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     private readonly List<string> _pendingCommandLines = new();
     private readonly AppSettingsService _settings;
     private readonly StatusSurface _status;
+    private readonly TimeProvider _timeProvider;
+    private readonly Action<Action> _postToUi;
 
+    /// <summary>
+    /// Start times of the calls mid-flight, keyed the same way the operations window matches a
+    /// Finished to its Started (account + label). A queue per key because two identical commands can
+    /// overlap. Guarded by <see cref="_commandLogGate"/>: events arrive on whatever thread the CLI
+    /// process wrote on, and the timestamp has to be taken there, not when the UI post finally runs.
+    /// </summary>
+    private readonly Dictionary<(string Account, string Label), Queue<DateTimeOffset>> _startedAt = new();
+
+    private int? _lastExitCode;
+    private TimeSpan? _lastDuration;
+    private bool? _lastSucceeded;
+    private string? _lastCommand;
     private bool _commandLogFlushScheduled;
     private bool _isCommandConsoleVisible = true;
     private int _activeOperationCount;
@@ -45,10 +59,22 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     private string _commandConsoleToggleLabel = Localizer.Instance.T(StringKeys.Console.ToggleHide);
     private string _commandConsoleToggleGlyph = "▼";
 
-    internal ActivityConsoleViewModel(AppSettingsService settings, StatusSurface status, Action<Exception> onError)
+    /// <param name="timeProvider">Clock for <see cref="LastDuration"/>; the system clock when null.</param>
+    /// <param name="postToUi">
+    /// How a state change reaches the UI thread; <c>Dispatcher.UIThread.Post</c> when null. A test passes
+    /// <c>a =&gt; a()</c>, because without a running Avalonia dispatcher a posted action never executes.
+    /// </param>
+    internal ActivityConsoleViewModel(
+        AppSettingsService settings,
+        StatusSurface status,
+        Action<Exception> onError,
+        TimeProvider? timeProvider = null,
+        Action<Action>? postToUi = null)
     {
         _settings = settings;
         _status = status;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _postToUi = postToUi ?? (action => Dispatcher.UIThread.Post(action));
 
         var appSettings = settings.Load();
         _isCommandConsoleVisible = appSettings.ShowCommandConsole;
@@ -118,6 +144,85 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     {
         get => _lastLogLine;
         private set => SetProperty(ref _lastLogLine, value);
+    }
+
+    /// <summary>
+    /// Exit code of the last command that finished, for the status bar (docs/PLAN-UX-ROUND-6.md D15).
+    /// Null until one has, and again while another command is running, so the bar never shows a
+    /// previous command's result next to the one in flight.
+    /// </summary>
+    public int? LastExitCode
+    {
+        get => _lastExitCode;
+        private set
+        {
+            if (SetProperty(ref _lastExitCode, value))
+            {
+                OnPropertyChanged(nameof(LastResultText));
+            }
+        }
+    }
+
+    /// <summary>How long that command ran, measured Started to Finished; null when no Started was seen for it.</summary>
+    public TimeSpan? LastDuration
+    {
+        get => _lastDuration;
+        private set
+        {
+            if (SetProperty(ref _lastDuration, value))
+            {
+                OnPropertyChanged(nameof(LastResultText));
+            }
+        }
+    }
+
+    /// <summary>True when the last finished command succeeded, false when it failed, null when there is no result to show.</summary>
+    public bool? LastSucceeded
+    {
+        get => _lastSucceeded;
+        private set => SetProperty(ref _lastSucceeded, value);
+    }
+
+    /// <summary>The last finished command, labelled like <see cref="ActiveCommand"/> ("[account] command").</summary>
+    public string? LastCommand
+    {
+        get => _lastCommand;
+        private set => SetProperty(ref _lastCommand, value);
+    }
+
+    /// <summary>"exit 0 · 1.1 s", built from <see cref="LastExitCode"/> and <see cref="LastDuration"/>, never from the log text.</summary>
+    public string LastResultText
+    {
+        get
+        {
+            if (LastExitCode is not { } code)
+            {
+                return string.Empty;
+            }
+
+            return LastDuration is { } duration
+                ? Loc.F(StringKeys.StatusBar.ExitDuration, code, FormatDuration(duration))
+                : Loc.F(StringKeys.StatusBar.Exit, code);
+        }
+    }
+
+    /// <summary>Whether any CLI/Graph call is mid-flight, so the status bar shows the active command instead of the last result.</summary>
+    public bool IsCommandRunning => ActiveOperationCount > 0;
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        var culture = Localizer.Instance.Culture;
+        if (duration.TotalSeconds < 1)
+        {
+            return $"{duration.TotalMilliseconds.ToString("0", culture)} ms";
+        }
+
+        if (duration.TotalSeconds < 60)
+        {
+            return $"{duration.TotalSeconds.ToString("0.0", culture)} s";
+        }
+
+        return $"{(int)duration.TotalMinutes} min {duration.Seconds} s";
     }
 
     public bool ShowOnlyWarningsAndErrors
@@ -229,6 +334,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
             if (SetProperty(ref _activeOperationCount, value))
             {
                 OnPropertyChanged(nameof(ActiveOperationsText));
+                OnPropertyChanged(nameof(IsCommandRunning));
             }
         }
     }
@@ -341,6 +447,10 @@ public sealed class ActivityConsoleViewModel : ObservableObject
         CommandLogText = Localizer.Instance.T(StringKeys.Console.NoCommandRunning);
         ActiveCommand = Localizer.Instance.T(StringKeys.Console.Idle);
         LastLogLine = null;
+        LastExitCode = null;
+        LastDuration = null;
+        LastSucceeded = null;
+        LastCommand = null;
         DownloadActivityCommand.RaiseCanExecuteChanged();
         ClearActivityCommand.RaiseCanExecuteChanged();
         await Task.CompletedTask;
@@ -423,8 +533,27 @@ public sealed class ActivityConsoleViewModel : ObservableObject
         switch (activity.Kind)
         {
             case ActivityKind.Started:
-                Dispatcher.UIThread.Post(() => ActiveCommand = $"[{accountLabel}] {activity.Label}");
-                Dispatcher.UIThread.Post(() =>
+                lock (_commandLogGate)
+                {
+                    var startKey = (accountLabel, activity.Label ?? string.Empty);
+                    if (!_startedAt.TryGetValue(startKey, out var starts))
+                    {
+                        _startedAt[startKey] = starts = new Queue<DateTimeOffset>();
+                    }
+
+                    starts.Enqueue(_timeProvider.GetUtcNow());
+                }
+
+                // A new command supersedes the previous result: the bar shows the one in flight.
+                _postToUi(() =>
+                {
+                    LastExitCode = null;
+                    LastDuration = null;
+                    LastSucceeded = null;
+                    LastCommand = null;
+                });
+                _postToUi(() => ActiveCommand = $"[{accountLabel}] {activity.Label}");
+                _postToUi(() =>
                 {
                     ActiveOperationCount++;
                     ActiveOperations.Add(new ActiveOperationViewModel(accountLabel, activity.Label ?? string.Empty));
@@ -437,16 +566,40 @@ public sealed class ActivityConsoleViewModel : ObservableObject
                 break;
 
             case ActivityKind.Finished:
+                TimeSpan? elapsed = null;
+                lock (_commandLogGate)
+                {
+                    var finishKey = (accountLabel, activity.Label ?? string.Empty);
+                    if (_startedAt.TryGetValue(finishKey, out var starts) && starts.Count > 0)
+                    {
+                        elapsed = _timeProvider.GetUtcNow() - starts.Dequeue();
+                        if (starts.Count == 0)
+                        {
+                            _startedAt.Remove(finishKey);
+                        }
+                    }
+                }
+
+                var succeeded = !activity.IsError;
+                var exitCode = activity.ExitCode;
+                var finishedCommand = $"[{accountLabel}] {activity.Label}";
+                _postToUi(() =>
+                {
+                    LastExitCode = exitCode;
+                    LastDuration = elapsed;
+                    LastSucceeded = succeeded;
+                    LastCommand = finishedCommand;
+                });
                 Append($"[{accountLabel}] " + (activity.IsError ? $"[fail] exit {activity.ExitCode}" : $"[done] exit {activity.ExitCode}"));
                 // Unconditional, same as before P7: with two sessions active, one session's
                 // Finished can clear ActiveCommand out from under the other's still-running
                 // Started. A single "what's active" label can't represent two concurrent
                 // operations correctly — a real per-session indicator is Phase B's job.
-                Dispatcher.UIThread.Post(() => ActiveCommand = Localizer.Instance.T(StringKeys.Console.Idle));
+                _postToUi(() => ActiveCommand = Localizer.Instance.T(StringKeys.Console.Idle));
                 // Clamped rather than trusting Started/Finished to always balance: a session added
                 // mid-flight (AddBrowsableAccount) only starts observing from that point on, so its
                 // first-ever event could be a Finished with no matching Started counted yet.
-                Dispatcher.UIThread.Post(() =>
+                _postToUi(() =>
                 {
                     ActiveOperationCount = Math.Max(0, ActiveOperationCount - 1);
                     var finished = ActiveOperations.FirstOrDefault(o => o.Account == accountLabel && o.Label == (activity.Label ?? string.Empty));

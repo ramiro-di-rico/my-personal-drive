@@ -187,6 +187,9 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// </summary>
     public bool HasFailingPairs => Pairs.Any(pair => pair.HasFailures);
 
+    /// <summary>How many pairs need attention, for the count on the sidebar's Sync item. Counts every pair, like <see cref="HasFailingPairs"/>.</summary>
+    public int FailingPairCount => Pairs.Count(pair => pair.HasFailures);
+
     public AsyncCommand AddPairCommand { get; }
 
     public AsyncCommand RefreshCommand { get; }
@@ -526,6 +529,7 @@ public sealed class SyncPanelViewModel : ObservableObject
         if (e.PropertyName is nameof(SyncPairViewModel.HasFailures) or nameof(SyncPairViewModel.StatusText))
         {
             OnPropertyChanged(nameof(HasFailingPairs));
+            OnPropertyChanged(nameof(FailingPairCount));
         }
     }
 
@@ -593,6 +597,7 @@ public sealed class SyncPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(VisiblePairs));
         OnPropertyChanged(nameof(HasProviderFilters));
         OnPropertyChanged(nameof(HasFailingPairs));
+        OnPropertyChanged(nameof(FailingPairCount));
     }
 
     private Task ApplyProviderFilterAsync(string? accountLabel)

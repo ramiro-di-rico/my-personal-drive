@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             x:Class="MyPersonalDrive.Views.Debug.StyleGallery"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Scaffold for task F2 (docs/PLAN-UX-ROUND-6.md). Not wired into MainWindow until I1. -->
+  <StackPanel Margin="20" Spacing="12">
+    <!-- F2 and F3 fill this in. Labels must be bindings (Loc[...]): NoHardcodedStringsTests scans every .axaml. -->
+  </StackPanel>
+</UserControl>

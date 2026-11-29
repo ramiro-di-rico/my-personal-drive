@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             x:Class="MyPersonalDrive.Views.Shell.Sidebar"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Scaffold for task C1 (docs/PLAN-UX-ROUND-6.md). Not wired into MainWindow until I1. -->
+  <Panel />
+</UserControl>

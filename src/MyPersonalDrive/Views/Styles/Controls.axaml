@@ -1,0 +1,6 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Shared control classes for the Workspace shell (docs/PLAN-UX-ROUND-6.md, task F2): buttons,
+       TextBox.field, chips, segmented controls, toggles, dots, badges, meters. Every colour comes
+       from App.axaml's theme dictionaries; nothing here is a literal. -->
+</Styles>

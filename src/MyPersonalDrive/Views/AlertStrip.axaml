@@ -3,50 +3,142 @@
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              x:Class="MyPersonalDrive.Views.AlertStrip"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The alert strip (docs/PLAN-UX-ROUND-3.md X1). Belongs to the window, not to a view and not
-       to the status panel: U1 put the recovery button inside that panel, which is a preference
-       the user can switch off and which only exists in the explorer view — so a failed load was
-       silent for anyone who had hidden it, and every failure raised while the user was in
-       Configuración or Sincronización was silent for everyone. Only warnings land here; ordinary
-       progress keeps the panel's own card, which is what IsInformationalStatus splits off. -->
-  <Border
-          Margin="16,12,16,0"
-          Padding="12,10"
-          CornerRadius="6"
-          Background="{DynamicResource WarningCardBackgroundBrush}"
-          IsVisible="{Binding IsStatusBannerVisible}">
-    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
-      <Path Grid.Column="0"
-            Classes="icon"
-            Data="{StaticResource IconWarning}"
-            Stroke="{DynamicResource WarningCardForegroundBrush}"
-            VerticalAlignment="Center" />
-      <TextBlock Grid.Column="1"
-                 Text="{Binding StatusMessage}"
-                 Foreground="{DynamicResource WarningCardForegroundBrush}"
-                 TextWrapping="Wrap"
-                 VerticalAlignment="Center" />
-      <Button Grid.Column="2"
-              Classes="primary"
-              Padding="12,4"
-              FontSize="12"
-              VerticalAlignment="Center"
-              IsVisible="{Binding HasStatusAction}"
-              Content="{Binding StatusActionLabel}"
-              Command="{Binding StatusActionCommand}"
-              ToolTip.Tip="{Binding Loc[status.action.tooltip]}" />
-      <Button Grid.Column="3"
-              Padding="6"
-              VerticalAlignment="Center"
-              Command="{Binding DismissStatusBannerCommand}"
-              ToolTip.Tip="{Binding Loc[status.banner.dismiss.tooltip]}"
-              AutomationProperties.Name="{Binding Loc[status.banner.dismiss.tooltip]}">
-        <Path Classes="icon"
-              Data="{StaticResource IconClear}"
-              Width="12"
-              Height="12"
-              Stroke="{DynamicResource WarningCardForegroundBrush}" />
-      </Button>
-    </Grid>
-  </Border>
+  <!-- The alert strip (docs/PLAN-UX-ROUND-3.md X1, restyled by docs/PLAN-UX-ROUND-6.md C7). Belongs to
+       the window, not to a view and not to the status panel: U1 put the recovery button inside that
+       panel, which is a preference the user can switch off and which only exists in the explorer view —
+       so a failed load was silent for anyone who had hidden it, and every failure raised while the
+       user was in Configuración or Sincronización was silent for everyone. Only warnings land here;
+       ordinary progress keeps the panel's own card, which is what IsInformationalStatus splits off.
+
+       Look: an inset, tinted, one-line notice (03 §2.9). The variant is a class on the root panel —
+       error, warning, info or success — and picks the soft background, the outline, the glyph and the
+       text colour (TextPrimary in light, the status colour in dark: 02 §2.4; the code-behind sets
+       a "dark" class on the panel, since a style cannot ask for the theme). The ViewModel today
+       raises exactly one kind of strip, a warning, so that is the class the markup carries; the other
+       three are styled and ready for the day it grows a state that needs them.
+
+       The 1 px outline is a second, hit-test-transparent border laid over the first at 30 % opacity,
+       because a 30 % tint of the status colour is not a brush in 02 and a hex is not allowed outside
+       App.axaml. -->
+  <UserControl.Styles>
+    <Style Selector="Panel.alert Border.surface">
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+      <Setter Property="Padding" Value="12,8,8,8" />
+    </Style>
+    <Style Selector="Panel.alert Border.outline">
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Opacity" Value="0.3" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="Panel.alert Path.glyph">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.alert TextBlock.message">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Panel.alert Button.action">
+      <Setter Property="Height" Value="28" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- error -->
+    <Style Selector="Panel.alert.error Border.surface">
+      <Setter Property="Background" Value="{DynamicResource StatusErrorSoftBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.error Border.outline">
+      <Setter Property="BorderBrush" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.error Path.glyph">
+      <Setter Property="Data" Value="{StaticResource IconStatusFailed}" />
+      <Setter Property="Stroke" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.error.dark TextBlock.message">
+      <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+
+    <!-- warning -->
+    <Style Selector="Panel.alert.warning Border.surface">
+      <Setter Property="Background" Value="{DynamicResource StatusWarningSoftBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.warning Border.outline">
+      <Setter Property="BorderBrush" Value="{DynamicResource StatusWarningBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.warning Path.glyph">
+      <Setter Property="Data" Value="{StaticResource IconWarning}" />
+      <Setter Property="Stroke" Value="{DynamicResource StatusWarningBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.warning.dark TextBlock.message">
+      <Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" />
+    </Style>
+
+    <!-- info -->
+    <Style Selector="Panel.alert.info Border.surface">
+      <Setter Property="Background" Value="{DynamicResource StatusInfoSoftBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.info Border.outline">
+      <Setter Property="BorderBrush" Value="{DynamicResource StatusSyncingBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.info Path.glyph">
+      <Setter Property="Data" Value="{StaticResource IconStatusOutOfDate}" />
+      <Setter Property="Stroke" Value="{DynamicResource StatusSyncingBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.info.dark TextBlock.message">
+      <Setter Property="Foreground" Value="{DynamicResource StatusSyncingBrush}" />
+    </Style>
+
+    <!-- success -->
+    <Style Selector="Panel.alert.success Border.surface">
+      <Setter Property="Background" Value="{DynamicResource StatusOkSoftBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.success Border.outline">
+      <Setter Property="BorderBrush" Value="{DynamicResource StatusOkBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.success Path.glyph">
+      <Setter Property="Data" Value="{StaticResource IconCheckCircle}" />
+      <Setter Property="Stroke" Value="{DynamicResource StatusOkBrush}" />
+    </Style>
+    <Style Selector="Panel.alert.success.dark TextBlock.message">
+      <Setter Property="Foreground" Value="{DynamicResource StatusOkBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel x:Name="Root"
+         Classes="alert warning"
+         Margin="16,12,16,0"
+         IsVisible="{Binding IsStatusBannerVisible}">
+    <Border Classes="surface">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+        <Path Grid.Column="0"
+              Classes="icon glyph" />
+        <TextBlock Grid.Column="1"
+                   Classes="body message"
+                   Text="{Binding StatusMessage}"
+                   TextWrapping="Wrap"
+                   MaxLines="2"
+                   TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" />
+        <Button Grid.Column="2"
+                Classes="action"
+                IsVisible="{Binding HasStatusAction}"
+                Content="{Binding StatusActionLabel}"
+                Command="{Binding StatusActionCommand}"
+                ToolTip.Tip="{Binding Loc[status.action.tooltip]}" />
+        <Button Grid.Column="3"
+                Classes="icon small"
+                VerticalAlignment="Center"
+                Command="{Binding DismissStatusBannerCommand}"
+                ToolTip.Tip="{Binding Loc[status.banner.dismiss.tooltip]}"
+                AutomationProperties.Name="{Binding Loc[status.banner.dismiss.tooltip]}">
+          <Path Classes="icon"
+                Data="{StaticResource IconClear}" />
+        </Button>
+      </Grid>
+    </Border>
+    <Border Classes="outline" />
+  </Panel>
 </UserControl>

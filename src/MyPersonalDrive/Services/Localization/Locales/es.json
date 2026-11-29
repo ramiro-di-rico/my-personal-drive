@@ -242,7 +242,7 @@
   "explorer.column.sortbytype": "Ordenar por tipo",
   "explorer.column.sorted.asc.a11y": "{0}, orden ascendente",
   "explorer.column.sorted.desc.a11y": "{0}, orden descendente",
-  "explorer.column.sync": "Sincronización",
+  "explorer.column.sync": "Sinc.",
   "explorer.download.selected": "Descargar seleccionados",
   "explorer.empty.clearfilters": "Limpiar la búsqueda y los filtros",
   "explorer.empty.filtered.detail": "Ninguno de los {0} elementos de esta carpeta coincide con lo que estás filtrando.",

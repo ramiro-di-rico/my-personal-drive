@@ -11,7 +11,6 @@
         <ColorPaletteResources x:Key="Dark" Accent="#FF9A86FF" />
       </FluentTheme.Palettes>
     </FluentTheme>
-    <StyleInclude Source="avares://MyPersonalDrive/Views/Styles/Controls.axaml" />
 
     <!-- Body defaults for every window: the canvas colour and Inter 13. The font is addressed by its
          avares URI because Program.cs does not call WithInterFont(), so the plain family name
@@ -41,6 +40,11 @@
     <Style Selector="Button.primary Path.icon">
       <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
+    <!-- The shared control classes (Views/Styles/Controls.axaml, docs/PLAN-UX-ROUND-6.md F2) come
+         last: Avalonia resolves equal-priority style setters by declaration order, so anything
+         before this include (Path.icon, Button.primary) is the base the classes refine, not a
+         rule that overrides them. -->
+    <StyleInclude Source="avares://MyPersonalDrive/Views/Styles/Controls.axaml" />
   </Application.Styles>
 
   <Application.Resources>

@@ -39,6 +39,10 @@
       Measured while adding the PDF merge action; see §8. Depends on B5.
 - [ ] **B6.3** — the sync preview/conflict dialogs name Proton Drive whichever provider is
       syncing. Found during [PLAN-I18N.md](PLAN-I18N.md) L4; see §8.
+- [ ] **B6.8** — four view models still build item counts from Spanish literals ("1 elemento",
+      "3 elementos seleccionados"), so an English or Italian interface shows Spanish in the folder
+      metrics, the local pane's selection summary and the transfer queue. Found during
+      [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) review; see §8.
 - [x] **B6.5** — done. `ILocalizedError` lets an exception carry an English `Message` for the
       console and crash log *and* a translatable `Detail` for the screen; every one of the 62
       Spanish literals left in `Services/` is gone. See §8.
@@ -759,6 +763,35 @@ a feature diff.
 **Blocks:** nothing. Independent of B0–B6 and of `PLAN-LOCAL-SYNC.md`.
 
 ---
+
+### B6.8 — Item counts in four view models are Spanish literals in every language
+
+**Where.** Five string expressions, all outside the `Loc` seam that [PLAN-I18N.md](PLAN-I18N.md)
+put everything else behind:
+
+- `ViewModels/FolderMetricsViewModel.cs:46`: `CountText`, `"1 elemento"` / `"{n} elementos"`. This
+  is the per-kind line under each bar in the folder metrics panel.
+- `ViewModels/Local/LocalExplorerViewModel.cs:263-264`: `SelectionSummaryText`,
+  `"1 elemento seleccionado"` / `"{n} elementos seleccionados"`. This is the local pane's selection
+  summary.
+- `ViewModels/TransferQueueViewModel.cs:200`: `DescribeBatch`, `"{n} elementos"`. This is the label of
+  a multi-file transfer in the queue.
+- `ViewModels/MainWindowViewModel.cs:2179`: `DescribeBatchForStatus`, `"{n} elementos"`. This is the
+  status line for a multi-file drop.
+
+**What goes wrong.** With the interface set to English (the default) or Italian, select two files in
+the local pane, or open a folder with files of one kind, and the panel reads "2 elementos
+seleccionados" or "1 elemento". It was seen in the round-6 F1 capture of the Explorer (folder
+metrics: "Presentations … 1 elemento"). The cloud pane's equivalent already goes through
+`explorer.selection.count.one/other`, so the two panes disagree in the same window.
+
+**Why it wasn't fixed here.** Round 6 restyles these panels, but its tasks own the views, not these
+view models. Each fix needs new plural keys in all three locales plus `StringKeys` constants,
+which would reopen the string table after round 6 froze it (L1). The fix is mechanical: reuse
+`explorer.selection.count.*` for the local selection summary, and add one `common.items.one/other`
+pair for the other three. Do it in one change after round 6 merges.
+
+**Blocks.** Nothing. It is a visible defect in every non-Spanish locale, not a crash.
 
 ## 9. Out of scope here: TD-10, TD-11, TD-12
 

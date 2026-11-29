@@ -31,6 +31,7 @@ public sealed class TransferQueueViewModel : ObservableObject
         Items.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasItems));
+            RaiseCurrentTransferChanged();
             CancelAllCommand.RaiseCanExecuteChanged();
             ClearFinishedCommand.RaiseCanExecuteChanged();
         };
@@ -65,6 +66,50 @@ public sealed class TransferQueueViewModel : ObservableObject
 
     /// <summary>Whether the queue panel has anything to show — a real bool, since Avalonia's compiled bindings don't refresh a bound `Items.Count` on collection changes.</summary>
     public bool HasItems => Items.Count > 0;
+
+    // The status bar's current-transfer segment (docs/PLAN-UX-ROUND-6.md C2). The queue runs one item
+    // at a time, so "current" is the item that is Transferring; there is at most one.
+    private TransferItemViewModel? CurrentItem => Items.FirstOrDefault(i => i.Status == TransferStatus.Transferring);
+
+    /// <summary>Whether a transfer is running right now; false when the queue is idle (even if items are still waiting).</summary>
+    public bool HasActiveTransfer => CurrentItem is not null;
+
+    /// <summary>The running transfer's label (a file name, or "N elementos" for a batched upload); empty when idle.</summary>
+    public string CurrentItemName => CurrentItem?.SourceLabel ?? string.Empty;
+
+    /// <summary>True when the running transfer is an upload, false for a download or when idle.</summary>
+    public bool IsUpload => CurrentItem?.Direction == TransferDirection.Upload;
+
+    /// <summary>
+    /// 0..1: the share of the queue's live work that has finished. The CLI wrapper reports no
+    /// byte-level progress (see <see cref="TransferStatus"/>), so this is deliberately a count of items,
+    /// not a guess at the running one: finished / (finished + running + waiting), with failed and
+    /// cancelled items left out because they will never complete. 0 when the queue is idle.
+    /// </summary>
+    public double CurrentProgress
+    {
+        get
+        {
+            var done = Items.Count(i => i.Status == TransferStatus.Done);
+            var live = Items.Count(i => i.Status is TransferStatus.Queued or TransferStatus.Transferring);
+            return done + live == 0 ? 0 : (double)done / (done + live);
+        }
+    }
+
+    /// <summary>"photo.jpg, 50 percent" for assistive technology; empty when idle.</summary>
+    public string CurrentTransferDescription
+        => CurrentItem is { } item
+            ? Loc.F(StringKeys.StatusBar.TransferA11y, item.SourceLabel, (int)Math.Round(CurrentProgress * 100))
+            : string.Empty;
+
+    private void RaiseCurrentTransferChanged()
+    {
+        OnPropertyChanged(nameof(HasActiveTransfer));
+        OnPropertyChanged(nameof(CurrentItemName));
+        OnPropertyChanged(nameof(IsUpload));
+        OnPropertyChanged(nameof(CurrentProgress));
+        OnPropertyChanged(nameof(CurrentTransferDescription));
+    }
 
     /// <summary>"2 transfiriendo · 3 en cola", or a quiet default when nothing is happening.</summary>
     public string Summary
@@ -117,6 +162,7 @@ public sealed class TransferQueueViewModel : ObservableObject
             if (e.PropertyName == nameof(TransferItemViewModel.Status))
             {
                 OnPropertyChanged(nameof(Summary));
+                RaiseCurrentTransferChanged();
                 CancelAllCommand.RaiseCanExecuteChanged();
                 ClearFinishedCommand.RaiseCanExecuteChanged();
             }

@@ -160,6 +160,100 @@ public class TransferQueueViewModelTests
         await first;
     }
 
+    [Fact]
+    public void IdleQueue_HasNoActiveTransfer()
+    {
+        var sut = new TransferQueueViewModel();
+
+        Assert.False(sut.HasActiveTransfer);
+        Assert.Equal(string.Empty, sut.CurrentItemName);
+        Assert.Equal(0, sut.CurrentProgress);
+        Assert.False(sut.IsUpload);
+        Assert.Equal(string.Empty, sut.CurrentTransferDescription);
+    }
+
+    [Fact]
+    public async Task RunningDownload_ExposesNameAndDirection_AndGoesIdleWhenDone()
+    {
+        var ops = new FakeDriveOperations();
+        var gate = new TaskCompletionSource();
+        ops.NextCallBlocksOn = gate.Task;
+        var sut = new TransferQueueViewModel();
+        var raised = new List<string?>();
+        sut.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        var run = sut.EnqueueDownload(ops, new DriveItem("/my-files/report.pdf", "report.pdf", IsFolder: false), "/dl");
+        while (sut.Items[0].Status != TransferStatus.Transferring)
+        {
+            await Task.Yield();
+        }
+
+        Assert.True(sut.HasActiveTransfer);
+        Assert.Equal("report.pdf", sut.CurrentItemName);
+        Assert.False(sut.IsUpload);
+        Assert.Equal(0, sut.CurrentProgress);
+        Assert.Equal("report.pdf, 0 percent", sut.CurrentTransferDescription);
+        Assert.Contains(nameof(TransferQueueViewModel.HasActiveTransfer), raised);
+        Assert.Contains(nameof(TransferQueueViewModel.CurrentItemName), raised);
+
+        gate.SetResult();
+        await run;
+
+        Assert.False(sut.HasActiveTransfer);
+        Assert.Equal(string.Empty, sut.CurrentItemName);
+    }
+
+    [Fact]
+    public async Task RunningUpload_IsReportedAsAnUpload()
+    {
+        var ops = new FakeDriveOperations();
+        var gate = new TaskCompletionSource();
+        ops.NextCallBlocksOn = gate.Task;
+        var sut = new TransferQueueViewModel();
+
+        var run = sut.EnqueueUpload(ops, ["/local/photo.jpg"], "/my-files", UploadConflictStrategy.None);
+        while (sut.Items[0].Status != TransferStatus.Transferring)
+        {
+            await Task.Yield();
+        }
+
+        Assert.True(sut.IsUpload);
+        Assert.Equal("photo.jpg", sut.CurrentItemName);
+
+        gate.SetResult();
+        await run;
+    }
+
+    [Fact]
+    public async Task Progress_IsTheShareOfFinishedItems_AndIgnoresFailedAndCancelled()
+    {
+        var ops = new FakeDriveOperations();
+        var sut = new TransferQueueViewModel();
+
+        await sut.EnqueueDownload(ops, new DriveItem("/my-files/a.txt", "a.txt", IsFolder: false), "/dl");
+        Assert.Equal(1, sut.CurrentProgress); // nothing live left, so everything counted is done
+
+        ops.NextCallThrows = new DriveException("filesystem download", 1, string.Empty, "nope", "nope", DriveErrorKind.NotFound);
+        await sut.EnqueueDownload(ops, new DriveItem("/my-files/b.txt", "b.txt", IsFolder: false), "/dl");
+        Assert.Equal(1, sut.CurrentProgress); // the failed item is not live work
+
+        var gate = new TaskCompletionSource();
+        ops.NextCallBlocksOn = gate.Task;
+        var running = sut.EnqueueDownload(ops, new DriveItem("/my-files/c.txt", "c.txt", IsFolder: false), "/dl");
+        _ = sut.EnqueueDownload(ops, new DriveItem("/my-files/d.txt", "d.txt", IsFolder: false), "/dl");
+        while (sut.Items[2].Status != TransferStatus.Transferring)
+        {
+            await Task.Yield();
+        }
+
+        Assert.Equal("c.txt", sut.CurrentItemName);
+        Assert.Equal(1.0 / 3, sut.CurrentProgress, precision: 6); // a done; c running, d waiting
+        Assert.Equal("c.txt, 33 percent", sut.CurrentTransferDescription);
+
+        gate.SetResult();
+        await running;
+    }
+
     /// <summary>A minimal <see cref="IDriveOperations"/> the queue can be driven against directly, without a real CLI in the loop.</summary>
     private sealed class FakeDriveOperations : IDriveOperations
     {

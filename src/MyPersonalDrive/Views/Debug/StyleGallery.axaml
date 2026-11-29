@@ -18,7 +18,7 @@
          Button, Button.primary, Button.subtle, Button.icon, Button.icon.small, ToggleButton.icon,
          Button.statusbar, TextBox.field (columns: rest with icon and key hint, hover, filled, focus,
          disabled, error), ComboBox (column 6: no selection), ToggleButton.chip, Border.segmented (icon
-         segments: rest, hover on the 2nd, pressed on the 3rd, disabled; then text segments), ToggleSwitch
+         segments: rest with focus on the 2nd, hover on the 2nd, pressed on the 3rd, disabled; then text segments, focus on the 3rd of the first), ToggleSwitch
          (off: rest, hover, pressed, focus, disabled; on; second row: on hover, on pressed, on disabled),
          Ellipse.dot (ok, off, warn, error, syncing), Border.badge (error, muted, plain) with
          TextBlock.tnum, ProgressBar.meter (accent, syncing, empty, full). -->
@@ -257,7 +257,7 @@
             <RadioButton Classes="segment" GroupName="seg1" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
               <Path Classes="icon" Data="{StaticResource IconViewList}" />
             </RadioButton>
-            <RadioButton Classes="segment" GroupName="seg1" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+            <RadioButton Classes="segment" GroupName="seg1" Tag="focus" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
               <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
             </RadioButton>
             <RadioButton Classes="segment" GroupName="seg1" AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
@@ -312,7 +312,7 @@
           <StackPanel Orientation="Horizontal">
             <RadioButton Classes="segment text" GroupName="seg5" Content="{Binding Loc[settings.theme.system]}" />
             <RadioButton Classes="segment text" GroupName="seg5" IsChecked="True" Content="{Binding Loc[settings.theme.light]}" />
-            <RadioButton Classes="segment text" GroupName="seg5" Content="{Binding Loc[settings.theme.dark]}" />
+            <RadioButton Classes="segment text" GroupName="seg5" Tag="focus" Content="{Binding Loc[settings.theme.dark]}" />
           </StackPanel>
         </Border>
         <Border Classes="segmented">

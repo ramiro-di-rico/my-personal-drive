@@ -1,0 +1,80 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             x:Class="MyPersonalDrive.Views.Debug.IconGallery"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- Task F3 (docs/PLAN-UX-ROUND-6.md): every key in Assets/Icons.axaml, old and new, as Path.icon at
+       16 px. No labels (NoHardcodedStringsTests): the order is the order of the file. Add a row when
+       Icons.axaml gains a key. Not wired into MainWindow. -->
+  <WrapPanel Margin="20">
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconExplorer}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSettings}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconFolder}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconFile}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconHome}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconKey}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconLogout}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconRefresh}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconArrowLeft}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSync}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconFolderPlus}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconUpload}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconDownload}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCopy}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPencil}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconTrash}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSave}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconClear}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPlus}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconEye}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconEyeOff}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPlay}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPause}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusSynced}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusPartial}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusNotSynced}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusPending}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusSyncing}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusOutOfDate}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusConflict}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusFailed}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusExcluded}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconStatusUnknown}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconImage}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconVideo}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconAudio}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPdf}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconArchive}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCode}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconDocument}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSpreadsheet}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPresentation}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconViewList}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconViewGrid}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconViewGallery}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconWarning}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSun}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconMoon}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconMonitor}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCloud}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconDatabase}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconPanelRight}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCompact}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconExpand}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconChevronRight}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconChevronDown}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconChevronUp}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSearch}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconMore}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconTerminal}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconLaptop}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconSplit}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCheck}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconCheckCircle}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconArrowUp}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconArrowDown}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconTransfers}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconGlobe}" />
+    <Path Classes="icon" Margin="6" Data="{StaticResource IconGauge}" />
+  </WrapPanel>
+</UserControl>

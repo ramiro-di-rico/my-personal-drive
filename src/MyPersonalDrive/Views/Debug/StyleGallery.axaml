@@ -3,8 +3,395 @@
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              x:Class="MyPersonalDrive.Views.Debug.StyleGallery"
              x:DataType="vm:MainWindowViewModel">
-  <!-- Scaffold for task F2 (docs/PLAN-UX-ROUND-6.md). Not wired into MainWindow until I1. -->
-  <StackPanel Margin="20" Spacing="12">
-    <!-- F2 and F3 fill this in. Labels must be bindings (Loc[...]): NoHardcodedStringsTests scans every .axaml. -->
-  </StackPanel>
+  <!-- Every control class of Views/Styles/Controls.axaml in every reachable state (docs/PLAN-UX-ROUND-6.md,
+       task F2). Debug only: not wired into MainWindow, rendered by the capture harness.
+
+       Labels must be bindings to existing keys (Loc[...]): NoHardcodedStringsTests scans every .axaml, so
+       the grid is read by position instead of by caption. A row is one class; its six columns are always
+       the same states, left to right:
+         1 rest   2 hover   3 pressed   4 focus   5 disabled   6 checked, on or with an icon (see the row)
+       Hover, pressed and focus are forced by StyleGallery.axaml.cs from each control's Tag (the pseudo-class
+       API), so the real selectors are exercised. The first button of the first row takes real keyboard focus
+       so the focus ring (the adorner) shows once.
+
+       Rows, top to bottom:
+         Button, Button.primary, Button.subtle, Button.icon, Button.icon.small, ToggleButton.icon,
+         Button.statusbar, TextBox.field (columns: rest with icon and key hint, hover, filled, focus,
+         disabled, error), ComboBox (column 6: no selection), ToggleButton.chip, Border.segmented (icon
+         segments: rest, hover on the 2nd, pressed on the 3rd, disabled; then text segments), ToggleSwitch
+         (off: rest, hover, pressed, focus, disabled; on; second row: on hover, on pressed, on disabled),
+         Ellipse.dot (ok, off, warn, error, syncing), Border.badge (error, muted, plain) with
+         TextBlock.tnum, ProgressBar.meter (accent, syncing, empty, full). -->
+  <UserControl.Styles>
+    <Style Selector="UniformGrid.states">
+      <Setter Property="Columns" Value="6" />
+    </Style>
+    <Style Selector="UniformGrid.states > :is(Control)">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource CanvasBrush}" Padding="20">
+    <StackPanel Spacing="10">
+
+      <!-- Button -->
+      <UniformGrid Classes="states">
+        <Button Tag="keyfocus" Content="{Binding Loc[common.save]}" />
+        <Button Tag="hover" Content="{Binding Loc[common.save]}" />
+        <Button Tag="pressed" Content="{Binding Loc[common.save]}" />
+        <Button Tag="focus" Content="{Binding Loc[common.save]}" />
+        <Button IsEnabled="False" Content="{Binding Loc[common.save]}" />
+        <Button>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+            <TextBlock Text="{Binding Loc[common.refresh]}" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+
+      <!-- Button.primary -->
+      <UniformGrid Classes="states">
+        <Button Classes="primary" Content="{Binding Loc[common.save]}" />
+        <Button Classes="primary" Tag="hover" Content="{Binding Loc[common.save]}" />
+        <Button Classes="primary" Tag="pressed" Content="{Binding Loc[common.save]}" />
+        <Button Classes="primary" Tag="focus" Content="{Binding Loc[common.save]}" />
+        <Button Classes="primary" IsEnabled="False" Content="{Binding Loc[common.save]}" />
+        <Button Classes="primary">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="icon" Data="{StaticResource IconPlus}" />
+            <TextBlock Text="{Binding Loc[common.add]}" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+
+      <!-- Button.subtle -->
+      <UniformGrid Classes="states">
+        <Button Classes="subtle" Content="{Binding Loc[common.cancel]}" />
+        <Button Classes="subtle" Tag="hover" Content="{Binding Loc[common.cancel]}" />
+        <Button Classes="subtle" Tag="pressed" Content="{Binding Loc[common.cancel]}" />
+        <Button Classes="subtle" Tag="focus" Content="{Binding Loc[common.cancel]}" />
+        <Button Classes="subtle" IsEnabled="False" Content="{Binding Loc[common.cancel]}" />
+        <Button Classes="subtle">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="icon" Data="{StaticResource IconSync}" />
+            <TextBlock Text="{Binding Loc[common.refresh]}" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+
+      <!-- Button.icon -->
+      <UniformGrid Classes="states">
+        <Button Classes="icon" AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+        <Button Classes="icon" Tag="hover" AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+        <Button Classes="icon" Tag="pressed" AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+        <Button Classes="icon" Tag="focus" AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+        <Button Classes="icon" IsEnabled="False" AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+        <Panel />
+      </UniformGrid>
+
+      <!-- Button.icon.small -->
+      <UniformGrid Classes="states">
+        <Button Classes="icon small" AutomationProperties.Name="{Binding Loc[common.copy]}">
+          <Path Classes="icon" Data="{StaticResource IconCopy}" />
+        </Button>
+        <Button Classes="icon small" Tag="hover" AutomationProperties.Name="{Binding Loc[common.copy]}">
+          <Path Classes="icon" Data="{StaticResource IconCopy}" />
+        </Button>
+        <Button Classes="icon small" Tag="pressed" AutomationProperties.Name="{Binding Loc[common.copy]}">
+          <Path Classes="icon" Data="{StaticResource IconCopy}" />
+        </Button>
+        <Button Classes="icon small" Tag="focus" AutomationProperties.Name="{Binding Loc[common.copy]}">
+          <Path Classes="icon" Data="{StaticResource IconCopy}" />
+        </Button>
+        <Button Classes="icon small" IsEnabled="False" AutomationProperties.Name="{Binding Loc[common.copy]}">
+          <Path Classes="icon" Data="{StaticResource IconCopy}" />
+        </Button>
+        <Panel />
+      </UniformGrid>
+
+      <!-- ToggleButton.icon: column 6 is checked -->
+      <UniformGrid Classes="states">
+        <ToggleButton Classes="icon" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" Tag="hover" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" Tag="pressed" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" Tag="focus" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsEnabled="False" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+        <ToggleButton Classes="icon" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconViewList}" />
+        </ToggleButton>
+      </UniformGrid>
+
+      <!-- Button.statusbar: column 6 has an icon -->
+      <UniformGrid Classes="states">
+        <Button Classes="statusbar" Content="{Binding Loc[common.refresh]}" />
+        <Button Classes="statusbar" Tag="hover" Content="{Binding Loc[common.refresh]}" />
+        <Button Classes="statusbar" Tag="pressed" Content="{Binding Loc[common.refresh]}" />
+        <Button Classes="statusbar" Tag="focus" Content="{Binding Loc[common.refresh]}" />
+        <Button Classes="statusbar" IsEnabled="False" Content="{Binding Loc[common.refresh]}" />
+        <Button Classes="statusbar">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Path Classes="icon" Data="{StaticResource IconSync}" />
+            <TextBlock Text="{Binding Loc[common.refresh]}" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+
+      <!-- TextBox.field: rest (leading icon, trailing key hint), hover, filled, focus, disabled, error -->
+      <UniformGrid Classes="states">
+        <TextBox Classes="field" Width="164" PlaceholderText="{Binding Loc[explorer.search.placeholder]}">
+          <TextBox.InnerLeftContent>
+            <Path Classes="icon" Data="{StaticResource IconFolder}" />
+          </TextBox.InnerLeftContent>
+          <TextBox.InnerRightContent>
+            <Border Classes="kbd">
+              <TextBlock Text="{Binding Loc[common.all]}" />
+            </Border>
+          </TextBox.InnerRightContent>
+        </TextBox>
+        <TextBox Classes="field" Tag="hover" Width="164" Text="{Binding Loc[common.name], Mode=OneWay}" />
+        <TextBox Classes="field" Width="164" Text="{Binding Loc[common.path], Mode=OneWay}" />
+        <TextBox Classes="field" Tag="focus" Width="164" Text="{Binding Loc[common.folder], Mode=OneWay}" />
+        <TextBox Classes="field" IsEnabled="False" Width="164" PlaceholderText="{Binding Loc[explorer.search.placeholder]}" />
+        <TextBox Classes="field error" Width="164" Text="{Binding Loc[common.size], Mode=OneWay}" />
+      </UniformGrid>
+
+      <!-- ComboBox: rest, hover, pressed, focus, disabled, no selection -->
+      <UniformGrid Classes="states">
+        <ComboBox Width="164" SelectedIndex="0">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+          <ComboBoxItem Content="{Binding Loc[settings.theme.light]}" />
+          <ComboBoxItem Content="{Binding Loc[settings.theme.dark]}" />
+        </ComboBox>
+        <ComboBox Width="164" Tag="hover" SelectedIndex="0">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+        </ComboBox>
+        <ComboBox Width="164" Tag="pressed" SelectedIndex="0">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+        </ComboBox>
+        <ComboBox Width="164" Tag="focus" SelectedIndex="0">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+        </ComboBox>
+        <ComboBox Width="164" IsEnabled="False" SelectedIndex="0">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+        </ComboBox>
+        <ComboBox Width="164" PlaceholderText="{Binding Loc[settings.theme.label]}">
+          <ComboBoxItem Content="{Binding Loc[settings.theme.system]}" />
+        </ComboBox>
+      </UniformGrid>
+
+      <!-- ComboBoxItem as it looks in the open list: rest, hover, pressed, selected, disabled -->
+      <UniformGrid Classes="states">
+        <ComboBoxItem Width="164" Content="{Binding Loc[settings.theme.light]}" />
+        <ComboBoxItem Width="164" Tag="hover" Content="{Binding Loc[settings.theme.light]}" />
+        <ComboBoxItem Width="164" Tag="pressed" Content="{Binding Loc[settings.theme.light]}" />
+        <ComboBoxItem Width="164" IsSelected="True" Content="{Binding Loc[settings.theme.light]}" />
+        <ComboBoxItem Width="164" IsEnabled="False" Content="{Binding Loc[settings.theme.light]}" />
+        <Panel />
+      </UniformGrid>
+
+      <!-- ToggleButton.chip: column 6 is checked -->
+      <UniformGrid Classes="states">
+        <ToggleButton Classes="chip">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[filekind.image]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Classes="chip" Tag="hover">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[filekind.image]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Classes="chip" Tag="pressed">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[filekind.image]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Classes="chip" Tag="focus">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[filekind.image]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Classes="chip" IsEnabled="False">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[filekind.image]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+        <ToggleButton Classes="chip" IsChecked="True">
+          <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{Binding Loc[common.all]}" />
+            <TextBlock Classes="count tnum" Text="{Binding RootItems.Count}" />
+          </StackPanel>
+        </ToggleButton>
+      </UniformGrid>
+
+      <!-- Border.segmented, icon segments: rest, hover on the 2nd, pressed on the 3rd, disabled -->
+      <StackPanel Orientation="Horizontal" Spacing="24">
+        <Border Classes="segmented">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment" GroupName="seg1" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewList}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg1" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg1" AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGallery}" />
+            </RadioButton>
+          </StackPanel>
+        </Border>
+        <Border Classes="segmented">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment" GroupName="seg2" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewList}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg2" Tag="hover" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg2" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGallery}" />
+            </RadioButton>
+          </StackPanel>
+        </Border>
+        <Border Classes="segmented">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment" GroupName="seg3" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewList}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg3" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg3" Tag="pressed" AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGallery}" />
+            </RadioButton>
+          </StackPanel>
+        </Border>
+        <Border Classes="segmented" IsEnabled="False">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment" GroupName="seg4" IsChecked="True" AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewList}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg4" AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
+            </RadioButton>
+            <RadioButton Classes="segment" GroupName="seg4" AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconViewGallery}" />
+            </RadioButton>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Border.segmented, text segments: rest (2nd checked), hover on the 3rd -->
+      <StackPanel Orientation="Horizontal" Spacing="24">
+        <Border Classes="segmented">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment text" GroupName="seg5" Content="{Binding Loc[settings.theme.system]}" />
+            <RadioButton Classes="segment text" GroupName="seg5" IsChecked="True" Content="{Binding Loc[settings.theme.light]}" />
+            <RadioButton Classes="segment text" GroupName="seg5" Content="{Binding Loc[settings.theme.dark]}" />
+          </StackPanel>
+        </Border>
+        <Border Classes="segmented">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton Classes="segment text" GroupName="seg6" Content="{Binding Loc[settings.theme.system]}" />
+            <RadioButton Classes="segment text" GroupName="seg6" IsChecked="True" Content="{Binding Loc[settings.theme.light]}" />
+            <RadioButton Classes="segment text" GroupName="seg6" Tag="hover" Content="{Binding Loc[settings.theme.dark]}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- ToggleSwitch, off: rest, hover, pressed, focus, disabled; column 6 is on -->
+      <UniformGrid Classes="states">
+        <ToggleSwitch OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch Tag="hover" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch Tag="pressed" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch Tag="focus" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch IsEnabled="False" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch IsChecked="True" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+      </UniformGrid>
+      <!-- ToggleSwitch, on: hover, pressed, focus, disabled (columns 2 to 5) -->
+      <UniformGrid Classes="states">
+        <Panel />
+        <ToggleSwitch IsChecked="True" Tag="hover" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch IsChecked="True" Tag="pressed" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch IsChecked="True" Tag="focus" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <ToggleSwitch IsChecked="True" IsEnabled="False" OnContent="{Binding Loc[common.yes]}" OffContent="{Binding Loc[common.no]}" />
+        <Panel />
+      </UniformGrid>
+
+      <!-- Ellipse.dot: ok, off, warn, error, syncing, each beside its label -->
+      <UniformGrid Classes="states">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Classes="dot ok" AutomationProperties.Name="{Binding Loc[common.ok]}" />
+          <TextBlock Text="{Binding Loc[common.ok]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Classes="dot off" AutomationProperties.Name="{Binding Loc[common.none]}" />
+          <TextBlock Text="{Binding Loc[common.none]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Classes="dot warn" AutomationProperties.Name="{Binding Loc[common.unknown]}" />
+          <TextBlock Text="{Binding Loc[common.unknown]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Classes="dot error" AutomationProperties.Name="{Binding Loc[connection.state.degraded]}" />
+          <TextBlock Text="{Binding Loc[connection.state.degraded]}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Classes="dot syncing" AutomationProperties.Name="{Binding Loc[common.loading]}" />
+          <TextBlock Text="{Binding Loc[common.loading]}" />
+        </StackPanel>
+        <Panel />
+      </UniformGrid>
+
+      <!-- Border.badge: error, muted, plain; then tabular figures against the default digits -->
+      <UniformGrid Classes="states">
+        <Border Classes="badge error">
+          <TextBlock Text="{Binding RootItems.Count}" />
+        </Border>
+        <Border Classes="badge muted">
+          <TextBlock Text="{Binding RootItems.Count}" />
+        </Border>
+        <Border Classes="badge">
+          <TextBlock Text="{Binding RootItems.Count}" />
+        </Border>
+        <TextBlock Classes="tnum" Text="{Binding RootItems.Count, StringFormat={}{0:N0}}" />
+        <Panel />
+        <Panel />
+      </UniformGrid>
+
+      <!-- ProgressBar.meter: accent 62 %, syncing 35 %, empty, full -->
+      <UniformGrid Classes="states" Columns="4">
+        <ProgressBar Classes="meter" Width="200" Value="62" />
+        <ProgressBar Classes="meter syncing" Width="200" Value="35" />
+        <ProgressBar Classes="meter" Width="200" Value="0" />
+        <ProgressBar Classes="meter" Width="200" Value="100" />
+      </UniformGrid>
+
+    </StackPanel>
+  </Border>
 </UserControl>

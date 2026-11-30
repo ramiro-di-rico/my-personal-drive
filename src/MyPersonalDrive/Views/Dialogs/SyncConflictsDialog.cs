@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using MyPersonalDrive.Models;
 using MyPersonalDrive.Services.Localization;
 using MyPersonalDrive.Services.Sync;
@@ -23,7 +22,7 @@ public static class SyncConflictsDialog
     public static async Task<IReadOnlyDictionary<long, ConflictResolution>> ShowAsync(Window owner, IReadOnlyList<QueuedSyncAction> conflicts)
     {
         var chosen = new Dictionary<long, ConflictResolution>();
-        var rows = new StackPanel { Spacing = 10 };
+        var rows = new StackPanel { Spacing = 12, Margin = new Avalonia.Thickness(0, 0, 12, 0) };
 
         foreach (var conflict in conflicts)
         {
@@ -52,50 +51,31 @@ public static class SyncConflictsDialog
                 }
             };
 
-            rows.Children.Add(new StackPanel
-            {
-                Spacing = 4,
-                Children =
-                {
-                    new TextBlock { Text = conflict.RelativePath, FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    new TextBlock { Text = DescribeReason(conflict.LastError), Opacity = 0.7, FontSize = 12 },
-                    selector,
-                }
-            });
+            rows.Children.Add(DialogParts.Row(DialogParts.Stack(
+                4,
+                DialogParts.Text(conflict.RelativePath, "label"),
+                DialogParts.Text(DescribeReason(conflict.LastError), "caption"),
+                selector)));
         }
 
-        var applyButton = new Button { Content = Loc.T(StringKeys.Common.Apply), IsDefault = true, Width = 100 };
-        var cancelButton = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, Width = 100 };
+        var applyButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Apply), 100));
+        applyButton.IsDefault = true;
+        var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 100);
+        cancelButton.IsCancel = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.Plural(StringKeys.Dialog.ConflictsTitle, conflicts.Count),
-            Width = 560,
-            Height = 460,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = Loc.T(StringKeys.Dialog.ConflictsIntro),
-                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                        Opacity = 0.8,
-                    },
-                    new ScrollViewer { Height = 280, Content = rows },
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { applyButton, cancelButton }
-                    }
-                }
-            }
-        };
+        // The list takes what the window has left, so the buttons stay on the bottom edge.
+        var title = Loc.Plural(StringKeys.Dialog.ConflictsTitle, conflicts.Count);
+        var dialog = DialogParts.Window(
+            title,
+            560,
+            height: 460,
+            DialogParts.Docked(
+                DialogParts.Stack(
+                    8,
+                    DialogParts.ConflictHeading(title),
+                    DialogParts.Text(Loc.T(StringKeys.Dialog.ConflictsIntro), "secondary")),
+                new ScrollViewer { Content = rows },
+                DialogParts.Buttons(cancelButton, applyButton)));
 
         var apply = false;
         applyButton.Click += (_, _) =>

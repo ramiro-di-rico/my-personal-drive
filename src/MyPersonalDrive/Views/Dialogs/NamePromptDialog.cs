@@ -35,50 +35,32 @@ public static class NamePromptDialog
         string? placeholder,
         string? mustDifferFrom = null)
     {
-        var textBox = new TextBox
+        var textBox = DialogParts.Field(new TextBox
         {
             Text = initialText,
             PlaceholderText = placeholder,
             MinWidth = 320,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-        };
+        });
 
         // No fixed width: "Rename" fits 80px and Italian's "Rinomina" is a different length, and
         // there is no reason to pin either.
-        var confirm = new Button { Content = confirmLabel, IsDefault = true, MinWidth = 90 };
-        var cancel = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, MinWidth = 90 };
+        var confirm = DialogParts.Primary(DialogParts.Button(confirmLabel, 90));
+        confirm.IsDefault = true;
+        var cancel = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 90);
+        cancel.IsCancel = true;
 
-        var dialog = new Window
-        {
-            Title = title,
-            Width = 460,
-            // Grows with the prompt instead of clipping it: the rename prompt carries the file's
-            // own name, so its height is not something a constant can know.
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 15,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = prompt,
-                        FontWeight = Avalonia.Media.FontWeight.Bold,
-                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    },
-                    textBox,
-                    new StackPanel
-                    {
-                        Spacing = 10,
-                        Orientation = Orientation.Horizontal,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { confirm, cancel },
-                    },
-                },
-            },
-        };
+        // The window grows with the prompt instead of clipping it: the rename prompt carries the
+        // file's own name, so its height is not something a constant can know.
+        var dialog = DialogParts.Window(
+            title,
+            460,
+            height: null,
+            DialogParts.Stack(
+                12,
+                DialogParts.Text(prompt, "title"),
+                textBox,
+                DialogParts.Buttons(cancel, confirm)));
 
         void Validate()
         {

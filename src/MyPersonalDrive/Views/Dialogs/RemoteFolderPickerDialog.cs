@@ -19,6 +19,12 @@ public static class RemoteFolderPickerDialog
 {
     private static Localizer Loc => Localizer.Instance;
 
+    private static Control Docked(Control control, Dock dock)
+    {
+        DockPanel.SetDock(control, dock);
+        return control;
+    }
+
     public static async Task<string?> ShowAsync(
         Window owner,
         Func<string, CancellationToken, Task<IReadOnlyList<DriveItem>>> getChildren,
@@ -28,50 +34,42 @@ public static class RemoteFolderPickerDialog
         var currentPath = startPath;
         var pathHistory = new Stack<string>();
 
-        var pathText = new TextBlock { FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var pathText = DialogParts.Text(string.Empty, "mono");
+        pathText.VerticalAlignment = VerticalAlignment.Center;
         var upButton = new Button { Content = Loc.T(StringKeys.Dialog.RemoteBrowserUp), IsEnabled = false };
-        var statusText = new TextBlock { Opacity = 0.7, IsVisible = false };
-        var itemsPanel = new StackPanel { Spacing = 4 };
-        var selectButton = new Button { Content = Loc.T(StringKeys.Dialog.RemoteBrowserSelect), IsDefault = true, MinWidth = 160 };
-        var cancelButton = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, MinWidth = 90 };
+        var statusText = DialogParts.Text(string.Empty, "secondary");
+        statusText.IsVisible = false;
+        var itemsPanel = new StackPanel { Spacing = 2 };
+        var selectButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Dialog.RemoteBrowserSelect), 160));
+        selectButton.IsDefault = true;
+        var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 90);
+        cancelButton.IsCancel = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.MoveTargetTitle),
-            Width = 520,
-            Height = 520,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 10,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = prompt,
-                        FontSize = 16,
-                        FontWeight = Avalonia.Media.FontWeight.Bold,
-                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                    },
+        // The list takes whatever height the window has, so the buttons stay on the bottom edge.
+        var dialog = DialogParts.Window(
+            Loc.T(StringKeys.Dialog.MoveTargetTitle),
+            520,
+            height: 520,
+            DialogParts.Docked(
+                DialogParts.Stack(
+                    10,
+                    DialogParts.Text(prompt, "title"),
                     new StackPanel
                     {
                         Orientation = Orientation.Horizontal,
                         Spacing = 8,
                         Children = { upButton, pathText },
-                    },
-                    new ScrollViewer { Height = 320, Content = itemsPanel },
-                    statusText,
-                    new StackPanel
+                    }),
+                new DockPanel
+                {
+                    LastChildFill = true,
+                    Children =
                     {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { selectButton, cancelButton },
+                        Docked(statusText, Dock.Bottom),
+                        new ScrollViewer { Content = itemsPanel },
                     },
                 },
-            },
-        };
+                DialogParts.Buttons(cancelButton, selectButton)));
 
         async Task LoadAsync()
         {
@@ -95,12 +93,7 @@ public static class RemoteFolderPickerDialog
                 foreach (var folder in folders)
                 {
                     var childPath = folder.Path;
-                    var folderButton = new Button
-                    {
-                        Content = Loc.F(StringKeys.Dialog.RemoteBrowserFolder, folder.Name),
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        HorizontalContentAlignment = HorizontalAlignment.Left,
-                    };
+                    var folderButton = DialogParts.FolderRow(Loc.F(StringKeys.Dialog.RemoteBrowserFolder, folder.Name));
                     folderButton.Click += async (_, _) =>
                     {
                         pathHistory.Push(currentPath);

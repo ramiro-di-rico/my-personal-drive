@@ -12,6 +12,7 @@ using MyPersonalDrive.Tests.Fakes;
 using MyPersonalDrive.ViewModels;
 using MyPersonalDrive.ViewModels.Sync;
 using MyPersonalDrive.Views;
+using MyPersonalDrive.Views.Explorer;
 using Xunit;
 
 namespace MyPersonalDrive.UiTests;
@@ -59,6 +60,10 @@ public class WindowLayoutTests : IDisposable
         // until this line existed.
         _shown?.Close();
         _shown = null;
+        foreach (var host in _hosts)
+        {
+            host.Close();
+        }
 
         Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _originalAppData);
         SqliteConnection.ClearAllPools();
@@ -546,5 +551,252 @@ public class WindowLayoutTests : IDisposable
             .ToList();
 
         Assert.Contains(SyncStatusPresenter.Describe(SyncNodeStatus.Failed), named);
+    }
+
+    // ---- Narrow listings (task C3b, decision D21) ----
+
+    /// <summary>Windows a narrow-listing test opened besides the main one; closed with it.</summary>
+    private readonly List<Window> _hosts = [];
+
+    /// <summary>
+    /// The cloud listing the way the shell will compose it: a ListingHeader above a CloudListings
+    /// under one shared-size scope, in a pane exactly <paramref name="width"/> wide. A standalone
+    /// host, because at this task's time CloudPane does not place the header yet (I1 does).
+    /// </summary>
+    private (Window Host, ListingHeader Header, ListBox Listing) HostCloudListing(MainWindowViewModel viewModel, double width, params DriveItem[] items)
+    {
+        var header = new ListingHeader();
+        var listings = new CloudListings();
+        Avalonia.Controls.Grid.SetRow(listings, 1);
+        var grid = new Avalonia.Controls.Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        Avalonia.Controls.Grid.SetIsSharedSizeScope(grid, true);
+        grid.Children.Add(header);
+        grid.Children.Add(listings);
+        var host = HostWindow(grid, width, viewModel);
+
+        // After the host is shown: showing a window runs the dispatcher, which runs the main window's
+        // pending first refresh, which would empty a listing filled before it (see Dispose).
+        viewModel.DisplayItems(items);
+        Settle(host);
+        return (host, header, Named<ListBox>(host, "ListModeListing"));
+    }
+
+    /// <summary>The local pane alone (its own header and listing) in a pane exactly <paramref name="width"/> wide.</summary>
+    private (Window Host, ListingHeader Header, ListBox Listing) HostLocalPane(MainWindowViewModel viewModel, double width)
+    {
+        var host = HostWindow(new LocalPane(), width, viewModel);
+        Settle(host);
+        var header = host.GetVisualDescendants().OfType<ListingHeader>().Single();
+        return (host, header, Named<ListBox>(host, "LocalListing"));
+    }
+
+    /// <summary>
+    /// A full-size window whose content is wrapped in a box exactly <paramref name="width"/> wide, so a
+    /// test can resize "the pane" (<see cref="ResizePane"/>); a headless window cannot be resized
+    /// after it is shown. MainWindow.axaml includes the row and listing styles itself, so a host
+    /// window of these tests has to as well.
+    /// </summary>
+    private Window HostWindow(Control content, double width, object viewModel)
+    {
+        var host = new Window
+        {
+            Width = WindowWidth,
+            Height = 600,
+            Content = new Border { Width = width, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, Child = content },
+            DataContext = viewModel,
+        };
+        host.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://MyPersonalDrive/"))
+        {
+            Source = new Uri("avares://MyPersonalDrive/Views/Styles/ExplorerStyles.axaml"),
+        });
+        host.Show();
+        _hosts.Add(host);
+        return host;
+    }
+
+    private static void ResizePane(Window host, double width)
+    {
+        ((Border)host.Content!).Width = width;
+        Settle(host);
+    }
+
+    /// <summary>
+    /// A listing decides its columns from its own width during layout, which invalidates the rows'
+    /// columns, so one pass is not enough: lay out until nothing moves.
+    /// </summary>
+    private static void Settle(Window host)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            Layout(host);
+        }
+    }
+
+    private static Avalonia.Controls.Grid FirstRowCells(ListBox listing)
+        => listing.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("tableRow"))
+            .GetVisualDescendants().OfType<Avalonia.Controls.Grid>().First(grid => grid.ColumnDefinitions.Count >= 5);
+
+    private static Avalonia.Controls.Grid HeaderCells(ListingHeader header)
+        => header.GetVisualDescendants().OfType<Avalonia.Controls.Grid>().Single(grid => grid.Name == "Columns");
+
+    private static double[] ColumnWidths(Avalonia.Controls.Grid grid)
+        => grid.ColumnDefinitions.Select(column => column.ActualWidth).ToArray();
+
+    private static Control CellIn(Avalonia.Controls.Grid grid, int column)
+        => grid.Children.Single(child => Avalonia.Controls.Grid.GetColumn(child) == column);
+
+    private static async Task SeedLocalListing(MainWindowViewModel viewModel)
+    {
+        var folder = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests.Narrow").FullName;
+        for (var i = 0; i < 6; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"a-fairly-long-local-file-name-{i:00}.txt"), "x");
+        }
+
+        await viewModel.LocalExplorer.NavigateAsync(folder);
+    }
+
+    /// <summary>
+    /// What D21 asks of the cloud listing at each step: Name keeps its 160 px, the columns drop in the
+    /// order Modified, Actions, Size, and the header's columns are exactly the rows' columns, so the
+    /// cells line up to the pixel. Compared as column widths and as the grids' x, which is all a cell's
+    /// x is made of.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(700, false, false, false)]
+    [InlineData(520, true, false, false)]
+    [InlineData(420, true, true, false)]
+    [InlineData(300, true, true, true)]
+    public void TheCloudListing_DropsModifiedThenActionsThenSize_AndKeepsNameReadable(double width, bool modifiedGone, bool actionsGone, bool sizeGone)
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, width,
+            RemoteItem("a-very-long-file-name-that-will-certainly-be-trimmed.txt"), RemoteItem("Development", isFolder: true));
+        Settle(host);
+
+        var rowCells = FirstRowCells(listing);
+        var headerCells = HeaderCells(header);
+        var name = rowCells.Children.OfType<TextBlock>().First();
+
+        Assert.True(name.Bounds.Width >= 160, $"At {width} px the name is {name.Bounds.Width:0.#} px wide; D21 says never under 160.");
+
+        Assert.Equal(modifiedGone, ColumnWidths(rowCells)[3] == 0);
+        Assert.Equal(sizeGone, ColumnWidths(rowCells)[4] == 0);
+        Assert.Equal(actionsGone, ColumnWidths(rowCells)[5] == 0);
+        Assert.Equal(!modifiedGone, CellIn(rowCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(rowCells, 4).IsEffectivelyVisible);
+        Assert.Equal(!actionsGone, CellIn(rowCells, 5).IsEffectivelyVisible);
+        Assert.True(CellIn(rowCells, 2).IsEffectivelyVisible, "Sync always stays.");
+
+        // The header hides the same columns and its columns are the rows' columns.
+        Assert.Equal(ColumnWidths(rowCells), ColumnWidths(headerCells));
+        Assert.Equal(!modifiedGone, CellIn(headerCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(headerCells, 4).IsEffectivelyVisible);
+        var headerX = ((Visual)headerCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        var rowX = ((Visual)rowCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        Assert.Equal(headerX, rowX);
+
+        // And the labels inside the cells: "Modified" starts where the row's timestamps start and "Size"
+        // ends where the row's sizes end. (A hidden sort arrow that still counted in the header's
+        // measure used to push "Size" 17 px left of its column; the arrows are bound for that reason.)
+        double X(Visual visual, double offset = 0) => visual.TranslatePoint(new Avalonia.Point(offset, 0), host)!.Value.X;
+        var headerLabels = header.GetVisualDescendants().OfType<TextBlock>().ToList();
+        if (!modifiedGone)
+        {
+            Assert.Equal(X(CellIn(rowCells, 3)), X(headerLabels.Single(t => t.Name == "ModifiedLabel")), precision: 0);
+        }
+
+        if (!sizeGone)
+        {
+            var sizeLabel = headerLabels.Single(t => t.Name == "SizeLabel");
+            Assert.Equal(X(CellIn(rowCells, 4), CellIn(rowCells, 4).Bounds.Width), X(sizeLabel, sizeLabel.Bounds.Width), precision: 0);
+        }
+
+        Assert.Equal(ColumnWidths(rowCells).Sum(), rowCells.Bounds.Width, precision: 3);
+        Assert.Equal(width, listing.Bounds.Width, precision: 0);
+    }
+
+    /// <summary>The local listing has no Actions column: it drops Modified, then Size, and Name keeps its 160 px.</summary>
+    [AvaloniaTheory]
+    [InlineData(700, false, false)]
+    [InlineData(420, true, false)]
+    [InlineData(300, true, true)]
+    public async Task TheLocalListing_DropsModifiedThenSize_AndKeepsNameReadable(double width, bool modifiedGone, bool sizeGone)
+    {
+        var (window, viewModel) = Show();
+        await SeedLocalListing(viewModel);
+        var (host, header, listing) = HostLocalPane(viewModel, width);
+        Settle(host);
+
+        var rowCells = FirstRowCells(listing);
+        var headerCells = HeaderCells(header);
+        var name = rowCells.Children.OfType<TextBlock>().First();
+
+        Assert.True(name.Bounds.Width >= 160, $"At {width} px the local name is {name.Bounds.Width:0.#} px wide; D21 says never under 160.");
+        Assert.Equal(modifiedGone, ColumnWidths(rowCells)[3] == 0);
+        Assert.Equal(sizeGone, ColumnWidths(rowCells)[4] == 0);
+        Assert.Equal(ColumnWidths(rowCells), ColumnWidths(headerCells));
+        Assert.Equal(!modifiedGone, CellIn(headerCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(headerCells, 4).IsEffectivelyVisible);
+        var headerX = ((Visual)headerCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        var rowX = ((Visual)rowCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        Assert.Equal(headerX, rowX);
+    }
+
+    /// <summary>
+    /// The Modified column is wide enough for a two-digit-hour timestamp (D21): "11/29/2026 10:08 AM" and
+    /// "12/31/2026 12:59 PM" are shown whole, not cut to an ellipsis.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheModifiedColumn_ShowsATwoDigitHourTimestampWhole()
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, 900,
+            new DriveItem("/my-files/a.txt", "a.txt", IsFolder: false, Size: 1024, ModifiedAt: new DateTimeOffset(new DateTime(2026, 11, 29, 10, 8, 0, DateTimeKind.Local))),
+            new DriveItem("/my-files/b.txt", "b.txt", IsFolder: false, Size: 1024, ModifiedAt: new DateTimeOffset(new DateTime(2026, 12, 31, 12, 59, 0, DateTimeKind.Local))));
+
+        var cells = FirstRowCells(listing);
+        var modified = (TextBlock)CellIn(cells, 3);
+        var text = Assert.IsType<string>(modified.Text);
+        Assert.Matches(@"\d\d:\d\d", text);
+        Assert.True(
+            modified.Bounds.Width >= modified.DesiredSize.Width - 0.5 && modified.DesiredSize.Width <= cells.ColumnDefinitions[3].ActualWidth - 8,
+            $"'{text}' wants {modified.DesiredSize.Width:0.#} px in a {cells.ColumnDefinitions[3].ActualWidth - 8:0.#} px cell.");
+        Assert.False(modified.TextLayout.TextLines.Any(line => line.HasCollapsed), $"'{text}' is cut to an ellipsis.");
+    }
+
+    /// <summary>
+    /// The two panes of a split decide separately, each from its own width: a wide cloud listing next
+    /// to a narrow local one keeps its columns while the local one drops its own.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task EachListing_DecidesFromItsOwnWidth_NotTheWindows()
+    {
+        var (window, viewModel) = Show();
+        await SeedLocalListing(viewModel);
+
+        var (cloudHost, _, cloudListing) = HostCloudListing(viewModel, 900, RemoteItem("notes.txt"));
+        var (localHost, _, localListing) = HostLocalPane(viewModel, 300);
+
+        Assert.All(ColumnWidths(FirstRowCells(cloudListing)).Skip(2), width => Assert.True(width > 0));
+        Assert.Equal(0, ColumnWidths(FirstRowCells(localListing))[3]);
+        Assert.Equal(0, ColumnWidths(FirstRowCells(localListing))[4]);
+    }
+
+    /// <summary>
+    /// Growing the listing again brings the columns back: the decision is a pure function of the width,
+    /// not a one-way latch.
+    /// </summary>
+    [AvaloniaFact]
+    public void AListingThatIsWidenedAgain_ShowsItsColumnsAgain()
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, 300, RemoteItem("notes.txt"));
+        Assert.Equal(0, ColumnWidths(FirstRowCells(listing))[3]);
+
+        ResizePane(host, 900);
+        Assert.Equal(900, listing.Bounds.Width, precision: 0);
+        Assert.All(ColumnWidths(FirstRowCells(listing)).Skip(2), width => Assert.True(width > 0));
+        Assert.Equal(ColumnWidths(FirstRowCells(listing)), ColumnWidths(HeaderCells(header)));
     }
 }

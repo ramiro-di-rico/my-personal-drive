@@ -615,6 +615,7 @@ public static class StringKeys
         public const string NewFolderPrompt = "dialog.newfolder.prompt";
         public const string NewFolderTitle = "dialog.newfolder.title";
         public const string PairAddTitle = "dialog.pair.add.title";
+        public const string PairCreateSubfolder = "dialog.pair.createsubfolder";
         public const string PairDirectionDownload = "dialog.pair.direction.download";
         public const string PairDirectionLabel = "dialog.pair.direction.label";
         public const string PairDirectionTwoWay = "dialog.pair.direction.twoway";
@@ -630,6 +631,7 @@ public static class StringKeys
         public const string PairPolicyPreferLocal = "dialog.pair.policy.preferlocal";
         public const string PairPolicyPreferRemote = "dialog.pair.policy.preferremote";
         public const string PairRemotePathLabel = "dialog.pair.remotepath.label";
+        public const string PairSyncsInto = "dialog.pair.syncsinto";
         public const string PreviewAction = "dialog.preview.action";
         /// <summary>Plural prefix.</summary>
         public const string PreviewConflicts = "dialog.preview.conflicts";

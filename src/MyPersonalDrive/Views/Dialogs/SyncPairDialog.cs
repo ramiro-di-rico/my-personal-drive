@@ -38,6 +38,42 @@ public static class SyncPairDialog
         var localBox = DialogParts.Field(new TextBox { IsReadOnly = true, PlaceholderText = Loc.T(StringKeys.Dialog.PairLocalFolderPlaceholder), Text = prefill?.LocalPath });
         var browseButton = new Button { Content = Loc.T(StringKeys.Common.Browse) };
 
+        // The remote folder normally lands inside the chosen local one under its own name
+        // (SyncPairLocalTarget). The preview line shows the folder the pair will actually use.
+        var createSubfolderCheckBox = new CheckBox();
+        var syncsIntoText = DialogParts.Text("", "secondary");
+        var startedFromLocalFolder = prefill?.LocalPath is not null;
+
+        void SyncLocalTarget(bool resetChoice)
+        {
+            var remoteName = SyncPairLocalTarget.RemoteFolderName(remoteBox.Text);
+            var hasLocal = !string.IsNullOrWhiteSpace(localBox.Text);
+
+            if (resetChoice)
+            {
+                createSubfolderCheckBox.IsChecked = SyncPairLocalTarget.ShouldCreateSubfolderByDefault(localBox.Text, remoteName, startedFromLocalFolder);
+            }
+
+            createSubfolderCheckBox.IsVisible = remoteName is not null && hasLocal;
+            createSubfolderCheckBox.Content = remoteName is null ? null : Loc.F(StringKeys.Dialog.PairCreateSubfolder, remoteName);
+
+            syncsIntoText.IsVisible = hasLocal;
+            syncsIntoText.Text = hasLocal
+                ? Loc.F(StringKeys.Dialog.PairSyncsInto, ResolveLocalPath())
+                : "";
+        }
+
+        string ResolveLocalPath()
+            => SyncPairLocalTarget.Resolve(localBox.Text ?? "", SyncPairLocalTarget.RemoteFolderName(remoteBox.Text),
+                createSubfolderCheckBox.IsVisible && createSubfolderCheckBox.IsChecked == true);
+
+        // Changing either path re-derives the default; toggling the box only updates the preview,
+        // so a choice the user made by hand sticks until they pick a different folder.
+        remoteBox.TextChanged += (_, _) => SyncLocalTarget(resetChoice: true);
+        localBox.TextChanged += (_, _) => SyncLocalTarget(resetChoice: true);
+        createSubfolderCheckBox.IsCheckedChanged += (_, _) => SyncLocalTarget(resetChoice: false);
+        SyncLocalTarget(resetChoice: true);
+
         // RemoteToLocal stays first, and therefore the default: it's the only direction that
         // cannot destroy anything in the cloud (docs/PLAN-LOCAL-SYNC.md §15).
         var directionBox = new ComboBox
@@ -115,6 +151,8 @@ public static class SyncPairDialog
                 FieldWithButton(remoteBox, remoteBrowseButton),
                 DialogParts.Text(Loc.T(StringKeys.Dialog.PairLocalFolderLabel), "label"),
                 FieldWithButton(localBox, browseButton),
+                createSubfolderCheckBox,
+                syncsIntoText,
                 DialogParts.Text(Loc.T(StringKeys.Dialog.PairDirectionLabel), "label"),
                 directionBox,
                 policyLabel,
@@ -123,7 +161,7 @@ public static class SyncPairDialog
             new Border(),
             DialogParts.Buttons(cancelButton, addButton));
 
-        var dialog = DialogParts.Window(Loc.T(StringKeys.Dialog.PairAddTitle), 480, height: 560, formPanel);
+        var dialog = DialogParts.Window(Loc.T(StringKeys.Dialog.PairAddTitle), 480, height: 640, formPanel);
         var formSurface = (Control)dialog.Content!;
 
         remoteBrowseButton.Click += (_, _) =>
@@ -153,7 +191,7 @@ public static class SyncPairDialog
                     _ => ConflictPolicy.Ask,
                 };
 
-                result = new NewSyncPairRequest(remoteBox.Text.Trim(), localBox.Text.Trim(), direction, policy, mirrorDeletesCheckBox.IsChecked ?? true);
+                result = new NewSyncPairRequest(remoteBox.Text.Trim(), ResolveLocalPath(), direction, policy, mirrorDeletesCheckBox.IsChecked ?? true);
             }
 
             dialog.Close();

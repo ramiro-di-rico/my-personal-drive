@@ -235,4 +235,103 @@ public class ActivityConsoleStatusTests : IDisposable
             Localizer.Instance.SetLanguage(LanguageCatalog.DefaultCode);
         }
     }
+
+    // --- Drawer tabs (docs/PLAN-UX-ROUND-6.md C6, decision D14) ---
+
+    [Fact]
+    public void ANewInstall_StartsWithTheDrawerClosedOnTheLogTab()
+    {
+        Assert.False(new AppSettings().ShowCommandConsole);
+
+        var sut = Build();
+
+        Assert.False(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Log, sut.ActiveDrawerTab);
+    }
+
+    [Fact]
+    public void AnExistingSettingsFile_KeepsItsConsoleValue()
+    {
+        // The property is serialized, so a file written before the default changed still says what the user had.
+        var settings = new AppSettingsService();
+        settings.Save(new AppSettings { ShowCommandConsole = true });
+        Assert.True(Build().IsCommandConsoleVisible);
+
+        settings.Save(new AppSettings { ShowCommandConsole = false });
+        Assert.False(Build().IsCommandConsoleVisible);
+    }
+
+    [Fact]
+    public async Task ShowTransfers_OpensTheClosedDrawerOnTheTransfersTab()
+    {
+        var sut = Build();
+
+        await sut.ShowTransfersCommand.ExecuteAsync();
+
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, sut.ActiveDrawerTab);
+        Assert.True(new AppSettingsService().Load().ShowCommandConsole);
+    }
+
+    [Fact]
+    public async Task ShowLog_OpensTheClosedDrawerOnTheLogTab()
+    {
+        var sut = Build();
+        await sut.ShowTransfersCommand.ExecuteAsync();
+        await sut.ToggleCommandConsoleCommand.ExecuteAsync();
+        Assert.False(sut.IsCommandConsoleVisible);
+
+        await sut.ShowLogCommand.ExecuteAsync();
+
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Log, sut.ActiveDrawerTab);
+    }
+
+    [Fact]
+    public async Task SwitchingTabs_WhileOpen_KeepsTheDrawerOpen()
+    {
+        var sut = Build();
+        await sut.ShowLogCommand.ExecuteAsync();
+
+        await sut.ShowTransfersCommand.ExecuteAsync();
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, sut.ActiveDrawerTab);
+
+        await sut.ShowLogCommand.ExecuteAsync();
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Log, sut.ActiveDrawerTab);
+    }
+
+    [Fact]
+    public async Task TheToggle_ReopensTheLastTabUsed()
+    {
+        var sut = Build();
+
+        // The Ctrl+` binding is ToggleCommandConsoleCommand: a first press on a fresh start opens the log...
+        await sut.ToggleCommandConsoleCommand.ExecuteAsync();
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Log, sut.ActiveDrawerTab);
+
+        // ...and after the Transfers tab was used, close and reopen lands on Transfers again.
+        await sut.ShowTransfersCommand.ExecuteAsync();
+        await sut.ToggleCommandConsoleCommand.ExecuteAsync();
+        Assert.False(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, sut.ActiveDrawerTab);
+
+        await sut.ToggleCommandConsoleCommand.ExecuteAsync();
+        Assert.True(sut.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, sut.ActiveDrawerTab);
+    }
+
+    [Fact]
+    public async Task ChangingTheTab_RaisesPropertyChanged()
+    {
+        var sut = Build();
+        var raised = new List<string?>();
+        sut.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await sut.ShowTransfersCommand.ExecuteAsync();
+
+        Assert.Contains(nameof(ActivityConsoleViewModel.ActiveDrawerTab), raised);
+    }
 }

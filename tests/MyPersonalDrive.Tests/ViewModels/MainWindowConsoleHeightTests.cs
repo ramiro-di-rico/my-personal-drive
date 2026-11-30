@@ -182,6 +182,9 @@ public class MainWindowConsoleHeightTests : IDisposable
     public async Task ReopeningTheConsole_RestoresTheDraggedHeight()
     {
         var viewModel = Build();
+        // The drawer starts closed on a new install (docs/PLAN-UX-ROUND-6.md D14): open it first, so
+        // the test still collapses an open drawer and reopens it.
+        await viewModel.Console.ToggleCommandConsoleCommand.ExecuteAsync();
         viewModel.Console.ResizeCommandConsole(-60);
         var dragged = viewModel.Console.CommandConsoleHeight;
 

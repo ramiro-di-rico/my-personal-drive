@@ -2,14 +2,22 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
                     xmlns:views="clr-namespace:MyPersonalDrive.Views"
-                    xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters">
+                    xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
+                    xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer">
   <!-- The list mode's row (docs/PLAN-UX-ROUND-6.md C3): one table line, 38 px, no button chrome.
 
        Columns, which Explorer/ListingHeader.axaml repeats exactly (that file's header comment is
-       the contract): Kind 24 | Name * | Sync 46 | Modified 120 | Size 76 | Actions 124, gap 8, side
+       the contract): Kind 24 | Name * | Sync 46 | Modified 136 | Size 76 | Actions 124, a gap of 8
+       in front of every column but Kind (carried by the column and the cell's Margin), side
        padding 16. Every column but Name is a fixed width, so no row can end at a different x from
        its neighbour; the hover actions live in the fixed Actions column and are only shown, never
        laid out, on hover or selection.
+
+       Narrow listings (D21): the Grid below follows ListingColumns.Hidden, so Modified, then
+       Actions, then Size, drop out (width 0, cell not visible) when the listing cannot give Name
+       its 160 px. The header does the same from the same value. The Actions cell is a Panel around
+       the .rowActions StackPanel, because ListingColumns sets IsVisible on the grid's children and
+       the stylesheet owns the StackPanel's own IsVisible (shown on hover or selection).
 
        Gestures: the row surface is the click target. A tap runs SelectCommand through RowTap (the
        attached behaviour in RowGestures.cs); Ctrl/Shift press, double tap and the drag are handled
@@ -70,14 +78,14 @@
         <!-- The selection bar: 3 x 26 at the left edge, rounded on its free side. -->
         <Border Classes="selectionBar" IsVisible="{Binding IsSelected}" />
 
-        <Grid Margin="16,0" ColumnSpacing="8">
+        <Grid Margin="16,0" explorer:ListingColumns.Follow="True">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="46" SharedSizeGroup="ListingColSync" />
-            <ColumnDefinition Width="120" SharedSizeGroup="ListingColModified" />
-            <ColumnDefinition Width="76" SharedSizeGroup="ListingColSize" />
-            <ColumnDefinition Width="124" SharedSizeGroup="ListingColActions" />
+            <ColumnDefinition Width="54" SharedSizeGroup="ListingColSync" />
+            <ColumnDefinition Width="144" SharedSizeGroup="ListingColModified" />
+            <ColumnDefinition Width="84" SharedSizeGroup="ListingColSize" />
+            <ColumnDefinition Width="132" SharedSizeGroup="ListingColActions" />
           </Grid.ColumnDefinitions>
 
           <!-- Kind: the glyph in its kind colour; a folder is also filled. Decorative: the
@@ -107,6 +115,7 @@
                widen its own row past the others or push the row's actions out of the pane
                (docs/PLAN-UX-ROUND-4.md Y5). The star column does the trimming now. -->
           <TextBlock Grid.Column="1"
+                     Margin="8,0,0,0"
                      Text="{Binding DisplayName}"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis"
@@ -119,6 +128,7 @@
                before it are the pair badges that used to follow the name: "this folder is a
                sync pair, and it is running or paused". -->
           <StackPanel Grid.Column="2"
+                      Margin="8,0,0,0"
                       Orientation="Horizontal"
                       Spacing="4"
                       HorizontalAlignment="Center"
@@ -139,6 +149,7 @@
           </StackPanel>
 
           <TextBlock Grid.Column="3"
+                     Margin="8,0,0,0"
                      Classes="secondary"
                      Text="{Binding ModifiedText}"
                      VerticalAlignment="Center"
@@ -147,7 +158,7 @@
           <!-- Size: a file's own size, or a folder's recursive size once someone has paid for
                the scan that produced it (docs/PLAN-BROWSER-VIEWS.md M4/M5). A folder nobody has
                scanned shows nothing here rather than a number nobody measured. -->
-          <Panel Grid.Column="4" VerticalAlignment="Center">
+          <Panel Grid.Column="4" Margin="8,0,0,0" VerticalAlignment="Center">
             <TextBlock Classes="secondary tnum"
                        Text="{Binding Item.Size, Converter={x:Static conv:FileSizeTextConverter.Instance}}"
                        IsVisible="{Binding IsFile}"
@@ -163,8 +174,8 @@
           <!-- Actions: hidden until the row is hovered or selected (ExplorerStyles), but the
                column is always 124 wide. Four buttons at 26 px fit; "Make a copy" is in the
                context menu with everything else. -->
-          <StackPanel Grid.Column="5"
-                      Classes="rowActions"
+          <Panel Grid.Column="5" Margin="8,0,0,0">
+          <StackPanel Classes="rowActions"
                       Orientation="Horizontal"
                       HorizontalAlignment="Right"
                       VerticalAlignment="Center">
@@ -195,6 +206,7 @@
               <Path Classes="icon" Data="{StaticResource IconTrash}" />
             </Button>
           </StackPanel>
+          </Panel>
         </Grid>
       </Panel>
     </Border>

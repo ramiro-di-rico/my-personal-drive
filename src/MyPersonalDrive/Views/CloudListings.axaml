@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
              x:Class="MyPersonalDrive.Views.CloudListings"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -33,9 +34,13 @@
       </StackPanel>
     </Border>
 
-    <!-- List mode: the original row, one per line, with the per-row actions inline. -->
+    <!-- List mode: the original row, one per line, with the per-row actions inline.
+         Track: the listing's own width decides which columns the header and the rows drop
+         (D21, Explorer/ListingColumns.cs); the header sits above this control and has to be
+         under the same Grid.IsSharedSizeScope to hear it. -->
     <ListBox x:Name="ListModeListing"
              Classes="driveListing"
+             explorer:ListingColumns.Track="True"
              ItemsSource="{Binding RootItems}"
              ItemTemplate="{StaticResource CloudListRow}"
              IsVisible="{Binding IsListView}"

@@ -2,12 +2,18 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:MyPersonalDrive.ViewModels.Local"
                     xmlns:views="clr-namespace:MyPersonalDrive.Views"
-                    xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters">
+                    xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
+                    xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer">
   <!-- The local pane's row (docs/PLAN-UX-ROUND-6.md C3): the same 38 px table line as the cloud
        pane's, without the Actions column (the local pane has no inline actions; its context menu
-       carries them). Columns: Kind 24 | Name * | Sync 46 | Modified 120 | Size 76, gap 8, side
+       carries them). Columns: Kind 24 | Name * | Sync 46 | Modified 136 | Size 76, a gap of 8
+       in front of every column but Kind (carried by the column and the cell's Margin), side
        padding 16 — the cloud row's columns minus the last, in the same order. The header for this
        pane is a ListingHeader with ShowActions="False" (see its header comment).
+
+       Narrow listings (D21): the Grid below follows ListingColumns.Hidden, so Modified, then Size,
+       drop out when the listing cannot give Name its 160 px (the listing in LocalPane.axaml says it
+       has no Actions column). The header does the same from the same value.
 
        The whole row is the click target, as it was when the root was a Button, and it has to fill
        the width of its ListBoxItem: a row that hugs its own text puts Size and Modified at a
@@ -37,13 +43,13 @@
       <Panel>
         <Border Classes="selectionBar" IsVisible="{Binding IsSelected}" />
 
-        <Grid Margin="16,0" ColumnSpacing="8">
+        <Grid Margin="16,0" explorer:ListingColumns.Follow="True">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="46" SharedSizeGroup="ListingColSync" />
-            <ColumnDefinition Width="120" SharedSizeGroup="ListingColModified" />
-            <ColumnDefinition Width="76" SharedSizeGroup="ListingColSize" />
+            <ColumnDefinition Width="54" SharedSizeGroup="ListingColSync" />
+            <ColumnDefinition Width="144" SharedSizeGroup="ListingColModified" />
+            <ColumnDefinition Width="84" SharedSizeGroup="ListingColSize" />
           </Grid.ColumnDefinitions>
 
           <Path Grid.Column="0"
@@ -68,6 +74,7 @@
           </Path>
 
           <TextBlock Grid.Column="1"
+                     Margin="8,0,0,0"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis"
                      Text="{Binding DisplayName}" />
@@ -79,6 +86,7 @@
                (docs/PLAN-SYNC-VISIBILITY.md S4): distinct shape per state, and an accessible
                name because for a screen reader the glyph is all there is. -->
           <StackPanel Grid.Column="2"
+                      Margin="8,0,0,0"
                       Orientation="Horizontal"
                       Spacing="4"
                       HorizontalAlignment="Center"
@@ -109,11 +117,13 @@
           </StackPanel>
 
           <TextBlock Grid.Column="3"
+                     Margin="8,0,0,0"
                      Classes="secondary"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis"
                      Text="{Binding ModifiedText}" />
           <TextBlock Grid.Column="4"
+                     Margin="8,0,0,0"
                      Classes="secondary tnum"
                      VerticalAlignment="Center"
                      TextAlignment="Right"

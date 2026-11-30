@@ -120,9 +120,13 @@
       <!-- The local rows have no Actions column, so the header drops it too. -->
       <explorer:ListingHeader Grid.Row="2" ShowActions="False" />
 
+      <!-- Track: this listing's own width decides which columns the header and the rows drop
+           (D21, Explorer/ListingColumns.cs); no Actions column here, so the order is Modified, Size. -->
       <ListBox x:Name="LocalListing"
                Grid.Row="3"
                Classes="driveListing"
+               explorer:ListingColumns.Track="True"
+               explorer:ListingColumns.HasActions="False"
                ItemsSource="{Binding Items}"
                ItemTemplate="{StaticResource LocalListRow}"
                DragDrop.AllowDrop="True"

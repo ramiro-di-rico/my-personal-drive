@@ -1,7 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
-                          x:Class="MyPersonalDrive.Views.Explorer.ListingHeader"
+             x:Class="MyPersonalDrive.Views.Explorer.ListingHeader"
              x:DataType="explorer:ListingHeader"
              x:Name="HeaderRoot">
   <!--
@@ -12,16 +12,27 @@
     Templates/LocalListRow.axaml lay their cells out with the same columns, in this order, with the
     same gap and the same side padding, so the cells line up to the pixel:
 
-        #  cell       width   SharedSizeGroup       header content / row content
-        0  Kind       24      ListingColKind        empty / the kind glyph, 18 px, in its kind colour
-        1  Name       *       (none: a star column cannot share)   Name, sortable / the name, trimmed
-        2  Sync       46      ListingColSync        "Sync", not sortable / the sync-state glyph
-        3  Modified   120     ListingColModified    Modified, sortable / ModifiedText
-        4  Size       76      ListingColSize        Size, sortable, right-aligned / the size, right-aligned
-        5  Actions    124     ListingColActions     empty / the hover actions (cloud rows only)
+        #  cell       width     SharedSizeGroup       header content / row content
+        0  Kind       24        ListingColKind        empty / the kind glyph, 18 px, in its kind colour
+        1  Name       *         (none: a star column cannot share)   Name, sortable / the name, trimmed
+        2  Sync       8 + 46    ListingColSync        "Sync", not sortable / the sync-state glyph
+        3  Modified   8 + 136   ListingColModified    Modified, sortable / ModifiedText
+        4  Size       8 + 76    ListingColSize        Size, sortable, right-aligned / the size, right-aligned
+        5  Actions    8 + 124   ListingColActions     empty / the hover actions (cloud rows only)
 
-    Column gap 8 (ColumnSpacing); horizontal padding 16 on each side of the cells (the cells' Grid
-    has Margin="16,0"). Header height is TableHeaderHeight (34); a row is RowHeight (38).
+    The gap of 8 is part of the column to its right (and of that cell's Margin="8,0,0,0"), not a
+    ColumnSpacing: a hidden column must take no space, and a zero-width column still costs a spacing.
+    The same goes for the Name cell, which starts 8 after Kind. Horizontal padding 16 on each side of
+    the cells (the cells' Grid has Margin="16,0"). Header height is TableHeaderHeight (34); a row is
+    RowHeight (38). The numbers live in ListingColumnPlan.cs; the ones written here are first-frame
+    defaults that ListingColumns overwrites.
+
+    NARROW LISTINGS (D21). Modified, Actions and Size are hidden, in that order, when the listing
+    cannot give Name its 160 px (ListingColumnPlan). The header and every row follow the same
+    ListingColumns.Hidden value (the Grid below and each row's cell Grid set ListingColumns.Follow),
+    which the listing's ListBox publishes on the shared-size scope from its own width
+    (ListingColumns.Track). That is why the header and the listing must be under ONE ancestor with
+    Grid.IsSharedSizeScope (point 1 below): it is also how the header hears which columns to drop.
 
     What the caller does (I1 for the cloud pane, C11 for the local pane):
       1. Put the header and the listing under ONE ancestor with Grid.IsSharedSizeScope="True". Every
@@ -72,7 +83,11 @@
     <Style Selector="Button.sort.sorted /template/ ContentPresenter#PART_ContentPresenter, Button.sort.sorted:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
-    <!-- The arrow: one Path per header, only there on the sorted column, flipped by .desc. -->
+    <!-- The arrow: one Path per header, only there on the sorted column, flipped by .desc.
+         Its IsVisible is ALSO bound on each Path below: with only the style, a window that carries
+         the listing styles (MainWindow does) measured the header's StackPanel while the arrow still
+         counted (13 px + 4 spacing) and never measured it again, so "Size" ended 17 px short of the
+         sizes under it. A bound value is there before the first measure. -->
     <Style Selector="Button.sort Path.arrow">
       <Setter Property="Width" Value="13" />
       <Setter Property="Height" Value="13" />
@@ -108,14 +123,16 @@
       </ContextMenu>
     </Border.ContextMenu>
     <Grid ColumnDefinitions="*,Auto">
-      <Grid x:Name="Columns" Grid.Column="0" Margin="16,0" ColumnSpacing="8">
+      <!-- No ColumnSpacing: the 8 px gap in front of Sync, Modified, Size and Actions is part of
+           their column (and of the cell's Margin), so a hidden column takes no space at all. -->
+      <Grid x:Name="Columns" Grid.Column="0" Margin="16,0" explorer:ListingColumns.Follow="True">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
           <ColumnDefinition Width="*" />
-          <ColumnDefinition Width="46" SharedSizeGroup="ListingColSync" />
-          <ColumnDefinition Width="120" SharedSizeGroup="ListingColModified" />
-          <ColumnDefinition Width="76" SharedSizeGroup="ListingColSize" />
-          <ColumnDefinition Width="124" SharedSizeGroup="ListingColActions" />
+          <ColumnDefinition Width="54" SharedSizeGroup="ListingColSync" />
+          <ColumnDefinition Width="144" SharedSizeGroup="ListingColModified" />
+          <ColumnDefinition Width="84" SharedSizeGroup="ListingColSize" />
+          <ColumnDefinition Width="132" SharedSizeGroup="ListingColActions" />
         </Grid.ColumnDefinitions>
 
         <Button x:Name="NameHeader"
@@ -124,16 +141,18 @@
                 Classes.sorted="{Binding IsSortedByName, ElementName=HeaderRoot}"
                 Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
                 Command="{Binding SortByNameCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
                 HorizontalContentAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <TextBlock x:Name="NameLabel" VerticalAlignment="Center" />
-            <Path Classes="icon arrow" VerticalAlignment="Center" />
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedByName, ElementName=HeaderRoot}" />
           </StackPanel>
         </Button>
 
         <TextBlock x:Name="SyncLabel"
                    Grid.Column="2"
                    Classes="columnLabel"
+                   Margin="8,0,0,0"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center" />
 
@@ -143,10 +162,11 @@
                 Classes.sorted="{Binding IsSortedByModified, ElementName=HeaderRoot}"
                 Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
                 Command="{Binding SortByModifiedCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
                 HorizontalContentAlignment="Left">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <TextBlock x:Name="ModifiedLabel" VerticalAlignment="Center" />
-            <Path Classes="icon arrow" VerticalAlignment="Center" />
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedByModified, ElementName=HeaderRoot}" />
           </StackPanel>
         </Button>
 
@@ -156,10 +176,11 @@
                 Classes.sorted="{Binding IsSortedBySize, ElementName=HeaderRoot}"
                 Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
                 Command="{Binding SortBySizeCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
                 HorizontalContentAlignment="Right">
           <!-- Arrow first: the label stays right-aligned with the sizes beneath it. -->
           <StackPanel Orientation="Horizontal" Spacing="4">
-            <Path Classes="icon arrow" VerticalAlignment="Center" />
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedBySize, ElementName=HeaderRoot}" />
             <TextBlock x:Name="SizeLabel" VerticalAlignment="Center" />
           </StackPanel>
         </Button>

@@ -300,6 +300,16 @@ public sealed class MainWindowViewModel : ObservableObject
     public string ActiveProviderDisplayName => _provider.DisplayName;
 
     /// <summary>
+    /// The explorer search box's placeholder, "Search {folder}" in the current language (docs/PLAN-UX-ROUND-6.md, C5).
+    /// The folder is the last breadcrumb: the browsed folder's own name, or the root's label at the root. Derived,
+    /// so a language switch reaches it through <see cref="OnLanguageChanged"/> and a navigation through
+    /// <c>UpdateBreadcrumbs</c>, which raises it.
+    /// </summary>
+    public string SearchPlaceholder => BreadcrumbItems.Count == 0
+        ? Loc.T(StringKeys.Explorer.SearchPlaceholder)
+        : Loc.F(StringKeys.Explorer.SearchPlaceholderIn, BreadcrumbItems[^1].Label);
+
+    /// <summary>
     /// The explorer header's title/subtitle — provider-neutral (P7 Phase A surfaced this as a real
     /// gap: with OneDrive as the browsed account, a hardcoded "Proton Drive browser" header was
     /// actively misleading, not just cosmetically stale).
@@ -3613,6 +3623,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
         if (path == _rootPath)
         {
+            OnPropertyChanged(nameof(SearchPlaceholder));
             return;
         }
 
@@ -3625,6 +3636,8 @@ public sealed class MainWindowViewModel : ObservableObject
             currentPath = currentPath.TrimEnd('/') + "/" + segment;
             BreadcrumbItems.Add(new BreadcrumbSegmentViewModel(segment, currentPath, currentPath == path, NavigateIntoAsync, HandleUnexpectedError));
         }
+
+        OnPropertyChanged(nameof(SearchPlaceholder));
     }
 
     private void SelectItem(DriveItem item)

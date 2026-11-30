@@ -156,15 +156,9 @@ public sealed class SidebarViewModel : ObservableObject
     /// <summary>The "Upload files…" entry of the New flyout.</summary>
     public AsyncCommand UploadCommand { get; }
 
-    // The transfer queue lives in the drawer. Until the drawer has a Transfers tab of its own
-    // (C6), showing it means showing the drawer.
-    private async Task ShowTransfersAsync()
-    {
-        if (!_shell.Console.IsCommandConsoleVisible)
-        {
-            await _shell.Console.ToggleCommandConsoleCommand.ExecuteAsync();
-        }
-    }
+    // The transfer queue is the drawer's Transfers tab (decision D14): open the drawer on it, or switch
+    // to it when the drawer is already open on the CLI log.
+    private Task ShowTransfersAsync() => _shell.Console.ShowTransfersCommand.ExecuteAsync();
 
     // Same path the header ComboBox takes: leave Sync or Settings for the Explorer, then write the
     // index. SelectedProviderIndex ignores a write that arrives mid-switch, and re-reads the live

@@ -34,6 +34,11 @@ public partial class MainWindow : Window
         // one ListBox before, and the reason the tile modes never got it (an ItemsRepeater takes no
         // focus, so it has no KeyDown of its own to hang anything on).
         KeyDown += OnWindowKeyDown;
+
+        // "This computer" in the sidebar opens the split (the view model does that) and then asks for the
+        // keyboard cursor to go to the local pane, which is a view concern and lives in the explorer
+        // (decision D1).
+        SidebarHost.FocusLocalPaneRequested += (_, _) => ExplorerViewHost.FocusLocalPane();
     }
 
     /// <summary>

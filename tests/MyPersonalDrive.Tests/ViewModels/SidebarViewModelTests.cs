@@ -427,6 +427,32 @@ public class SidebarViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ShowTransfers_SwitchesAnOpenLogDrawerToTheTransfersTab()
+    {
+        var h = await BuildAsync();
+        await h.Shell.Console.ShowLogCommand.ExecuteAsync();
+        Assert.True(h.Shell.Console.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Log, h.Shell.Console.ActiveDrawerTab);
+
+        await h.Shell.Sidebar.ShowTransfersCommand.ExecuteAsync();
+
+        Assert.True(h.Shell.Console.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, h.Shell.Console.ActiveDrawerTab);
+    }
+
+    [Fact]
+    public async Task ShowTransfers_OpensAClosedDrawerOnTheTransfersTab()
+    {
+        var h = await BuildAsync();
+        Assert.False(h.Shell.Console.IsCommandConsoleVisible);
+
+        await h.Shell.Sidebar.ShowTransfersCommand.ExecuteAsync();
+
+        Assert.True(h.Shell.Console.IsCommandConsoleVisible);
+        Assert.Equal(DrawerTab.Transfers, h.Shell.Console.ActiveDrawerTab);
+    }
+
+    [Fact]
     public async Task New_IsEnabledOnlyWhileSignedIn()
     {
         var h = await BuildAsync();

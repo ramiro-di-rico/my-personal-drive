@@ -10,7 +10,7 @@
 >
 > | File | Settles |
 > |---|---|
-> | 01-DECISIONS.md | D1–D20, and where the build deviates from the mockup |
+> | 01-DECISIONS.md | D1–D21 (D21, narrow widths, was added at the Wave 2 gate), and where the build deviates from the mockup |
 > | 02-DESIGN-TOKENS.md | every colour, radius, size and type style, by resource key |
 > | 03-COMPONENTS.md | each control and region: anatomy, states, bindings, keyboard |
 > | 04-ARCHITECTURE.md | the shell, old view → new home, ViewModel additions, settings, focus order |
@@ -30,18 +30,89 @@
 ## Status
 
 Baseline at `540cd12`: 8 build warnings; 1320 + 21 tests passing, 6 skipped.
+After Wave 3, at `44bf180`: 8 build warnings; 1446 + 76 tests passing, 6 skipped. Waves 0–3 are done
+and merged into `ux/option-b`; Wave 4 is what is left.
 
 - [x] **W0.1** — integration branch, baseline numbers and captures.
 - [x] **W0.2** — this plan.
-- [ ] **W0.3** — scaffolding: empty owned files, the style gallery, the capture harness switches.
-- [ ] **Wave 1 — contracts.** F1 tokens · F2 control styles · F3 icons · L1 strings.
-- [ ] **Wave 2 — components.**
-  - Lane A: C1 sidebar → C5 top bar.
-  - Lane B: C2 status bar → C6 drawer.
-  - Lane C: C3 table → C4 inspector → C11 local pane.
-  - Lane D: C7 alert → C9 sync page → C10 settings → C8 dialogs.
-- [ ] **Wave 3 — integration.** I1 shell · I2 UI tests · I3 cleanup · I4 docs.
-- [ ] **Wave 4 — verification.** Q1 tests · Q2 captures and contrast · Q3 AOT · Q4 smoke · Q5 PR.
+- [x] **W0.3** — scaffolding: the empty owned files, `Views/Debug/StyleGallery`, the capture harness
+  switches (`830c7fd`).
+- [x] **Wave 1 — contracts.**
+  - [x] **F1** tokens in `App.axaml`.
+  - [x] **F2** shared control styles in `Views/Styles/Controls.axaml` and the style gallery, then the
+    type-scale `TextBlock` classes.
+  - [x] **F3** Workspace icons and `Views/Debug/IconGallery`.
+  - [x] **L1** the Option B strings in en/es/it with `StringKeys` constants.
+- [x] **Wave 2 — components.**
+  - [x] Lane A: **C1** `Shell/Sidebar` + `SidebarViewModel` → **C5** `Shell/ExplorerTopBar`.
+  - [x] Lane B: **C2** `Shell/StatusBar` → **C6** `Shell/BottomDrawer`.
+  - [x] Lane C: **C3** table rows, `Explorer/ListingHeader`, `KindFilterBar`, tiles → **C4**
+    `Explorer/Inspector` → **C11** `LocalPane`.
+  - [x] Lane D: **C7** `AlertStrip` → **C9** Sync page → **C10** Settings → **C8** dialogs.
+  - [x] **P1** (not in the pack) the key icon geometry and colon-free Settings titles.
+  - [x] **C3b** (not in the pack, decision D21) `Explorer/ListingColumns` + `ListingColumnPlan`: columns hide
+    on narrow listings.
+- [x] **Wave 3 — integration.**
+  - [x] **I1** the shell wired into `MainWindow.axaml`; the sidebar's Transfers item opens the drawer
+    on the Transfers tab; D21's inspector auto-close (`ExplorerView.MinimumListingWidth`).
+  - [x] **I2** `UiTestBase`, `WorkspaceLayoutTests`, `WorkspaceNavigationTests` in the UiTests project.
+  - [x] **I3** deleted `HeaderBar`, `ViewTabs`, `CloudToolbar`, `StatusPanel`, `ActivityConsolePanel`,
+    the seven legacy brush aliases (D20) and 19 string keys.
+  - [x] **I4** `docs/ARCHITECTURE.md` (§3 `Views/`, §7.5, the passages naming deleted views) and this status.
+- [ ] **Wave 4 — verification.**
+  - [ ] **Q1** tests · [ ] **Q2** captures and contrast · [ ] **Q3** AOT · [ ] **Q4** smoke (the user) · [ ] **Q5** PR.
+
+### As built: where the build differs from the pack
+
+- **The alert strip is hosted twice** (pack 04 §1 left the choice to I1). `ExplorerView` has its own, in
+  the row under the top bar. `MainWindow` has one row above the Sync and Settings pages, shown while
+  `!IsExplorerView`.
+- **`InspectorSplitter` is a `Thumb`, not a `GridSplitter`.** A `GridSplitter` resizes the column before it
+  too, and with the local pane hidden that column is collapsed, so it could not widen the inspector. The
+  drag changes the inspector's column alone.
+- **The inspector column is set from code-behind, not bound** to `IsStatusPanelVisible`: it is 0 whenever the
+  inspector is hidden, by the user or by D21. `InspectorWidth` is persisted and clamped to 260–480.
+- **D21 is a layout rule, not a preference.** Below `ExplorerView.MinimumListingWidth` (278 px: Kind, a
+  160 px Name and Sync, derived from `ListingColumnPlan.RequiredWidth` with Modified, Actions and Size
+  hidden) the inspector closes without writing `ShowStatusPanel`, and reopens when there is room.
+- **The table.** Header and rows are one grid of `SharedSizeGroup` columns, each pane under its own
+  `Grid.IsSharedSizeScope`. `ListingColumns` (an attached behaviour) and `ListingColumnPlan` (the arithmetic)
+  hide Modified, then Actions, then Size, with Name never below 160 px. `ListingHeader` stays in the icon
+  and gallery modes, where it is the only sort control.
+- **The main grid is `Auto,*` by `*,Auto,Auto`**, not `{SidebarWidth},*` by `*,Auto,{StatusBarHeight}`: the
+  sidebar and the status bar carry their own size tokens, and the drawer sizes itself from
+  `Console.CommandConsoleHeight`. The drawer is closed by default (`AppSettings.ShowCommandConsole`).
+- **19 string keys were deleted in I3** (en, es and it each lose the same 19 lines, and `StringKeys.cs`
+  the constants).
+- **`ShowExplorerCommand` is not dead:** `SidebarViewModel` calls it. It is not on the list below.
+
+### Follow-ups still open
+
+Deliberately out of Option B (pack 06):
+
+- [ ] **B-X1** "This computer" as a full location (the Finder model; D1's alternative).
+- [ ] **B-X2** The inspector's Activity tab (needs per-item history the app does not keep).
+- [ ] **B-X3** Density setting (D5).
+- [ ] **B-X4** Bundled monospace font (D4, a new asset).
+
+Found while building, not fixed here:
+
+- [ ] **B-X5** `StatusSeverity`.
+- [ ] **B-X6** `TransferQueue` strings do not follow a language change.
+- [ ] **B-X7** The idle sync `LastStatus` glyph.
+- [ ] **B-X8** Emoji in the remote-browser strings.
+- [ ] **B-X9** The SyncFailures dialog's "Apply to all" `ComboBox` starts empty.
+- [ ] **C11b** The local pane's header is cramped below about 440 px.
+- [ ] **View-model members only the deleted views used.** Verify each before deleting:
+  `Console.CommandConsoleHitTestVisible`/`CommandConsoleMaxHeight`/`CommandConsoleOpacity`/`ToggleGlyph`/
+  `ToggleLabel`/`LastLogLine` (`ActivityConsoleViewModel`); `Selected{Kind,Modified,Name,Owner,Path,Shared,Size}`
+  (`MainWindowViewModel`);
+  `BrowserHeaderTitle`/`BrowserHeaderSubtitle` with the keys `explorer.header.title`/`explorer.header.subtitle`
+  (still read by `MainWindowLanguageTests`, so the test goes with them). No markup binds any of them.
+- [ ] **11 string keys that were already unused before Round 6**, each still a `StringKeys` constant and a
+  locale entry: `explorer.download.selected`, `explorer.empty.clearfilters`, `local.breadcrumb.label`,
+  `settings.panel.showstatus`, `settings.panel.title`, `settings.provider.signedin.tooltip`,
+  `shell.storage.used`, `status.move.partial`, `sync.autosync.label`, `sync.intro`, `sync.title`.
 
 ---
 

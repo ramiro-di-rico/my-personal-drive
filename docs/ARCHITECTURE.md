@@ -3,6 +3,11 @@
 > Reference document describing the current state of the application (branch
 > `main`, commit `e7ade68`).
 > Meant to give full context to any future chat/session without having to re-read all the code.
+>
+> **The window.** The Views passages (§3 `Views/`, §7.5, the shell and Explorer diagrams) and the
+> passages that name a view of the old window were refreshed for the Workspace shell of
+> [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) as built on branch `ux/option-b` at `44bf180`. The rest of
+> this document still describes `e7ade68`.
 
 ---
 
@@ -17,8 +22,8 @@ move to trash, and a live console showing CLI output. There's a local SQLite cac
 paint the UI instantly while the CLI responds.
 
 The listing can be shown as a **list, an icons grid or a gallery** of large tiles (the choice is
-persisted in `settings.json`), with per-type icons from `FileKindClassifier`. The side panel shows
-**per-directory metrics**: counts, total size and a type histogram computed for free from the
+persisted in `settings.json`), with per-type icons from `FileKindClassifier`. The inspector (right
+column of the Explorer) shows **per-directory metrics**: counts, total size and a type histogram computed for free from the
 listing already on screen, plus an opt-in **recursive scan** (`FolderStatsScanner`, progress and
 cancel) whose result is persisted in the `FolderMetrics` table and then annotated onto folder rows.
 A recursive scan costs ~3.5 s per subfolder, so it is never automatic. See
@@ -131,7 +136,17 @@ src/MyPersonalDrive/
       LocalExplorerViewModel.cs    # local pane's state (current path, listing, hidden-files toggle)
       LocalNodeViewModel.cs        # one row of the local listing — navigation only, no file ops yet
   Views/
-    MainWindow.axaml(.cs)          # UI + dialogs built in code-behind
+    MainWindow.axaml(.cs)          # the window: CompactStrip, or the Workspace shell (§7.5)
+    ExplorerView, SettingsView, SyncPanelView   # the three pages of the main column
+    CloudPane, LocalPane, CloudListings, KindFilterBar, AlertStrip, BreadcrumbBar,
+      CompactStrip, FilePreviewPanel, FolderMetricsPanel, TransferQueuePanel   # parts of those pages
+    Shell/                         # Sidebar, ExplorerTopBar, BottomDrawer, StatusBar
+    Explorer/                      # Inspector, ListingHeader, ListingColumns, ListingColumnPlan
+    Templates/                     # the row and tile DataTemplates (CloudListRow, LocalListRow, ...)
+    Styles/                        # Controls.axaml (shared control classes), ExplorerStyles.axaml
+    Dialogs/                       # one class per dialog, plus OperationsWindow
+    Debug/                         # StyleGallery, IconGallery: debug-only galleries, not part of the window
+  ViewModels/Shell/                # SidebarViewModel, LocationItemViewModel
 scripts/publish-linux.sh           # AOT publish + tarball
 scripts/install-linux.sh           # installs to ~/.local/share/MyPersonalDrive + .desktop
 deploy/linux, dist/, artifacts/    # packaging outputs (not versioned)
@@ -474,29 +489,41 @@ Central state. Key pieces:
 - `_cts : CancellationTokenSource` — **a single one**; every `LoadFolderAsync` cancels the previous one.
 - `RootItems : ObservableCollection<DriveNodeViewModel>` — the visible listing.
 - `BreadcrumbItems` — rebuilt entirely on every navigation from the path string.
-- `Selected*` block — 7 flat strings feeding the detail panel.
+- `Selected*` block — flat strings (`SelectedName/Kind/Size/Modified/...`) that fed the old Status
+  panel's detail card. No view binds them since the Workspace shell replaced that panel with the
+  inspector (`Views/Explorer/Inspector.axaml`, which binds the selected node view model directly);
+  they are still on the class, unused by markup (PLAN-UX-ROUND-6.md, follow-ups).
 - `LocalExplorer : Local.LocalExplorerViewModel` — composed the same way `SyncPanel` is; the local
   pane's own state (current path, listing, breadcrumb, hidden-files toggle), backed by
   `LocalFileSystemService`. Read-only browsing only — no local file operations yet.
-- `IsLocalExplorerPanelVisible` / `IsStatusPanelVisible` — whether the local pane and the Status
-  sidebar are shown, each persisted (`AppSettings.ShowLocalExplorerPanel`/`ShowStatusPanel`) so the
-  choice is also next launch's default. The local pane toggles from a header button
-  (`ToggleLocalExplorerPanelCommand`); its column is `*`-sized (for the splitter), so hiding it also
-  needs `MainWindow.axaml.cs` to collapse `ExplorerColumnsGrid.ColumnDefinitions[2]` directly — an
-  `Auto` column (the Status sidebar's) already shrinks to 0 from `IsVisible` alone. The Status
-  sidebar instead toggles from a plain two-way-bound "User Settings" checkbox in the settings view
-  (no command, same pattern as `DefaultSyncFolder`/`BandwidthLimitKbps`).
-- Console block: `_commandLogLines` (ring buffer of 200), `CommandLogText`,
-  `ActiveCommand`, and animation properties (`CommandConsoleMaxHeight/Opacity/HitTestVisible/ToggleLabel/Glyph`).
-  Collapse state persists (`AppSettings.ShowCommandConsole`, `Ctrl/Cmd+~`). `ShowOnlyWarningsAndErrors`/
+- `IsLocalExplorerPanelVisible` / `IsStatusPanelVisible` — whether the local pane and the
+  **inspector** are shown, each persisted (`AppSettings.ShowLocalExplorerPanel`/`ShowStatusPanel`)
+  so the choice is also next launch's default. (`IsStatusPanelVisible` keeps its name from the
+  Status panel it used to switch; the inspector replaced that panel.) Both toggle from
+  `Shell/ExplorerTopBar` — the local pane through `ToggleLocalExplorerPanelCommand`, the inspector
+  through a two-way-bound toggle on the property (no command), which Settings also offers as a
+  checkbox. The local pane's column is `*`-sized (for the splitter), so `ExplorerView.axaml.cs`
+  collapses `ExplorerColumnsGrid.ColumnDefinitions[2]` directly; the inspector's column
+  (`ColumnDefinitions[4]`) is in pixels and is also set from code-behind (§7.5). The window can
+  close the inspector for layout alone when it is too narrow (D21); that never writes
+  `ShowStatusPanel`.
+- Console block (`Console : ActivityConsoleViewModel`): `_commandLogLines` (ring buffer of 200),
+  `CommandLogText`, `ActiveCommand`. It drives the **bottom drawer** and the **status bar** of the
+  Workspace shell: `IsCommandConsoleVisible` is whether the drawer is shown (persisted as
+  `AppSettings.ShowCommandConsole`, so the default is closed; `Ctrl/Cmd+~` toggles it),
+  `ActiveDrawerTab` is the tab (`DrawerTab.Transfers` or `DrawerTab.Log`),
+  `CommandConsoleHeight` is the persisted body height the drawer's top-edge handle resizes, and
+  `LastExitCode`/`LastDuration` feed the status bar's command segment. `ShowOnlyWarningsAndErrors`/
   `LogSearchText` re-render `CommandLogText` from `CommandLogBuffer.Lines` through `RefreshCommandLogText`
   rather than keeping a second filtered copy; `ActiveOperationCount` is a real Started/Finished-pair
   count (not the fabricated "transfer rate" Task 4's wishlist asks for — nothing in the activity feed
-  reports bytes/sec, and AGENTS.md rules out inventing a shape for it) and `LastLogLine` is the most
-  recent buffered line, both shown in a floating status line while the console is collapsed.
+  reports bytes/sec, and AGENTS.md rules out inventing a shape for it). The old collapse animation
+  properties (`CommandConsoleMaxHeight/Opacity/HitTestVisible/ToggleLabel/Glyph`) and the floating
+  `LastLogLine` line belonged to the deleted `ActivityConsolePanel`; the members are still on the
+  class and no markup binds them.
 - `TransferQueue : TransferQueueViewModel` — the drag-and-drop transfer queue
-  (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5), sequential and cancellable, shown in the Status
-  sidebar when non-empty. Two entry points, one per direction, are the only calls code-behind's
+  (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5), sequential and cancellable, shown in the bottom
+  drawer's Transfers tab (`TransferQueuePanel`) and counted on the sidebar's Transfers item. Two entry points, one per direction, are the only calls code-behind's
   drag/drop handlers make into the VM:
   - `HandleLocalFilesDroppedAsync(localPaths, targetPath)` — local pane onto cloud pane. Resolves
     the upload-conflict strategy (reusing `UploadAsync`'s own check, factored out as
@@ -543,7 +570,7 @@ This is **the pattern to follow** for any new dialog (e.g. picking a local folde
 **In-app viewer (text and images).** `PreviewItemAsync`/`ViewSelectedFileCommand`/
 `CloseViewerCommand` open a panel (`IsViewerVisible` + `ViewerTitle/Path/Note`, `IsViewerLoading`,
 plus `ViewerText`/`HasViewerText` or `ViewerImageBytes`/`HasViewerImage` depending on what's shown)
-reachable from a row's eye button, a tile's context menu, or the "Visor" nav button.
+reachable from the inspector's Open button (`ViewSelectedFileCommand`; the old window's "Visor" tab is gone).
 `PreviewItemAsync` routes to one of two independent flows by file kind and policy:
 
 - Text: `Services.TextPreviewPolicy` decides which files qualify (text/code kinds, delimited
@@ -661,23 +688,85 @@ Fragile against CLI version changes.
 
 ### 7.5 View
 
-[`MainWindow.axaml`](../src/MyPersonalDrive/Views/MainWindow.axaml): a 4-row `Grid` — header,
-view tabs (Explorer / Viewer / Sync), the **alert strip**, and the active view. The three views
-are `IsVisible`-toggled siblings of that last row, not routed.
+The window is the **Workspace shell** ([PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md), Option B). The
+views of the previous window (`HeaderBar`, `ViewTabs`, `CloudToolbar`, `StatusPanel`,
+`ActivityConsolePanel`) were deleted in task I3; their jobs moved as the plan's pack 04 §2 maps
+(provider and account to the sidebar, breadcrumb and view modes to the top bar, the status card to
+the inspector, the console to the drawer and the status bar).
 
-The explorer view splits into the remote pane, a `GridSplitter`, the local pane and the optional
-status panel. The listing renders in one of three modes over the same `RootItems`: a `ListBox`
-(list) and two `ItemsRepeater`s (icons, gallery).
+[`MainWindow.axaml`](../src/MyPersonalDrive/Views/MainWindow.axaml):
 
-Two `UserControl`s exist: [`BreadcrumbBar`](../src/MyPersonalDrive/Views/BreadcrumbBar.axaml) and
-[`SyncPanelView`](../src/MyPersonalDrive/Views/SyncPanelView.axaml).
+```
+MainWindow
+└─ Grid
+   ├─ CompactStrip                          IsVisible = IsCompactMode          (unchanged, PLAN-COMPACT-VIEW.md)
+   └─ Grid  ColumnDefinitions="Auto,*"  RowDefinitions="*,Auto,Auto"          IsVisible = !IsCompactMode
+      ├─ Shell/Sidebar        Col 0, Row 0, RowSpan 2   DataContext = Sidebar (SidebarViewModel)
+      ├─ Grid (main column)   Col 1, Row 0              RowDefinitions="Auto,*"
+      │  ├─ AlertStrip        Row 0   IsVisible = !IsExplorerView    (Sync and Settings; Explorer hosts its own)
+      │  ├─ ExplorerView      Row 1   IsVisible = IsExplorerView
+      │  ├─ SettingsView      Row 1   IsVisible = IsSettingsView
+      │  └─ ContentControl → SyncPanelView   Row 1   IsVisible = IsSyncView   (DataContext = SyncPanel)
+      ├─ Shell/BottomDrawer   Col 1, Row 1   IsVisible = Console.IsCommandConsoleVisible   (closed by default)
+      └─ Shell/StatusBar      Col 0, Row 2, ColumnSpan 2
+```
 
-[`MainWindow.axaml.cs`](../src/MyPersonalDrive/Views/MainWindow.axaml.cs): pickers via
-`StorageProvider`, the pointer and keyboard plumbing described in §7.7, and **dialogs built
-imperatively** (`new Window { Content = new StackPanel {…} }`). The three name prompts (rename,
-new folder, copy) collapsed into one `PromptForNameAsync`; the rest still reach their buttons by
-`Children` index (`(StackPanel)panel.Children[2]`), which is fragile and stays the current
-pattern — if more dialogs are added, extract them into their own classes.
+The three pages are `IsVisible`-toggled siblings of one row, not routed. The sidebar spans the page
+and the drawer, so the status bar is the only thing that runs the full width. The drawer holds two
+tabs, Transfers (`TransferQueuePanel`) and CLI log; the sidebar's Transfers item opens it on the
+first. Each region root carries a `TabIndex` (sidebar, main column, drawer, status bar) inside a
+container whose `KeyboardNavigation.TabNavigation` is `Local`, which is what makes the index sort.
+
+[`ExplorerView.axaml`](../src/MyPersonalDrive/Views/ExplorerView.axaml):
+
+```
+ExplorerView   Grid RowDefinitions="Auto,Auto,Auto,*"
+├─ Shell/ExplorerTopBar                       Row 0   (back, breadcrumb, search, view modes, split and inspector toggles)
+├─ AlertStrip                                 Row 1
+├─ KindFilterBar                              Row 2
+├─ Grid x:Name="ExplorerColumnsGrid"          Row 3   ColumnDefinitions="*,Auto,*,Auto,300"
+│  ├─ CloudPane                    Col 0
+│  ├─ GridSplitter ExplorerSplitter   Col 1   IsVisible = IsLocalExplorerPanelVisible
+│  ├─ LocalPane                    Col 2      IsVisible = IsLocalExplorerPanelVisible
+│  ├─ Thumb InspectorSplitter      Col 3      (shown with the inspector)
+│  └─ Explorer/Inspector           Col 4      (Details and Sync tabs; also the multi-select actions)
+└─ FilePreviewPanel (overlay)                 Row 3   IsVisible = Preview.IsViewerVisible
+```
+
+- `ExplorerSplitState` owns columns 0 and 2 (the two stars); double-click on `ExplorerSplitter`
+  resets them to 50/50.
+- **The inspector column is in pixels and is set from code-behind** (`ExplorerView.ApplyInspectorLayout`),
+  because it is 0 whenever the inspector is hidden, by the user or by D21. Its width is
+  `AppSettings.InspectorWidth`, clamped to 260–480 and persisted when a drag or a keyboard step
+  completes. `InspectorSplitter` is a `Thumb`, not a `GridSplitter`: a `GridSplitter` resizes the
+  column before it as well, and with the local pane hidden that column is collapsed, so it could not
+  widen the inspector.
+- **D21, narrow windows.** `ExplorerView.MinimumListingWidth` (278 px, derived from
+  `ListingColumnPlan.RequiredWidth` with Modified, Actions and Size hidden) is the narrowest a
+  listing pane may get. If showing the inspector would leave a visible pane below it, the inspector
+  closes for layout only (`ExplorerView.IsInspectorAutoClosed`) and reopens when there is room;
+  `ShowStatusPanel` is never written.
+
+**The table.** `CloudPane` and `LocalPane` are each a `Explorer/ListingHeader` (sortable column
+headers) over the rows. The header and every row are one `Grid` of the same
+`SharedSizeGroup` columns (Kind, Name, Sync, Modified, Size, Actions), under a `Grid.IsSharedSizeScope`
+that each pane declares for itself, so the two panes never share widths. The local pane's header has
+no Actions column (`ShowActions="False"`). When the listing is narrow, the
+`Explorer/ListingColumns` attached behaviour asks `Explorer/ListingColumnPlan` which columns fit
+and hides the same ones in the header and in the rows: **Modified, then Actions, then Size**, with
+Name never below 160 px and Kind and Sync always shown. The decision is per listing, from the width
+its rows are laid out in, so in a split each pane decides for itself. The listing renders in one of
+three modes over the same `RootItems`: a `ListBox` (list) and two `ItemsRepeater`s (icons, gallery).
+The `ListingHeader` also stays in the icon and gallery modes, where it is the only sort control.
+The row and tile `DataTemplate`s are in `Views/Templates/`.
+
+[`MainWindow.axaml.cs`](../src/MyPersonalDrive/Views/MainWindow.axaml.cs) keeps only what a window
+alone can do: the compact strip's size, position and always-on-top, the window-level key handler
+(§7.7; the shortcut table is `ExplorerShortcuts.cs`) and starting the view model.
+`MainWindowDialogs.cs` answers the view models' `Request…Async` callbacks with the pickers
+(`StorageProvider`) and the dialogs, which are one class each in `Views/Dialogs/`. Row gestures
+and drag sources are `RowGestures.cs` and `RowDragSource.cs`; `ExplorerView.axaml.cs` owns the
+column layout above.
 
 ---
 
@@ -690,7 +779,7 @@ The rules a new control has to follow (docs/PLAN-UX-ROUND-3.md, and the
   expose `SelectCommand` and `ActivateCommand`; a container binds the first to a click and the
   second to `DoubleTapped`. `Ctrl`/`Shift+Click` and drag are resolved by walking up from the hit
   element to whatever is bound to a node, so they work regardless of container type.
-- **Keyboard**: `Ctrl+,` settings, `Ctrl+~` console, `F5` refresh, `F2` rename, `Delete` trash,
+- **Keyboard**: `Ctrl+,` settings, `Ctrl+~` the bottom drawer, `F5` refresh, `F2` rename, `Delete` trash,
   `Backspace`/`Alt+←` up, `Ctrl+F` search, `Ctrl+A` select all, `Escape` closes the viewer,
   `Enter`/`Space` opens the focused row. All of it is one window-level bubble-phase `KeyDown`
   handler, so an editing `TextBox` keeps the keys it needs by marking them handled first. Which
@@ -700,9 +789,10 @@ The rules a new control has to follow (docs/PLAN-UX-ROUND-3.md, and the
 - **No colour literals in a view.** The palette — including the eight `Status*`/`WarningCard*`
   brushes — lives in `App.axaml`'s two `ThemeDictionaries` and is consumed with `DynamicResource`.
   Gated by `NoHardcodedColorsTests`, which also pins that both dictionaries define the same keys.
-- **A warning goes to the alert strip, progress to the status panel.** `IsStatusBannerVisible` and
-  `IsInformationalStatus` split them; the strip belongs to the window, so no preference and no
-  active view can hide a failure.
+- **A warning goes to the alert strip, progress to the inspector.** `IsStatusBannerVisible` and
+  `IsInformationalStatus` split them; the strip is shown on every page (Explorer hosts its own under
+  the top bar, `MainWindow` shows one above Sync and Settings), so no preference and no active view
+  can hide a failure.
 - **Every listing has an empty state** (`IsListingEmpty`, `IsListingFilteredToNothing`), which
   distinguishes an empty folder from a filter that hid everything.
 
@@ -723,8 +813,9 @@ third.
   immutable façade that `SetLanguage` **replaces**: a compiled binding re-reads an indexer only
   when the object it sits on is a different one, so notifying on the singleton left the interface
   frozen at load-time language (PLAN-I18N.md §3.1). The one template typed against a model rather
-  than a view model (`ProviderDescriptor`, in the header) walks up to the window's view model —
-  never a static source, which cannot notify.
+  than a view model (`ProviderDescriptor`, in the since-deleted `HeaderBar`) walked up to the window's
+  view model — never a static source, which cannot notify. The provider picker is now the sidebar's
+  Locations list, which binds `LocationItemViewModel`s.
 - **A message that stays on screen stores its key, not its text** — `LocalizedText`, held by every
   status line (`MainWindowViewModel`, `LocalExplorerViewModel`, `SyncPanelViewModel`,
   `SyncPairViewModel`). Rendering at read time is what makes them follow the picker.

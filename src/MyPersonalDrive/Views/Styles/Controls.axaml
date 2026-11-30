@@ -237,6 +237,14 @@
     <Setter Property="Height" Value="15" />
   </Style>
 
+  <!-- A button's flyout is its logical child, so the button icon rules above also reach the icons in
+       its menu. Button.primary's AccentForegroundBrush is meant for the accent fill and is near-black
+       on the menu's dark surface. Menu icons take the plain Path.icon stroke instead, like a context
+       menu's. Must stay after every Button ... Path.icon rule. -->
+  <Style Selector="MenuItem Path.icon">
+    <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+
   <Style Selector="ToggleButton:disabled">
     <Setter Property="Opacity" Value="0.4" />
   </Style>

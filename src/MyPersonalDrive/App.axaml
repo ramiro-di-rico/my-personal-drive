@@ -25,7 +25,7 @@
       <Setter Property="Width" Value="16" />
       <Setter Property="Height" Value="16" />
       <Setter Property="Stretch" Value="Uniform" />
-      <Setter Property="Stroke" Value="{DynamicResource IconBrush}" />
+      <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="StrokeThickness" Value="1.6" />
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="StrokeJoin" Value="Round" />
@@ -138,18 +138,6 @@
           <SolidColorBrush x:Key="KindCodeBrush" Color="#50505B" />
           <SolidColorBrush x:Key="KindOtherBrush" Color="#66666F" />
 
-          <!-- Legacy aliases, deleted in task I3. They keep their old names and carry the new values
-               so screens that have not migrated yet already use the new palette. The colour is
-               duplicated here instead of aliased, because a StaticResource reference across theme
-               dictionaries is unreliable. -->
-          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="CardBackgroundBrush" Color="#F7F7F9" />
-          <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#F3F3F6" />
-          <SolidColorBrush x:Key="IconBrush" Color="#50505B" />
-          <SolidColorBrush x:Key="AccentMutedBrush" Color="#F0ECFF" />
-          <SolidColorBrush x:Key="WarningCardBackgroundBrush" Color="#FFF4E0" />
-          <SolidColorBrush x:Key="WarningCardForegroundBrush" Color="#1A1A1F" />
-
           <!-- Elevation. Secondary buttons and the active nav item get ShadowControl; menus, the
                New flyout and dialogs get ShadowFlyout. Nothing else is raised. -->
           <BoxShadows x:Key="ShadowControl">0 1 2 0 #0F000000</BoxShadows>
@@ -208,15 +196,6 @@
           <SolidColorBrush x:Key="KindMediaBrush" Color="#B9A9FF" />
           <SolidColorBrush x:Key="KindCodeBrush" Color="#B7B7C1" />
           <SolidColorBrush x:Key="KindOtherBrush" Color="#90909B" />
-
-          <!-- Legacy aliases, deleted in task I3 (see the Light dictionary). -->
-          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#1F1F23" />
-          <SolidColorBrush x:Key="CardBackgroundBrush" Color="#25252A" />
-          <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#18181C" />
-          <SolidColorBrush x:Key="IconBrush" Color="#B7B7C1" />
-          <SolidColorBrush x:Key="AccentMutedBrush" Color="#269A86FF" />
-          <SolidColorBrush x:Key="WarningCardBackgroundBrush" Color="#33F2B85A" />
-          <SolidColorBrush x:Key="WarningCardForegroundBrush" Color="#F2B85A" />
 
           <!-- Elevation. Shadows need more opacity on a dark surface to read at all. -->
           <BoxShadows x:Key="ShadowControl">0 1 2 0 #66000000</BoxShadows>

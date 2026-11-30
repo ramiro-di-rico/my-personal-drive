@@ -14,7 +14,7 @@
           Margin="16,0,16,16"
           Padding="16"
           CornerRadius="6"
-          Background="{DynamicResource PanelBackgroundBrush}">
+          Background="{DynamicResource CanvasBrush}">
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <StackPanel Spacing="2">
@@ -75,7 +75,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerText}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <SelectableTextBlock FontFamily="monospace"
@@ -94,7 +94,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerImage}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <LayoutTransformControl LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">
@@ -117,7 +117,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerPdf}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <LayoutTransformControl LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">

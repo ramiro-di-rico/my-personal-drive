@@ -8,7 +8,7 @@
   <!-- The drawer above the status bar (docs/PLAN-UX-ROUND-6.md C6, 03 §2.8): a 36 px header with the
        Transfers and CLI log tabs and the console controls, then the body of the active tab. Its height is
        the header plus Console.CommandConsoleHeight, the same persisted number the old console body used,
-       dragged by the handle on its top edge (the logic that used to live in ActivityConsolePanel).
+       dragged by the handle on its top edge (the old console body's resize logic).
        Whether the drawer is shown at all is the host's call (Console.IsCommandConsoleVisible, wired in
        I1); this control always renders, so it can be captured on its own. Not wired into MainWindow yet. -->
   <UserControl.Styles>
@@ -163,8 +163,8 @@
 
         <!-- Body: one tab at a time, at the persisted height. -->
         <Panel Height="{Binding Console.CommandConsoleHeight}">
-          <!-- NoWrap with horizontal scrolling is a deliberate performance choice (see the history in
-               ActivityConsolePanel): wrapping made Avalonia re-shape the whole log on every update. -->
+          <!-- NoWrap with horizontal scrolling is a deliberate performance choice (see git history for the
+               old console panel): wrapping made Avalonia re-shape the whole log on every update. -->
           <ScrollViewer Background="{DynamicResource SubtleBrush}"
                         HorizontalScrollBarVisibility="Auto"
                         IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">

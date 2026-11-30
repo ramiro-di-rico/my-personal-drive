@@ -17,7 +17,7 @@
   <Grid>
     <!-- Unauthenticated / Expired Session Fallback Card -->
     <Border IsVisible="{Binding !IsAuthenticated}"
-            Background="{DynamicResource CardBackgroundBrush}"
+            Background="{DynamicResource SubtleBrush}"
             CornerRadius="8"
             Padding="28"
             HorizontalAlignment="Center"
@@ -139,7 +139,7 @@
             CornerRadius="6"
             BorderThickness="1"
             BorderBrush="{DynamicResource AccentBrush}"
-            Background="{DynamicResource AccentMutedBrush}">
+            Background="{DynamicResource AccentSoftBrush}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <Path Classes="icon" Data="{StaticResource IconUpload}" Width="14" Height="14" Stroke="{DynamicResource AccentBrush}" />
         <TextBlock x:Name="CloudDropOverlayText" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" />

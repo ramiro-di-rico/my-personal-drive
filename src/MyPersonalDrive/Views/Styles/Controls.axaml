@@ -48,7 +48,7 @@
        STYLE ORDER IN App.axaml: Avalonia has no specificity, among styles of equal priority the one declared
        later wins. The icon stroke rules here (Button.icon Path.icon and friends) tie with App.axaml's own
        Path.icon rule, so the StyleInclude of this file must come AFTER that Path.icon style, or the icons
-       keep IconBrush. The same goes for the Button.primary rules App.axaml still carries.
+       keep App.axaml's stroke. The same goes for the Button.primary rules App.axaml still carries.
 
        Template-set values: a plain style setter (no pseudo-class, no class) cannot override a value the
        template sets directly (priority Template beats Style), while a selector with an activator can. That is

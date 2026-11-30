@@ -1,61 +1,17 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!--
-    Per-row icon-only actions (copy/rename/download/trash on a folder row, preview/sync-now/
-    pause/remove on a sync pair) stay invisible until the row is hovered or one of them gets
-    keyboard focus. Opacity (not IsVisible) keeps their layout space reserved, so nothing
-    shifts when they fade in — and ":pointerover" on the row container already cascades from
-    any descendant the pointer is over, so hovering the row's label is enough.
-  -->
-  <Style Selector=".hoverGroup Button.rowAction">
-    <Setter Property="Opacity" Value="0" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector=".hoverGroup:pointerover Button.rowAction">
-    <Setter Property="Opacity" Value="1" />
-  </Style>
   <!-- A listing row's five inline actions are not tab stops (docs/PLAN-UX-ROUND-3.md X5). They
        were, which put five stops on every row: tabbing past a fifty-item folder took some 250
        presses to reach whatever came after the list. Every one of them is in the row's context
        menu — reachable with Shift+F10 — and rename and trash also have F2 and Delete now, so
-       nothing became unreachable by dropping them out of the traversal. The sync panel's own
-       .rowAction buttons are deliberately untouched: a sync pair has no context menu, so there
-       they are the only way in. -->
+       nothing became unreachable by dropping them out of the traversal. -->
   <Style Selector="ListBox.driveListing Button.rowAction">
     <Setter Property="IsTabStop" Value="False" />
   </Style>
 
   <!--
-    Row background tint: a neutral tint on hover so any row reads as interactive, and the
-    accent — reserved for "this is the important one" — on the row actually selected. Order
-    matters here: ".selected" is declared after ":pointerover" so it still wins when a selected
-    row is also under the pointer.
-  -->
-  <Style Selector="Grid.hoverGroup">
-    <Setter Property="Background" Value="Transparent" />
-  </Style>
-  <Style Selector="Grid.hoverGroup:pointerover">
-    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
-  </Style>
-  <Style Selector="Grid.hoverGroup.selected">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
-  </Style>
-
-  <!-- The local pane's row root is a Button rather than a Grid (docs/INTERFACE_IMPROVEMENT_PLAN.md
-       §2.2's multi-select needed a highlight there too, which it never had before). Button
-       already supplies its own hover/pressed states from the theme, so only .selected needs its
-       own rule here. -->
-  <Style Selector="Button.hoverGroup.selected">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
-  </Style>
-
-  <!--
     The listing is hosted in a ListBox for its panel and keyboard focus handling, but the row
-    chrome is entirely ours (.hoverGroup / .selected above, driven by the view model's own
+    chrome is entirely ours (.tableRow / .selected below, driven by the view model's own
     selection). Flatten the ListBoxItem so the theme's padding and selection brush don't fight
     that: without this, a selected row shows two overlapping highlights of different shapes.
   -->
@@ -82,18 +38,18 @@
   <Style Selector="ListBox.driveListing.dropTarget">
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <Style Selector="ListBox.driveListing ListBoxItem.dropTarget">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <!-- The tile modes' equivalents: the whole pane while a drag is over it, the tile itself when
        the drop would land inside that folder (docs/PLAN-UX-ROUND-3.md X2). -->
   <Style Selector="ScrollViewer.dropTarget">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <Style Selector="Border.tile.dropTarget">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
   </Style>
@@ -146,8 +102,7 @@
     panes. Rest is Transparent rather than unset so the whole row is hit-testable, which is what
     makes the row surface the click target. Hover is SubtleBrush; selected is AccentSoftBrush with
     a 3 px accent bar. ".selected" is declared after ":pointerover" so a selected row under the
-    pointer stays accent. The old .hoverGroup rules above stay for the sync panel's cards and
-    until task I3 removes them.
+    pointer stays accent.
   -->
   <Style Selector="Border.tableRow">
     <Setter Property="Height" Value="{DynamicResource RowHeight}" />

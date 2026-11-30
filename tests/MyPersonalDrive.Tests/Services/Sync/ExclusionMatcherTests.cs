@@ -23,11 +23,34 @@ public class ExclusionMatcherTests
     [InlineData("draft.tmp")]
     [InlineData("notes.swp")]
     [InlineData("~$budget.xlsx")]
+    [InlineData(".~lock.Facturacion_2026.xlsx#")]
+    [InlineData("~WRL0001.tmp")]
+    [InlineData("report.docx.~tmp")]
+    [InlineData("notes.swo")]
+    [InlineData(".#notes.org")]
+    [InlineData("notes.txt~")]
+    [InlineData("video.mp4.crdownload")]
+    [InlineData("video.mp4.part")]
+    [InlineData("sub/.~lock.report.odt#")]
     public void DefaultFileGlobs_AreExcluded(string fileName)
     {
         var matcher = new ExclusionMatcher();
 
         Assert.True(matcher.IsExcluded(fileName, isDirectory: false));
+    }
+
+    [Theory]
+    [InlineData("Facturacion_2026.xlsx")]
+    [InlineData("issue#42.md")]
+    [InlineData("~notes.txt")]
+    [InlineData("partial-results.csv")]
+    public void LookAlikesOfTheTemporaryPatterns_AreNotExcluded(string fileName)
+    {
+        // The editor patterns are anchored on both ends; a real document that merely contains
+        // one of their characters must still sync.
+        var matcher = new ExclusionMatcher();
+
+        Assert.False(matcher.IsExcluded(fileName, isDirectory: false));
     }
 
     [Fact]

@@ -13,8 +13,20 @@ public sealed class ExclusionMatcher
     private static readonly string[] DefaultExcludedDirectoryNames =
         [".git", "node_modules", ".mypersonaldrive-trash", ".mypersonaldrive-tmp"];
 
+    /// <summary>
+    /// OS metadata, plus the lock, swap and partial files editors and browsers keep next to a
+    /// document only while it is open or downloading. Those live for seconds to minutes, so syncing
+    /// them only produces uploads that fail because the file is already gone.
+    /// </summary>
     private static readonly string[] DefaultExcludedFileGlobs =
-        [".DS_Store", "Thumbs.db", "*.tmp", "*.swp", "~$*"];
+    [
+        ".DS_Store", "Thumbs.db", "*.tmp", "*.~tmp",
+        "~$*",          // Microsoft Office owner file
+        ".~lock.*#",    // LibreOffice / OpenOffice lock
+        "*.swp", "*.swo", "*.swx", // Vim swap
+        ".#*", "*~",    // Emacs lock, editor backup
+        "*.crdownload", "*.part", "*.partial", // in-progress browser downloads
+    ];
 
     private readonly HashSet<string> _excludedDirectoryNames = new(StringComparer.Ordinal);
     private readonly List<Regex> _excludedFilePatterns = [];

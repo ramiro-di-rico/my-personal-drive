@@ -221,6 +221,18 @@ public sealed class SyncExecutor
                 await _stateStore.MarkDoneAsync(queuedAction.Id, completedAt, cancellationToken);
                 await LogAsync(context, SyncLogLevel.Info, queuedAction.RelativePath, $"{queuedAction.Operation} completed.", cancellationToken);
             }
+            catch (LocalizedFileNotFoundException ex) when (queuedAction.Operation == SyncOperation.UploadFile)
+            {
+                // Short-lived files (lock files, editor temp files) appear and go between the scan
+                // and the upload. A file that no longer exists has nothing to upload, and retrying
+                // won't change that, so the row closes instead of failing. The baseline is left
+                // alone, so the next scan plans from what is actually there: nothing if the file
+                // never synced, a remote trash if it was deleted after syncing, or a new upload
+                // if it comes back.
+                await _stateStore.MarkDoneAsync(queuedAction.Id, _timeProvider.GetUtcNow(), cancellationToken);
+                await LogAsync(context, SyncLogLevel.Info, queuedAction.RelativePath,
+                    $"{queuedAction.Operation} skipped: {ex.Message}", cancellationToken);
+            }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 failureCount++;

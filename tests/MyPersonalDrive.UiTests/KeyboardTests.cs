@@ -122,6 +122,14 @@ public class KeyboardTests : WindowLayoutTests
         Press(Key.N, RawInputModifiers.Control | RawInputModifiers.Shift);
         Check("Ctrl+Shift+N", createAsked, "asks for a new folder name");
 
+        // Ctrl+, is the window's own binding for Settings (04 §6 lists it among the shortcuts that keep
+        // working): it opens the page and, pressed again, goes back to the explorer. Last, because it
+        // leaves the explorer, and every check above wants it on screen.
+        Press(Key.OemComma, RawInputModifiers.Control);
+        Check("Ctrl+,", viewModel.IsSettingsView, "opens Settings");
+        Press(Key.OemComma, RawInputModifiers.Control);
+        Check("Ctrl+, (again)", viewModel.IsExplorerView, "goes back to the explorer");
+
         Assert.True(failures.Count == 0, "Gestures that did not do what X5 said they do:\n  " + string.Join("\n  ", failures));
     }
 

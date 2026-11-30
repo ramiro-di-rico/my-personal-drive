@@ -12,12 +12,13 @@
       </FluentTheme.Palettes>
     </FluentTheme>
 
-    <!-- Body defaults for every window: the canvas colour and Inter 13. The font is addressed by its
-         avares URI because Program.cs does not call WithInterFont(), so the plain family name
-         "Inter" would not resolve to the bundled Avalonia.Fonts.Inter files. -->
+    <!-- Body defaults for every window: the canvas colour and Inter 13. Inter is the font collection
+         Program.ConfigureFonts registers through WithInterFont(), addressed by that collection's key
+         ("fonts:Inter"). Without that registration a non-Regular weight cannot be resolved and the
+         app aborts on its first window; FontRegistrationTests keeps it so. -->
     <Style Selector="Window">
       <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
-      <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter" />
+      <Setter Property="FontFamily" Value="fonts:Inter#Inter" />
       <Setter Property="FontSize" Value="13" />
     </Style>
 

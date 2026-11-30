@@ -1299,6 +1299,7 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         _status.Rerender();
         RefreshSelectionLabels();
+        RefreshInspectorDetails();
         UpdateConnectionTelemetry();
         OnAllPropertiesChanged();
 
@@ -1424,6 +1425,36 @@ public sealed class MainWindowViewModel : ObservableObject
     public string SelectionSummaryText => SelectedCount == 0
         ? string.Empty
         : Loc.Plural(StringKeys.Explorer.SelectionCount, SelectedCount);
+
+    private IReadOnlyList<PropertyField> _inspectorProperties = [];
+    private IReadOnlyList<SyncStatusRow> _inspectorSyncRows = [];
+    private string? _inspectorPath;
+    private int _inspectorGeneration;
+
+    /// <summary>
+    /// The inspector's property list for the single selected item (docs/PLAN-UX-ROUND-6.md C4): the
+    /// same fields the Properties dialog shows, built by the same method, minus the name and type the
+    /// inspector already shows as its title. Empty for none or several selected.
+    /// </summary>
+    public IReadOnlyList<PropertyField> InspectorProperties
+    {
+        get => _inspectorProperties;
+        private set => SetProperty(ref _inspectorProperties, value);
+    }
+
+    /// <summary>
+    /// The sync rows for the single selected item, the same <see cref="SyncStatusRow"/> data the
+    /// Properties dialog receives. Empty for none or several selected, and until the lookup for the
+    /// current selection has finished: a result that arrives after the selection moved on is dropped.
+    /// </summary>
+    public IReadOnlyList<SyncStatusRow> InspectorSyncRows
+    {
+        get => _inspectorSyncRows;
+        private set => SetProperty(ref _inspectorSyncRows, value);
+    }
+
+    /// <summary>Replaces the sync lookup behind <see cref="InspectorSyncRows"/>; lets a test hold one open.</summary>
+    internal Func<string?, string?, bool, Task<IReadOnlyList<SyncStatusRow>>>? InspectorSyncLookupOverride { get; set; }
 
     /// <summary>
     /// Whether the right-hand Status/Metrics sidebar is shown. Persisted: the value the user last
@@ -2798,6 +2829,69 @@ public sealed class MainWindowViewModel : ObservableObject
         return mapper.ToRemoteAbsolute(mapper.ToRelativeFromLocal(localPath));
     }
 
+    /// <summary>
+    /// The property fields for one item, shared by the Properties dialog and the inspector so the two
+    /// never disagree. The dialog gets the name and type first. The inspector already shows both as its
+    /// title and kind line, so it starts at the size, in the compact form that fits 300 px, and adds the
+    /// owner and (only when the provider has share links) the sharing state.
+    /// </summary>
+    private List<PropertyField> BuildPropertyFields(DriveItem item, bool forInspector = false)
+    {
+        var path = new PropertyField(Loc.T(StringKeys.Common.Path), item.Path, IsCopyable: true);
+
+        // Where this lives on the machine, when it is inside a sync pair. The pair already knows;
+        // the dialog just never asked (docs/PLAN-UX-ROUND-2.md §12).
+        PropertyField? local = LocalPathFor(item.Path) is { } localPath
+            ? new PropertyField(Loc.T(StringKeys.Explorer.LocalPath), localPath, IsCopyable: true)
+            : null;
+
+        PropertyField? size = item.Size is { } bytes
+            ? new PropertyField(
+                Loc.T(StringKeys.Common.Size),
+                forInspector ? ByteSize.Format(bytes) : Loc.F(StringKeys.Common.Bytes, bytes.ToString("n0", Loc.Culture)))
+            : null;
+
+        PropertyField? modified = item.ModifiedAt is { } at
+            ? new PropertyField(Loc.T(StringKeys.Common.Modified), at.ToLocalTime().ToString("g", Loc.Culture))
+            : null;
+
+        var fields = new List<PropertyField>();
+        if (forInspector)
+        {
+            AddIfPresent(fields, size);
+            AddIfPresent(fields, modified);
+            if (item.Owner is { Length: > 0 } owner)
+            {
+                fields.Add(new PropertyField(Loc.T(StringKeys.Common.Owner), owner));
+            }
+
+            if (_provider.Capabilities.SupportsShareLinks)
+            {
+                fields.Add(new PropertyField(Loc.T(StringKeys.Inspector.Sharing), Loc.T(item.IsShared ? StringKeys.Common.Yes : StringKeys.Common.No)));
+            }
+
+            fields.Add(path);
+            AddIfPresent(fields, local);
+            return fields;
+        }
+
+        fields.Add(new PropertyField(Loc.T(StringKeys.Common.Name), item.Name));
+        fields.Add(path);
+        fields.Add(new PropertyField(Loc.T(StringKeys.Common.Type), Loc.T(item.IsFolder ? StringKeys.Common.Folder : StringKeys.Common.File)));
+        AddIfPresent(fields, local);
+        AddIfPresent(fields, size);
+        AddIfPresent(fields, modified);
+        return fields;
+    }
+
+    private static void AddIfPresent(List<PropertyField> fields, PropertyField? field)
+    {
+        if (field is not null)
+        {
+            fields.Add(field);
+        }
+    }
+
     public async Task ShowPropertiesAsync(DriveItem item)
     {
         var show = RequestShowPropertiesAsync;
@@ -2806,29 +2900,7 @@ public sealed class MainWindowViewModel : ObservableObject
             return;
         }
 
-        var fields = new List<PropertyField>
-        {
-            new(Loc.T(StringKeys.Common.Name), item.Name),
-            new(Loc.T(StringKeys.Common.Path), item.Path, IsCopyable: true),
-            new(Loc.T(StringKeys.Common.Type), Loc.T(item.IsFolder ? StringKeys.Common.Folder : StringKeys.Common.File)),
-        };
-
-        // Where this lives on the machine, when it is inside a sync pair. The pair already knows;
-        // the dialog just never asked (docs/PLAN-UX-ROUND-2.md §12).
-        if (LocalPathFor(item.Path) is { } localPath)
-        {
-            fields.Add(new PropertyField(Loc.T(StringKeys.Explorer.LocalPath), localPath, IsCopyable: true));
-        }
-
-        if (item.Size is not null)
-        {
-            fields.Add(new PropertyField(Loc.T(StringKeys.Common.Size), Loc.F(StringKeys.Common.Bytes, item.Size.Value.ToString("n0", Loc.Culture))));
-        }
-
-        if (item.ModifiedAt is not null)
-        {
-            fields.Add(new PropertyField(Loc.T(StringKeys.Common.Modified), item.ModifiedAt.Value.ToLocalTime().ToString("g", Loc.Culture)));
-        }
+        var fields = BuildPropertyFields(item);
 
         // Awaited before the dialog opens, not filled in behind it: it is two cached reads per
         // account, and a section that appears a moment after the dialog would be worse than a
@@ -2959,6 +3031,60 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(SelectedMergeableCount));
         OnPropertyChanged(nameof(CanMergeSelected));
         MergeSelectedCommand.RaiseCanExecuteChanged();
+        RefreshInspectorDetails();
+    }
+
+    /// <summary>
+    /// Rebuilds <see cref="InspectorProperties"/> and starts the sync lookup behind
+    /// <see cref="InspectorSyncRows"/> for the current selection. The generation counter is what keeps
+    /// a slow lookup for an earlier selection from overwriting the rows of a later one.
+    /// </summary>
+    private void RefreshInspectorDetails()
+    {
+        var generation = ++_inspectorGeneration;
+        if (SelectedCount != 1 || _selectedNode is not { } node)
+        {
+            _inspectorPath = null;
+            InspectorProperties = [];
+            InspectorSyncRows = [];
+            return;
+        }
+
+        var item = node.Item;
+        InspectorProperties = BuildPropertyFields(item, forInspector: true);
+        if (!string.Equals(_inspectorPath, item.Path, StringComparison.Ordinal))
+        {
+            // A different item: its predecessor's rows must not linger while the lookup runs. The same
+            // item re-rendered (a refresh, a language change) keeps its rows until the new ones land.
+            InspectorSyncRows = [];
+        }
+
+        _inspectorPath = item.Path;
+        _ = LoadInspectorSyncRowsAsync(item, generation);
+    }
+
+    private async Task LoadInspectorSyncRowsAsync(DriveItem item, int generation)
+    {
+        IReadOnlyList<SyncStatusRow> rows;
+        try
+        {
+            var lookup = InspectorSyncLookupOverride ?? SyncPanel.DescribeSyncStatusAsync;
+            rows = await lookup(item.Path, LocalPathFor(item.Path), item.IsFolder);
+        }
+        catch (Exception ex)
+        {
+            if (generation == _inspectorGeneration)
+            {
+                HandleUnexpectedError(ex);
+            }
+
+            return;
+        }
+
+        if (generation == _inspectorGeneration)
+        {
+            InspectorSyncRows = rows;
+        }
     }
 
     /// <summary>

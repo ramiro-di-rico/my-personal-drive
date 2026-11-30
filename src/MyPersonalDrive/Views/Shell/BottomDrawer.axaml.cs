@@ -7,7 +7,7 @@ namespace MyPersonalDrive.Views.Shell;
 
 /// <summary>
 /// The drawer above the status bar with the Transfers and CLI log tabs (docs/PLAN-UX-ROUND-6.md, C6).
-/// Markup, plus the resize handle's drag gesture, moved here from ActivityConsolePanel
+/// Markup, plus the resize handle's drag gesture, moved here from the old console panel
 /// (docs/PLAN-UX-ROUND-3.md X7): pointer capture is a visual-tree concern the view model does not
 /// know about; it only receives the resulting height steps.
 /// </summary>

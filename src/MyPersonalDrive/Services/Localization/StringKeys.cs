@@ -40,7 +40,6 @@ public static class StringKeys
         public const string Path = "common.path";
         public const string Refresh = "common.refresh";
         public const string Save = "common.save";
-        public const string Shared = "common.shared";
         public const string SignOut = "common.signout";
         public const string Size = "common.size";
         public const string Type = "common.type";
@@ -51,38 +50,28 @@ public static class StringKeys
     /// <summary>The window header: provider picker, session indicator, theme and panel toggles.</summary>
     public static class Header
     {
-        public const string LocalPaneTooltip = "header.localpane.tooltip";
         public const string ProviderTooltip = "header.provider.tooltip";
-        public const string SessionTooltip = "header.session.tooltip";
         public const string SettingsTooltip = "header.settings.tooltip";
-        public const string ThemeDarkTooltip = "header.theme.dark.tooltip";
-        public const string ThemeLightTooltip = "header.theme.light.tooltip";
-        public const string ThemeSystemTooltip = "header.theme.system.tooltip";
     }
 
     /// <summary>The compact strip the window collapses to (docs/PLAN-COMPACT-VIEW.md).</summary>
     public static class Compact
     {
-        public const string EnterTooltip = "compact.enter.tooltip";
         public const string ExitTooltip = "compact.exit.tooltip";
     }
 
     /// <summary>The three view tabs plus Settings.</summary>
     public static class Nav
     {
-        public const string Explorer = "nav.explorer";
         public const string Settings = "nav.settings";
         public const string Sync = "nav.sync";
         public const string SyncFailuresTooltip = "nav.sync.failures.tooltip";
         public const string SyncTooltip = "nav.sync.tooltip";
-        public const string Viewer = "nav.viewer";
-        public const string ViewerTooltip = "nav.viewer.tooltip";
     }
 
     /// <summary>Both explorer panes: toolbars, search, sorting, row affordances.</summary>
     public static class Explorer
     {
-        public const string AddMenuTooltip = "explorer.add.menu.tooltip";
         public const string BackTooltip = "explorer.back.tooltip";
         public const string DownloadSelected = "explorer.download.selected";
         public const string EmptyClearFilters = "explorer.empty.clearfilters";
@@ -95,7 +84,6 @@ public static class StringKeys
         public const string HeaderTitle = "explorer.header.title";
         public const string KindFilterTooltip = "explorer.kindfilter.tooltip";
         public const string LocalPath = "explorer.localpath";
-        public const string NewFolderTooltip = "explorer.newfolder.tooltip";
         public const string RemotePath = "explorer.remotepath";
         public const string RowOpenTooltip = "explorer.row.open.tooltip";
         public const string RowRenameTooltip = "explorer.row.rename.tooltip";
@@ -108,13 +96,10 @@ public static class StringKeys
         /// <summary>Plural prefix.</summary>
         public const string SelectionCount = "explorer.selection.count";
         public const string MoveSelected = "explorer.move.selected";
-        public const string SortLabel = "explorer.sort.label";
         public const string SplitterTooltip = "explorer.splitter.tooltip";
-        public const string UploadTooltip = "explorer.upload.tooltip";
         public const string ViewGalleryTooltip = "explorer.view.gallery.tooltip";
         public const string ViewIconsTooltip = "explorer.view.icons.tooltip";
         public const string ViewListTooltip = "explorer.view.list.tooltip";
-        public const string ViewMenuTooltip = "explorer.view.menu.tooltip";
         public const string SearchPlaceholderIn = "explorer.search.placeholder.in";
         public const string SearchShortcut = "explorer.search.shortcut";
         public const string SplitTooltip = "explorer.split.tooltip";
@@ -227,7 +212,6 @@ public static class StringKeys
         public const string DownloadSelectFiles = "status.download.selectfiles";
         public const string DownloadUnavailable = "status.download.unavailable";
         public const string EmptyDetails = "status.empty.details";
-        public const string EmptyHint = "status.empty.hint";
         public const string LoadCacheFailed = "status.load.cachefailed";
         public const string LoadCached = "status.load.cached";
         /// <summary>Plural prefix.</summary>
@@ -262,13 +246,11 @@ public static class StringKeys
         public const string ScanDone = "status.scan.done";
         public const string ScanSaveFailed = "status.scan.savefailed";
         public const string Selected = "status.selected";
-        public const string SelectedTitle = "status.selected.title";
         public const string ShareCopied = "status.share.copied";
         public const string ShareLink = "status.share.link";
         public const string ShareProgress = "status.share.progress";
         public const string ShareUnsupported = "status.share.unsupported";
         public const string SignInToLoad = "status.signin.toload";
-        public const string Title = "status.title";
         /// <summary>Plural prefix.</summary>
         public const string TrashCancelledMany = "status.trash.cancelledmany";
         public const string TrashCancelledOne = "status.trash.cancelledone";
@@ -403,7 +385,6 @@ public static class StringKeys
         public const string NoCommandRunning = "console.nocommand";
         public const string ResizeTooltip = "console.resize.tooltip";
         public const string SearchPlaceholder = "console.search.placeholder";
-        public const string Title = "console.title";
         public const string OperationsTooltip = "console.operations.tooltip";
         public const string OperationsTitle = "operations.title";
         public const string OperationsTransfers = "operations.transfers";

@@ -17,7 +17,7 @@
     source the big badge does rather than inventing a second, divergent answer.
   -->
   <Border Padding="10,6"
-          Background="{DynamicResource PanelBackgroundBrush}">
+          Background="{DynamicResource CanvasBrush}">
     <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10" VerticalAlignment="Center">
       <Path Grid.Column="0"
             Classes="icon"

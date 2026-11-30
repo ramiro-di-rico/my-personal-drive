@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using MyPersonalDrive.Models;
 using MyPersonalDrive.Services;
 using MyPersonalDrive.Services.Localization;
@@ -74,44 +73,28 @@ public static class SyncPreviewDialog
                 ? Loc.T(StringKeys.Dialog.PreviewNoActionsConflicts)
                 : Loc.T(StringKeys.Dialog.PreviewNoActionsUpToDate);
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.PreviewTitle),
-            Width = 520,
-            Height = 440,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock { Text = summary, TextWrapping = Avalonia.Media.TextWrapping.Wrap, FontWeight = Avalonia.Media.FontWeight.Bold },
-                    new ScrollViewer
-                    {
-                        Height = 230,
-                        Content = new TextBlock { Text = actionsText, TextWrapping = Avalonia.Media.TextWrapping.Wrap }
-                    },
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children =
-                        {
-                            new Button { Content = Loc.T(StringKeys.Menu.SyncNow), IsDefault = true, Width = 160, IsEnabled = plan.Actions.Count > 0 },
-                            new Button { Content = Loc.T(StringKeys.Common.Close), IsCancel = true, Width = 80 }
-                        }
-                    }
-                }
-            }
-        };
+        var runButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Menu.SyncNow), 160));
+        runButton.IsDefault = true;
+        runButton.IsEnabled = plan.Actions.Count > 0;
+        var closeButton = DialogParts.Button(Loc.T(StringKeys.Common.Close));
+        closeButton.IsCancel = true;
+
+        // A confirmation: the sync glyph beside the title; the plan scrolls in a well between the
+        // summary and the buttons, which stay on the bottom edge.
+        var title = Loc.T(StringKeys.Dialog.PreviewTitle);
+        var dialog = DialogParts.Window(
+            title,
+            520,
+            height: 440,
+            DialogParts.Docked(
+                DialogParts.Stack(
+                    8,
+                    DialogParts.Heading(title, DialogParts.Tone.Syncing),
+                    DialogParts.Text(summary, "label")),
+                DialogParts.Well(new ScrollViewer { Content = DialogParts.Text(actionsText, "mono") }),
+                DialogParts.Buttons(closeButton, runButton)));
 
         var result = false;
-        var panel = (StackPanel)dialog.Content;
-        var buttonsPanel = (StackPanel)panel.Children[2];
-        var runButton = (Button)buttonsPanel.Children[0];
-        var closeButton = (Button)buttonsPanel.Children[1];
 
         runButton.Click += (_, _) =>
         {

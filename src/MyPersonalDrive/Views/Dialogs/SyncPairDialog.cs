@@ -17,22 +17,32 @@ public static class SyncPairDialog
 {
     private static Localizer Loc => Localizer.Instance;
 
+    /// <summary>A text field that takes the row's width, with its browse button at the end.</summary>
+    private static Grid FieldWithButton(TextBox box, Button button)
+    {
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 8 };
+        Grid.SetColumn(button, 1);
+        row.Children.Add(box);
+        row.Children.Add(button);
+        return row;
+    }
+
     /// <summary>
     /// "Add sync pair", with the remote folder browser as a second face of the same dialog
     /// (swapping its Content) instead of a window stacked on top of it — one modal, not two.
     /// </summary>
     public static async Task<NewSyncPairRequest?> ShowAddAsync(Window owner, SyncPanelViewModel syncPanel, string remoteRootPath, SyncPairPrefill? prefill = null)
     {
-        var remoteBox = new TextBox { PlaceholderText = Loc.T(StringKeys.Dialog.PairRemoteFolderPlaceholder), Width = 280, Text = prefill?.RemotePath };
+        var remoteBox = DialogParts.Field(new TextBox { PlaceholderText = Loc.T(StringKeys.Dialog.PairRemoteFolderPlaceholder), Text = prefill?.RemotePath });
         var remoteBrowseButton = new Button { Content = Loc.T(StringKeys.Common.Browse), IsVisible = syncPanel.GetRemoteFolderChildren is not null };
-        var localBox = new TextBox { Width = 280, IsReadOnly = true, PlaceholderText = Loc.T(StringKeys.Dialog.PairLocalFolderPlaceholder), Text = prefill?.LocalPath };
+        var localBox = DialogParts.Field(new TextBox { IsReadOnly = true, PlaceholderText = Loc.T(StringKeys.Dialog.PairLocalFolderPlaceholder), Text = prefill?.LocalPath });
         var browseButton = new Button { Content = Loc.T(StringKeys.Common.Browse) };
 
         // RemoteToLocal stays first, and therefore the default: it's the only direction that
         // cannot destroy anything in the cloud (docs/PLAN-LOCAL-SYNC.md §15).
         var directionBox = new ComboBox
         {
-            Width = 380,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = new[]
             {
                 Loc.T(StringKeys.Dialog.PairDirectionDownload),
@@ -44,7 +54,7 @@ public static class SyncPairDialog
 
         var policyBox = new ComboBox
         {
-            Width = 380,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = new[]
             {
                 Loc.T(StringKeys.Dialog.PairPolicyAsk),
@@ -55,7 +65,7 @@ public static class SyncPairDialog
             SelectedIndex = 0,
         };
 
-        var policyLabel = new TextBlock { Text = Loc.T(StringKeys.Dialog.PairPolicyLabel), FontWeight = Avalonia.Media.FontWeight.Bold };
+        var policyLabel = DialogParts.Text(Loc.T(StringKeys.Dialog.PairPolicyLabel), "label");
 
         // Only meaningful for a one-way pair (SyncPair.MirrorDeletes) — a two-way pair already
         // tracks deletions through its baseline, so there is no "extra file at the destination"
@@ -92,55 +102,32 @@ public static class SyncPairDialog
             }
         };
 
-        var addButton = new Button { Content = Loc.T(StringKeys.Common.Add), IsDefault = true, Width = 80 };
-        var cancelButton = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, Width = 80 };
+        var addButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Add)));
+        addButton.IsDefault = true;
+        var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel));
+        cancelButton.IsCancel = true;
 
-        var formPanel = new StackPanel
-        {
-            Spacing = 12,
-            Margin = new Avalonia.Thickness(20),
-            Children =
-            {
-                new TextBlock { Text = Loc.T(StringKeys.Dialog.PairRemotePathLabel), FontWeight = Avalonia.Media.FontWeight.Bold },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 8,
-                    Children = { remoteBox, remoteBrowseButton }
-                },
-                new TextBlock { Text = Loc.T(StringKeys.Dialog.PairLocalFolderLabel), FontWeight = Avalonia.Media.FontWeight.Bold },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 8,
-                    Children = { localBox, browseButton }
-                },
-                new TextBlock { Text = Loc.T(StringKeys.Dialog.PairDirectionLabel), FontWeight = Avalonia.Media.FontWeight.Bold },
+        // The fields take the width of the window; the buttons dock to the bottom edge.
+        var formPanel = DialogParts.Docked(
+            DialogParts.Stack(
+                12,
+                DialogParts.Text(Loc.T(StringKeys.Dialog.PairRemotePathLabel), "label"),
+                FieldWithButton(remoteBox, remoteBrowseButton),
+                DialogParts.Text(Loc.T(StringKeys.Dialog.PairLocalFolderLabel), "label"),
+                FieldWithButton(localBox, browseButton),
+                DialogParts.Text(Loc.T(StringKeys.Dialog.PairDirectionLabel), "label"),
                 directionBox,
                 policyLabel,
                 policyBox,
-                mirrorDeletesCheckBox,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 10,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { addButton, cancelButton }
-                }
-            }
-        };
+                mirrorDeletesCheckBox),
+            new Border(),
+            DialogParts.Buttons(cancelButton, addButton));
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.PairAddTitle),
-            Width = 480,
-            Height = 560,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = formPanel,
-        };
+        var dialog = DialogParts.Window(Loc.T(StringKeys.Dialog.PairAddTitle), 480, height: 560, formPanel);
+        var formSurface = (Control)dialog.Content!;
 
         remoteBrowseButton.Click += (_, _) =>
-            ShowRemoteFolderBrowser(dialog, syncPanel, remoteRootPath, formPanel, chosenPath =>
+            ShowRemoteFolderBrowser(dialog, syncPanel, remoteRootPath, formSurface, chosenPath =>
             {
                 remoteBox.Text = chosenPath;
             });
@@ -187,7 +174,7 @@ public static class SyncPairDialog
     {
         var directionBox = new ComboBox
         {
-            Width = 380,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = new[]
             {
                 Loc.T(StringKeys.Dialog.PairDirectionDownload),
@@ -204,7 +191,7 @@ public static class SyncPairDialog
 
         var policyBox = new ComboBox
         {
-            Width = 380,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             ItemsSource = new[]
             {
                 Loc.T(StringKeys.Dialog.PairPolicyAsk),
@@ -221,7 +208,7 @@ public static class SyncPairDialog
             },
         };
 
-        var policyLabel = new TextBlock { Text = Loc.T(StringKeys.Dialog.PairPolicyLabel), FontWeight = Avalonia.Media.FontWeight.Bold };
+        var policyLabel = DialogParts.Text(Loc.T(StringKeys.Dialog.PairPolicyLabel), "label");
 
         var mirrorDeletesCheckBox = new CheckBox { Content = Loc.T(StringKeys.Dialog.PairMirrorDeletes), IsChecked = pair.MirrorDeletes };
 
@@ -236,38 +223,27 @@ public static class SyncPairDialog
         directionBox.SelectionChanged += (_, _) => SyncPolicyVisibility();
         SyncPolicyVisibility();
 
-        var saveButton = new Button { Content = Loc.T(StringKeys.Common.Save), IsDefault = true, Width = 80 };
-        var cancelButton = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, Width = 80 };
+        var saveButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Save)));
+        saveButton.IsDefault = true;
+        var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel));
+        cancelButton.IsCancel = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.PairEditTitle),
-            Width = 440,
-            Height = 360,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock { Text = pair.RemotePath, FontWeight = Avalonia.Media.FontWeight.Bold },
-                    new TextBlock { Text = pair.LocalPath, Opacity = 0.7 },
-                    new TextBlock { Text = Loc.T(StringKeys.Dialog.PairDirectionLabel), FontWeight = Avalonia.Media.FontWeight.Bold },
+        var dialog = DialogParts.Window(
+            Loc.T(StringKeys.Dialog.PairEditTitle),
+            440,
+            height: 360,
+            DialogParts.Docked(
+                DialogParts.Stack(
+                    12,
+                    DialogParts.Text(pair.RemotePath, "title"),
+                    DialogParts.Text(pair.LocalPath, "secondary"),
+                    DialogParts.Text(Loc.T(StringKeys.Dialog.PairDirectionLabel), "label"),
                     directionBox,
                     policyLabel,
                     policyBox,
-                    mirrorDeletesCheckBox,
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { saveButton, cancelButton }
-                    }
-                }
-            },
-        };
+                    mirrorDeletesCheckBox),
+                new Border(),
+                DialogParts.Buttons(cancelButton, saveButton)));
 
         EditSyncPairRequest? result = null;
 
@@ -317,37 +293,34 @@ public static class SyncPairDialog
         var currentPath = startPath;
         var pathHistory = new Stack<string>();
 
-        var pathText = new TextBlock { FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        var pathText = DialogParts.Text(string.Empty, "mono");
+        pathText.VerticalAlignment = VerticalAlignment.Center;
         var upButton = new Button { Content = Loc.T(StringKeys.Dialog.RemoteBrowserUp), IsEnabled = false };
-        var statusText = new TextBlock { Opacity = 0.7, IsVisible = false };
-        var itemsPanel = new StackPanel { Spacing = 4 };
-        var selectButton = new Button { Content = Loc.T(StringKeys.Dialog.RemoteBrowserSelect), IsDefault = true, Width = 200 };
-        var backButton = new Button { Content = Loc.T(StringKeys.Dialog.RemoteBrowserBack), IsCancel = true, Width = 90 };
+        var statusText = DialogParts.Text(string.Empty, "secondary");
+        statusText.IsVisible = false;
+        var itemsPanel = new StackPanel { Spacing = 2 };
+        var selectButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Dialog.RemoteBrowserSelect), 200));
+        selectButton.IsDefault = true;
+        var backButton = DialogParts.Button(Loc.T(StringKeys.Dialog.RemoteBrowserBack), 90);
+        backButton.IsCancel = true;
 
-        var browsePanel = new StackPanel
-        {
-            Spacing = 10,
-            Margin = new Avalonia.Thickness(20),
-            Children =
-            {
-                new TextBlock { Text = Loc.T(StringKeys.Dialog.RemoteBrowserTitle), FontSize = 16, FontWeight = Avalonia.Media.FontWeight.Bold },
+        DockPanel.SetDock(statusText, Dock.Bottom);
+        var browsePanel = DialogParts.Surface(DialogParts.Docked(
+            DialogParts.Stack(
+                10,
+                DialogParts.Text(Loc.T(StringKeys.Dialog.RemoteBrowserTitle), "title"),
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 8,
                     Children = { upButton, pathText }
-                },
-                new ScrollViewer { Height = 300, Content = itemsPanel },
-                statusText,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 10,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { selectButton, backButton }
-                }
-            }
-        };
+                }),
+            new DockPanel
+            {
+                LastChildFill = true,
+                Children = { statusText, new ScrollViewer { Content = itemsPanel } },
+            },
+            DialogParts.Buttons(backButton, selectButton)));
 
         async Task LoadAsync()
         {
@@ -371,12 +344,7 @@ public static class SyncPairDialog
                 foreach (var folder in folders)
                 {
                     var childPath = folder.Path;
-                    var folderButton = new Button
-                    {
-                        Content = Loc.F(StringKeys.Dialog.RemoteBrowserFolder, folder.Name),
-                        HorizontalAlignment = HorizontalAlignment.Stretch,
-                        HorizontalContentAlignment = HorizontalAlignment.Left,
-                    };
+                    var folderButton = DialogParts.FolderRow(Loc.F(StringKeys.Dialog.RemoteBrowserFolder, folder.Name));
                     folderButton.Click += async (_, _) =>
                     {
                         pathHistory.Push(currentPath);

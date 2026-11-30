@@ -28,7 +28,7 @@ public static class SyncFailuresDialog
     {
         var chosen = new Dictionary<long, SyncFailureDecision>();
         var selectors = new List<ComboBox>();
-        var rows = new StackPanel { Spacing = 12 };
+        var rows = new StackPanel { Spacing = 12, Margin = new Avalonia.Thickness(0, 0, 12, 0) };
 
         foreach (var failure in failures)
         {
@@ -56,19 +56,14 @@ public static class SyncFailuresDialog
             };
             selectors.Add(selector);
 
-            rows.Children.Add(new StackPanel
-            {
-                Spacing = 4,
-                Children =
-                {
-                    new TextBlock { Text = failure.RelativePath, FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    new TextBlock { Text = failure.Summary, Opacity = 0.7, FontSize = 12 },
-                    // The provider's own words, verbatim and wrapped rather than trimmed: this is
-                    // the sentence that tells the user whether it is their problem or ours.
-                    new TextBlock { Text = failure.ReasonText, Opacity = 0.9, FontSize = 12, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    selector,
-                }
-            });
+            rows.Children.Add(DialogParts.Row(DialogParts.Stack(
+                4,
+                DialogParts.Text(failure.RelativePath, "label"),
+                DialogParts.Text(failure.Summary, "caption"),
+                // The provider's own words, verbatim and wrapped rather than trimmed: this is
+                // the sentence that tells the user whether it is their problem or ours.
+                DialogParts.Text(failure.ReasonText, "secondary"),
+                selector)));
         }
 
         // One choice for every row at once: with dozens of failures, deciding file by file is the
@@ -98,13 +93,16 @@ public static class SyncFailuresDialog
             }
         };
 
+        var globalLabel = DialogParts.Text(Loc.T(StringKeys.Dialog.FailuresGlobalLabel), "label");
+        globalLabel.VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center;
+
         var globalRow = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 10,
             Children =
             {
-                new TextBlock { Text = Loc.T(StringKeys.Dialog.FailuresGlobalLabel), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
+                globalLabel,
                 globalSelector,
             }
         };
@@ -114,56 +112,31 @@ public static class SyncFailuresDialog
         var summaryPanel = new StackPanel { Spacing = 2 };
         foreach (var group in failures.GroupBy(f => f.ReasonText).OrderByDescending(g => g.Count()))
         {
-            summaryPanel.Children.Add(new TextBlock
-            {
-                Text = Loc.Plural(StringKeys.Dialog.FailuresSummaryLine, group.Count(), group.Key),
-                Opacity = 0.8,
-                FontSize = 12,
-                TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            });
+            summaryPanel.Children.Add(DialogParts.Text(Loc.Plural(StringKeys.Dialog.FailuresSummaryLine, group.Count(), group.Key), "secondary"));
         }
 
-        var retryAllButton = new Button { Content = Loc.T(StringKeys.Dialog.FailuresRetryAll), Width = 160 };
-        var applyButton = new Button { Content = Loc.T(StringKeys.Common.Apply), IsDefault = true, Width = 100 };
-        var cancelButton = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, Width = 100 };
+        var retryAllButton = DialogParts.Button(Loc.T(StringKeys.Dialog.FailuresRetryAll), 160);
+        var applyButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Apply), 100));
+        applyButton.IsDefault = true;
+        var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 100);
+        cancelButton.IsCancel = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.Plural(StringKeys.Dialog.FailuresTitle, failures.Count),
-            Width = 620,
-            Height = 500,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 12,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = Loc.T(StringKeys.Dialog.FailuresIntro),
-                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                        Opacity = 0.8,
-                    },
+        // The list takes what the window has left, so the buttons stay on the bottom edge.
+        var title = Loc.Plural(StringKeys.Dialog.FailuresTitle, failures.Count);
+        var dialog = DialogParts.Window(
+            title,
+            620,
+            height: 500,
+            DialogParts.Docked(
+                DialogParts.Stack(
+                    8,
+                    DialogParts.Heading(title, DialogParts.Tone.Error),
+                    DialogParts.Text(Loc.T(StringKeys.Dialog.FailuresIntro), "secondary"),
                     globalRow,
-                    new TextBlock
-                    {
-                        Text = Loc.T(StringKeys.Dialog.FailuresSummaryTitle),
-                        FontWeight = Avalonia.Media.FontWeight.Bold,
-                        FontSize = 12,
-                    },
-                    summaryPanel,
-                    new ScrollViewer { Height = 220, Content = rows },
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { retryAllButton, applyButton, cancelButton }
-                    }
-                }
-            }
-        };
+                    DialogParts.Text(Loc.T(StringKeys.Dialog.FailuresSummaryTitle), "section"),
+                    summaryPanel),
+                new ScrollViewer { Content = rows },
+                DialogParts.Buttons(retryAllButton, cancelButton, applyButton)));
 
         var apply = false;
 

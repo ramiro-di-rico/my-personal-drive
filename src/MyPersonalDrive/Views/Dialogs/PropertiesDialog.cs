@@ -28,17 +28,13 @@ public static class PropertiesDialog
     {
         var children = new List<Control>
         {
-            new TextBlock { Text = title, FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+            DialogParts.Text(title, "title"),
         };
 
         foreach (var field in fields)
         {
-            var text = new TextBlock
-            {
-                Text = Loc.F(StringKeys.Dialog.PropertiesField, field.Label, field.Value),
-                TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
+            var text = DialogParts.Text(Loc.F(StringKeys.Dialog.PropertiesField, field.Label, field.Value));
+            text.VerticalAlignment = VerticalAlignment.Center;
 
             if (!field.IsCopyable)
             {
@@ -51,10 +47,10 @@ public static class PropertiesDialog
             var copyButton = new Button
             {
                 Content = Loc.T(StringKeys.Common.Copy),
-                FontSize = 11,
-                Padding = new Avalonia.Thickness(8, 2),
+                Padding = new Avalonia.Thickness(8, 0),
                 VerticalAlignment = VerticalAlignment.Center,
             };
+            DialogParts.Resource(copyButton, Button.MinHeightProperty, "ControlHeightSmall");
 
             var value = field.Value;
             copyButton.Click += async (_, _) =>
@@ -77,30 +73,15 @@ public static class PropertiesDialog
             // An explicit height: an empty Border with only a top BorderThickness measures zero
             // and draws nothing, which is exactly what the first version of this did — the section
             // ran straight on from the fields with no rule between them.
-            children.Add(new Border
-            {
-                Height = 1,
-                Background = owner.TryFindResource("StatusOfflineBrush", owner.ActualThemeVariant, out var rule)
-                    ? rule as Avalonia.Media.IBrush
-                    : null,
-                Opacity = 0.5,
-                Margin = new Avalonia.Thickness(0, 6, 0, 0),
-            });
-            children.Add(new TextBlock
-            {
-                Text = Loc.T(StringKeys.SyncStatus.SectionTitle),
-                FontWeight = Avalonia.Media.FontWeight.Bold,
-                TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            });
+            var rule = DialogParts.Rule();
+            rule.Margin = new Avalonia.Thickness(0, 6, 0, 0);
+            children.Add(rule);
+            children.Add(DialogParts.Text(Loc.T(StringKeys.SyncStatus.SectionTitle), "section"));
 
             foreach (var row in syncStatuses)
             {
                 var block = new StackPanel { Spacing = 2 };
-                block.Children.Add(new TextBlock
-                {
-                    Text = Loc.F(StringKeys.Dialog.PropertiesField, row.Account, row.StatusText),
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                });
+                block.Children.Add(DialogParts.Text(Loc.F(StringKeys.Dialog.PropertiesField, row.Account, row.StatusText)));
 
                 // The pair, and when it last ran: a status with no "synced with what, and how long
                 // ago" leaves the user to go and find the sync panel to answer it.
@@ -111,38 +92,22 @@ public static class PropertiesDialog
                         continue;
                     }
 
-                    block.Children.Add(new TextBlock
-                    {
-                        Text = detail,
-                        TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-                        FontSize = 11,
-                        Opacity = 0.75,
-                    });
+                    block.Children.Add(DialogParts.Text(detail, "caption"));
                 }
 
                 children.Add(block);
             }
         }
 
-        var okButton = new Button { Content = Loc.T(StringKeys.Common.Ok), IsDefault = true, IsCancel = true, Width = 80 };
-        children.Add(new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Children = { okButton },
-        });
+        var okButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Ok)));
+        okButton.IsDefault = true;
+        okButton.IsCancel = true;
+        children.Add(DialogParts.Buttons(okButton));
 
-        var contentPanel = new StackPanel { Spacing = 10, Margin = new Avalonia.Thickness(20) };
+        var contentPanel = new StackPanel { Spacing = 10 };
         contentPanel.Children.AddRange(children);
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.PropertiesTitle),
-            Width = 420,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = contentPanel,
-        };
+        var dialog = DialogParts.Window(Loc.T(StringKeys.Dialog.PropertiesTitle), 420, height: null, contentPanel);
 
         okButton.Click += (_, _) => dialog.Close();
         await dialog.ShowDialog(owner);

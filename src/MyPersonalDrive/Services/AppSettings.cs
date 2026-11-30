@@ -120,6 +120,23 @@ public sealed class AppSettings
     /// <summary>Whether the right-hand Status/Metrics sidebar is shown. Toggled from the header; the persisted value is also next launch's default.</summary>
     public bool ShowStatusPanel { get; set; } = true;
 
+    /// <summary>
+    /// The inspector's width in pixels, set by dragging the splitter on its left edge
+    /// (docs/PLAN-UX-ROUND-6.md, 04 §5). Clamped on every write, JSON included, so a hand-edited or
+    /// corrupt value cannot leave the inspector too narrow to read or wider than the window can spare.
+    /// </summary>
+    public double InspectorWidth
+    {
+        get => _inspectorWidth;
+        set => _inspectorWidth = double.IsFinite(value) ? Math.Clamp(value, MinInspectorWidth, MaxInspectorWidth) : DefaultInspectorWidth;
+    }
+
+    private double _inspectorWidth = DefaultInspectorWidth;
+
+    public const double DefaultInspectorWidth = 300;
+    public const double MinInspectorWidth = 260;
+    public const double MaxInspectorWidth = 480;
+
     /// <summary>Whether the local filesystem pane is expanded. Toggled from the header; the persisted value is also next launch's default.</summary>
     public bool ShowLocalExplorerPanel { get; set; } = true;
 

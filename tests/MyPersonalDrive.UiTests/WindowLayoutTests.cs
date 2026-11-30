@@ -37,114 +37,8 @@ namespace MyPersonalDrive.UiTests;
 /// It does not replace looking at the app. Contrast, spacing, whether a colour reads as a warning —
 /// none of that is here, and none of it should be faked with a number.
 /// </summary>
-public class WindowLayoutTests : IDisposable
+public class WindowLayoutTests : UiTestBase
 {
-    private const double WindowWidth = 1280;
-    private const double WindowHeight = 800;
-
-    private readonly string _tempAppData = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests").FullName;
-    private readonly string? _originalAppData;
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"mypersonaldrive-ui-{Guid.NewGuid():N}.db");
-
-    public WindowLayoutTests()
-    {
-        _originalAppData = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _tempAppData);
-    }
-
-    public void Dispose()
-    {
-        // Closed, or its fire-and-forget refreshes keep posting to the shared dispatcher and run
-        // inside the *next* test's pump — which empties that test's listing and reads as a keyboard
-        // that does not work. Every one of these tests passes alone; four of them failed together
-        // until this line existed.
-        _shown?.Close();
-        _shown = null;
-        foreach (var host in _hosts)
-        {
-            host.Close();
-        }
-
-        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _originalAppData);
-        SqliteConnection.ClearAllPools();
-        try
-        {
-            Directory.Delete(_tempAppData, recursive: true);
-            File.Delete(_dbPath);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    /// <summary>The fake CLI behind the window built by <see cref="Show"/>, for seeding a listing.</summary>
-    protected FakeCliExecutor Executor { get; private set; } = new();
-
-    private MainWindowViewModel BuildViewModel()
-    {
-        new AppSettingsService().Save(new AppSettings
-        {
-            CliPath = "/usr/bin/proton-drive",
-            IsAuthenticated = true,
-        });
-
-        Executor = new FakeCliExecutor();
-        var provider = new ProtonDriveProvider(new ProtonDriveService(Executor));
-        var syncStore = new SyncStateStore(_dbPath);
-        var syncExecutor = new SyncExecutor(provider.Operations, syncStore, new LocalScanner(), new RemoteScanner(provider));
-
-        return new MainWindowViewModel(
-            provider,
-            new DriveCacheService(Path.Combine(_tempAppData, "cache.db")),
-            new AppSettingsService(),
-            new SyncPanelViewModel(syncStore, syncExecutor, new SyncCrashRecovery(syncStore)));
-    }
-
-    /// <summary>
-    /// A window carrying a real view model, shown and laid out. Deliberately not <c>Show()</c>n
-    /// through the normal startup path: <c>OnOpened</c> would run <c>InitializeAsync</c> against
-    /// the fake CLI and leave the listing at whatever that returned, and these tests want to place
-    /// their own rows.
-    /// </summary>
-    private MainWindow? _shown;
-
-    protected (MainWindow Window, MainWindowViewModel ViewModel) Show()
-    {
-        var viewModel = BuildViewModel();
-        var window = new MainWindow
-        {
-            DataContext = viewModel,
-            Width = WindowWidth,
-            Height = WindowHeight,
-        };
-
-        window.Show();
-        Layout(window);
-        _shown = window;
-        return (window, viewModel);
-    }
-
-    protected static void Layout(Window window) => Layout(window, WindowWidth);
-
-    /// <summary>
-    /// Lays the window out at an explicit width. Setting <c>Window.Width</c> alone is not enough
-    /// here: these tests measure and arrange by hand, so the size they pass is the size that
-    /// counts, and a narrow-window test that only set the property was still arranged at 1280.
-    /// </summary>
-    protected static void Layout(Window window, double width)
-    {
-        window.Measure(new Avalonia.Size(width, WindowHeight));
-        window.Arrange(new Avalonia.Rect(0, 0, width, WindowHeight));
-        window.UpdateLayout();
-    }
-
-    private static T Named<T>(Window window, string name) where T : Control
-        => window.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
-
-    private static DriveItem RemoteItem(string name, bool isFolder = false)
-        => new($"/my-files/{name}", name, IsFolder: isFolder, Size: 1024,
-            ModifiedAt: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-
     /// <summary>
     /// The defect: the local pane's rows stopped at the end of their own text, so Size and Modified
     /// landed at a different x on every line and the hover highlight covered the name only. The
@@ -305,11 +199,13 @@ public class WindowLayoutTests : IDisposable
             node.SyncStatus = SyncNodeStatus.Syncing;
         }
 
-        // C3: 960 is the app's MinWidth, with the details panel closed. The test used to squeeze the
-        // window to 640, which left the old pane ~340 px wide; the new table has 462 px of fixed
-        // columns (Kind, Sync, Modified, Size, Actions, gaps, padding), so a pane that narrow has no
-        // room for any Name by construction and says nothing about the badge. 960 without the panel is
-        // the narrowest pane the table is designed for (see the open question in the C3 hand-off).
+        // C3: 960 is the app's MinWidth, with the inspector closed (I1: the Workspace shell's inspector,
+        // which D21 would close by itself at this width anyway; closed here explicitly so the test does not
+        // lean on that). The test used to squeeze the window to 640, which left the old pane ~340 px wide;
+        // the table has 462 px of fixed columns when it has them all, so a pane that narrow has no room for
+        // any Name by construction and says nothing about the badge. 960 is the narrowest pane the table is
+        // designed for (see the open question in the C3 hand-off); with the split open the pane is about
+        // 360 px there, which is where C3b's column hiding keeps Name at 160.
         viewModel.IsStatusPanelVisible = false;
         Layout(window, 960);
 
@@ -468,21 +364,38 @@ public class WindowLayoutTests : IDisposable
 
     /// <summary>
     /// docs/PLAN-COMPACT-VIEW.md. The strip replaces the window rather than joining it, so the
-    /// thing worth measuring is that the rest is genuinely gone — the header, the view tabs and the
-    /// active view. A view-model test can only see the bool.
+    /// thing worth measuring is that the rest is genuinely gone — the whole Workspace shell: the sidebar,
+    /// the top bar, the active page and the status bar (it used to be the header, the view tabs and the
+    /// active view). A view-model test can only see the bool.
     /// </summary>
     [AvaloniaFact]
     public async Task CompactMode_LeavesTheStripAndNothingElse()
     {
-        var (window, viewModel) = Show();
-        var tab = window.GetVisualDescendants().OfType<TextBlock>()
-            .First(block => block.Text == Localizer.Instance.T(StringKeys.Nav.Explorer));
-        Assert.True(tab.IsEffectivelyVisible);
+        // The drawer open as well, so it is one of the things that has to go.
+        var (window, viewModel) = Show(settings => settings.ShowCommandConsole = true);
+
+        // One probe in each part of the shell. The Sync nav label stood in for the old "Explorer" tab:
+        // a piece of text only the full window has.
+        var syncLabel = window.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Text == Localizer.Instance.T(StringKeys.Nav.Sync));
+        var sidebar = Named<Control>(window, "SidebarHost");
+        var topBar = Named<Control>(window, "TopBar");
+        var statusBar = window.GetVisualDescendants().OfType<MyPersonalDrive.Views.Shell.StatusBar>().Single();
+        var drawer = window.GetVisualDescendants().OfType<MyPersonalDrive.Views.Shell.BottomDrawer>().Single();
+        var explorer = ExplorerOf(window);
+        Assert.All(
+            new Control[] { syncLabel, sidebar, topBar, statusBar, drawer, explorer },
+            probe => Assert.True(probe.IsEffectivelyVisible, $"{probe.GetType().Name} is not on screen in the full window, so this test would prove nothing."));
 
         await viewModel.ToggleCompactModeCommand.ExecuteAsync();
         Layout(window, CompactWidth);
 
-        Assert.False(tab.IsEffectivelyVisible, "The view tabs are still on screen, so the window did not collapse.");
+        Assert.False(syncLabel.IsEffectivelyVisible, "The sidebar's nav is still on screen, so the window did not collapse.");
+        Assert.False(sidebar.IsEffectivelyVisible, "The sidebar is still on screen in compact mode.");
+        Assert.False(topBar.IsEffectivelyVisible, "The explorer's top bar is still on screen in compact mode.");
+        Assert.False(statusBar.IsEffectivelyVisible, "The status bar is still on screen in compact mode.");
+        Assert.False(drawer.IsEffectivelyVisible, "The bottom drawer is still on screen in compact mode.");
+        Assert.False(explorer.IsEffectivelyVisible, "The active page is still on screen in compact mode.");
         Assert.NotNull(ExpandButton(window));
     }
 
@@ -555,9 +468,6 @@ public class WindowLayoutTests : IDisposable
 
     // ---- Narrow listings (task C3b, decision D21) ----
 
-    /// <summary>Windows a narrow-listing test opened besides the main one; closed with it.</summary>
-    private readonly List<Window> _hosts = [];
-
     /// <summary>
     /// The cloud listing the way the shell will compose it: a ListingHeader above a CloudListings
     /// under one shared-size scope, in a pane exactly <paramref name="width"/> wide. A standalone
@@ -610,7 +520,7 @@ public class WindowLayoutTests : IDisposable
             Source = new Uri("avares://MyPersonalDrive/Views/Styles/ExplorerStyles.axaml"),
         });
         host.Show();
-        _hosts.Add(host);
+        Hosts.Add(host);
         return host;
     }
 
@@ -632,18 +542,8 @@ public class WindowLayoutTests : IDisposable
         }
     }
 
-    private static Avalonia.Controls.Grid FirstRowCells(ListBox listing)
-        => listing.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("tableRow"))
-            .GetVisualDescendants().OfType<Avalonia.Controls.Grid>().First(grid => grid.ColumnDefinitions.Count >= 5);
-
-    private static Avalonia.Controls.Grid HeaderCells(ListingHeader header)
-        => header.GetVisualDescendants().OfType<Avalonia.Controls.Grid>().Single(grid => grid.Name == "Columns");
-
-    private static double[] ColumnWidths(Avalonia.Controls.Grid grid)
-        => grid.ColumnDefinitions.Select(column => column.ActualWidth).ToArray();
-
-    private static Control CellIn(Avalonia.Controls.Grid grid, int column)
-        => grid.Children.Single(child => Avalonia.Controls.Grid.GetColumn(child) == column);
+    // FirstRowCells, HeaderCells, ColumnWidths and CellIn moved to UiTestBase (I2): the Workspace tests read
+    // the same grids inside the real window.
 
     private static async Task SeedLocalListing(MainWindowViewModel viewModel)
     {

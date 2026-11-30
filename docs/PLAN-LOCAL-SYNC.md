@@ -1752,6 +1752,28 @@ invalidate on `trash` — though this isn't proven to be its only cause; Proton'
 eventually consistent remains the other candidate, and the two are not distinguishable from
 listings alone.
 
+### #17 — Relay-relevant behavior of cli-drive 0.9.0 (new finding, 2026-11-30)
+
+Captured for [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) T0 against
+**cli-drive@0.9.0+75612299** (`js@0.22.2`), real account, in a throwaway folder that was then
+trashed and permanently deleted. Full evidence is in that plan's Appendix A.
+
+- **#6 and #7 still hold on 0.9.0.** A file stamped `2020-01-02T03:04:05Z` before upload lists with
+  `claimedModificationTime: "2020-01-02T03:04:05.000Z"`; downloading it leaves the download wall
+  clock as the local modified time.
+- **No streaming form.** `download … path... localFolder` and `upload … localPath... parentPath`
+  are the only shapes; nothing reads stdin or writes file content to stdout.
+- **An identical re-upload is skipped, even with `-f replace`:** `Uploaded: 0 items (0 B)`,
+  `Skipped: 1 items`, exit 0. The upload help says so too ("Files with the same content are
+  automatically skipped").
+- **Proton Docs/Sheets are not downloadable, and the skip is silent.** They list as
+  `type: "file"` with `mediaType: "application/vnd.proton.sheet"` (the help also names Docs) and
+  **no `activeRevision`**. `download` prints `Skipped: 1 items - <name> (<uid>)` and exits **0**,
+  writing nothing. `ProtonDriveService` doesn't recognize this `mediaType` today, so such a node
+  reaches sync as an ordinary file with no size, hash or claimed modified time.
+- **Names Windows forbids are accepted:** `a:b.txt`, `q?.txt`, `star*.txt`, `lt<gt>.txt`,
+  `pipe|.txt`, `quote".txt`, `trail.` and `back\slash.txt` all uploaded and listed back unchanged.
+
 ---
 
 ### Net effect on the design

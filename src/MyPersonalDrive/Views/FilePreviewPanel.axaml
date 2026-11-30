@@ -89,18 +89,21 @@
            the panel even at that scale (a very tall panorama, say). LayoutTransformControl
            applies ViewerZoom by re-measuring, not just re-painting — a bare RenderTransform
            would scale the pixels but leave the ScrollViewer's extent (and so how much you have
-           to scroll) exactly as big as the untransformed content. -->
+           to scroll) exactly as big as the untransformed content. The LayoutTransformControl is
+           centered rather than stretched: stretched, it fills the viewport and places its scaled
+           child off-center below 100 %, against the right edge and cut off there. Centered, it is
+           exactly the zoomed size and the ScrollViewer positions it. -->
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
               Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerImage}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-          <LayoutTransformControl LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">
+          <LayoutTransformControl HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">
             <Image Source="{Binding Preview.ViewerImageBytes, Converter={x:Static conv:BytesToBitmapConverter.Instance}}"
-                   Stretch="Uniform"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+                   Stretch="Uniform" />
           </LayoutTransformControl>
         </ScrollViewer>
       </Border>

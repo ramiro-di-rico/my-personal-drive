@@ -1,14 +1,30 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+                    xmlns:views="clr-namespace:MyPersonalDrive.Views"
                     xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters">
-  <!-- The list mode's row: one per line, with the per-row actions inline. -->
+  <!-- The list mode's row (docs/PLAN-UX-ROUND-6.md C3): one table line, 38 px, no button chrome.
+
+       Columns, which Explorer/ListingHeader.axaml repeats exactly (that file's header comment is
+       the contract): Kind 24 | Name * | Sync 46 | Modified 120 | Size 76 | Actions 124, gap 8, side
+       padding 16. Every column but Name is a fixed width, so no row can end at a different x from
+       its neighbour; the hover actions live in the fixed Actions column and are only shown, never
+       laid out, on hover or selection.
+
+       Gestures: the row surface is the click target. A tap runs SelectCommand through RowTap (the
+       attached behaviour in RowGestures.cs); Ctrl/Shift press, double tap and the drag are handled
+       at the listing (CloudListings.axaml.cs) by walking up from the hit element to this node, so
+       they do not depend on what the root element is. The root's Background is Transparent, not
+       null, in the style: a null background is not hit-testable.
+
+       The root Border is the "tableRow" the styles select; a wrapping UserControl would break
+       RowGestures.ContainerFor, which puts the drop highlight on the outermost element bound to
+       the node. -->
   <DataTemplate x:Key="CloudListRow" x:DataType="vm:DriveNodeViewModel">
-    <Grid Classes="hoverGroup"
-          Classes.selected="{Binding IsSelected}"
-          ColumnDefinitions="*,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-          Margin="0,0,0,6">
-      <Grid.ContextMenu>
+    <Border Classes="tableRow"
+            Classes.selected="{Binding IsSelected}"
+            views:RowTap.Command="{Binding SelectCommand}">
+      <Border.ContextMenu>
         <ContextMenu>
           <!-- Open is an entry here now: a plain click selects rather than opens
                (docs/PLAN-UX-ROUND-3.md X2), so the menu has to carry the verb the
@@ -49,101 +65,138 @@
           <Separator />
           <MenuItem Header="{Binding Loc[menu.properties]}" Command="{Binding PropertiesCommand}" />
         </ContextMenu>
-      </Grid.ContextMenu>
-      <Button Grid.Column="0"
-              Command="{Binding SelectCommand}"
-              ToolTip.Tip="{Binding Loc[explorer.row.open.tooltip]}"
-              HorizontalAlignment="Stretch"
-              HorizontalContentAlignment="Left"
-              Focusable="False">
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Path Classes="icon" Data="{StaticResource IconFolder}" IsVisible="{Binding IsFolder}" />
-          <Path Classes="icon" Data="{StaticResource IconFile}" IsVisible="{Binding IsFile}" />
-          <!-- Trimmed, like the tiles and the local pane already were: without this a
-               long name widens its own row past the others and, in a narrow window,
-               pushes the row's actions out of the pane (docs/PLAN-UX-ROUND-4.md Y5). -->
-          <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
-          <Path Classes="icon" Data="{StaticResource IconRefresh}" Width="12" Height="12" Opacity="0.7"
-                IsVisible="{Binding IsSyncPairActive}" ToolTip.Tip="{Binding Loc[explorer.row.syncactive.tooltip]}" />
-          <Path Classes="icon" Data="{StaticResource IconPause}" Width="12" Height="12" Opacity="0.7"
-                IsVisible="{Binding IsSyncPairPaused}" ToolTip.Tip="{Binding Loc[explorer.row.syncpaused.tooltip]}" />
-        </StackPanel>
-      </Button>
+      </Border.ContextMenu>
+      <Panel>
+        <!-- The selection bar: 3 x 26 at the left edge, rounded on its free side. -->
+        <Border Classes="selectionBar" IsVisible="{Binding IsSelected}" />
 
-      <!-- This row's own sync state (docs/PLAN-SYNC-VISIBILITY.md S3). Its own column,
-           deliberately not inside the name button: that button's content is a
-           horizontal StackPanel, so the name is never actually trimmed and a long one
-           pushes anything after it off the pane — measured, in the narrow-window UI
-           test. Distinct shape per state, not just a distinct colour, and an accessible
-           name because for a screen reader the glyph is all there is. -->
-      <Path Grid.Column="1"
-            Classes="icon"
-            Width="13"
-            Height="13"
-            Margin="6,0,0,0"
-            VerticalAlignment="Center"
-            Data="{Binding SyncStatus, Converter={x:Static conv:SyncStatusIconConverter.Instance}}"
-            Stroke="{Binding SyncStatus, Converter={x:Static conv:SyncStatusBrushConverter.Instance}}"
-            IsVisible="{Binding HasSyncStatus}"
-            ToolTip.Tip="{Binding SyncStatusTooltip}"
-            AutomationProperties.Name="{Binding SyncStatusText}" />
+        <Grid Margin="16,0" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="46" SharedSizeGroup="ListingColSync" />
+            <ColumnDefinition Width="120" SharedSizeGroup="ListingColModified" />
+            <ColumnDefinition Width="76" SharedSizeGroup="ListingColSize" />
+            <ColumnDefinition Width="124" SharedSizeGroup="ListingColActions" />
+          </Grid.ColumnDefinitions>
 
-      <!-- The folder's recursive size, when someone has already scanned it. Files show
-           nothing here: their size is already in the details panel. -->
-      <TextBlock Grid.Column="2"
-                 Text="{Binding DeepSizeText}"
-                 IsVisible="{Binding HasDeepSize}"
-                 VerticalAlignment="Center"
-                 Margin="8,0"
-                 FontSize="12"
-                 Opacity="0.7" />
+          <!-- Kind: the glyph in its kind colour; a folder is also filled. Decorative: the
+               name beside it says what the row is, so it carries no accessible name. -->
+          <Path Grid.Column="0"
+                Classes="icon"
+                Width="18"
+                Height="18"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+            <Path.Stroke>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Stroke>
+            <Path.Fill>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Fill>
+          </Path>
 
-      <Button Grid.Column="3"
-              Classes="rowAction"
-              ToolTip.Tip="{Binding Loc[menu.preview]}"
-              AutomationProperties.Name="{Binding Loc[menu.preview]}"
-              Margin="8,0,0,0"
-              Command="{Binding PreviewCommand}"
-              IsVisible="{Binding CanPreview}">
-        <Path Classes="icon" Data="{StaticResource IconEye}" />
-      </Button>
+          <!-- Trimmed, like the tiles and the local pane already were: a long name must not
+               widen its own row past the others or push the row's actions out of the pane
+               (docs/PLAN-UX-ROUND-4.md Y5). The star column does the trimming now. -->
+          <TextBlock Grid.Column="1"
+                     Text="{Binding DisplayName}"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     ToolTip.Tip="{Binding Loc[explorer.row.open.tooltip]}" />
 
-      <Button Grid.Column="4"
-              Classes="rowAction"
-              ToolTip.Tip="{Binding Loc[menu.copy]}"
-              AutomationProperties.Name="{Binding Loc[menu.copy]}"
-              Margin="8,0,0,0"
-              Command="{Binding CopyCommand}">
-        <Path Classes="icon" Data="{StaticResource IconCopy}" />
-      </Button>
+          <!-- This row's own sync state (docs/PLAN-SYNC-VISIBILITY.md S3), in its own column so
+               it can never squeeze or push the name (the narrow-window UI test measures exactly
+               that). Distinct shape per state, not just a distinct colour, and an accessible
+               name because for a screen reader the glyph is all there is. The two small marks
+               before it are the pair badges that used to follow the name: "this folder is a
+               sync pair, and it is running or paused". -->
+          <StackPanel Grid.Column="2"
+                      Orientation="Horizontal"
+                      Spacing="4"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center">
+            <Path Classes="icon" Data="{StaticResource IconRefresh}" Width="12" Height="12" Opacity="0.7"
+                  IsVisible="{Binding IsSyncPairActive}" ToolTip.Tip="{Binding Loc[explorer.row.syncactive.tooltip]}" />
+            <Path Classes="icon" Data="{StaticResource IconPause}" Width="12" Height="12" Opacity="0.7"
+                  IsVisible="{Binding IsSyncPairPaused}" ToolTip.Tip="{Binding Loc[explorer.row.syncpaused.tooltip]}" />
+            <Path Classes="icon"
+                  Width="15"
+                  Height="15"
+                  VerticalAlignment="Center"
+                  Data="{Binding SyncStatus, Converter={x:Static conv:SyncStatusIconConverter.Instance}}"
+                  Stroke="{Binding SyncStatus, Converter={x:Static conv:SyncStatusBrushConverter.Instance}}"
+                  IsVisible="{Binding HasSyncStatus}"
+                  ToolTip.Tip="{Binding SyncStatusTooltip}"
+                  AutomationProperties.Name="{Binding SyncStatusText}" />
+          </StackPanel>
 
-      <Button Grid.Column="5"
-              Classes="rowAction"
-              ToolTip.Tip="{Binding Loc[explorer.row.rename.tooltip]}"
-              AutomationProperties.Name="{Binding Loc[explorer.row.rename.tooltip]}"
-              Margin="8,0,0,0"
-              Command="{Binding RenameCommand}">
-        <Path Classes="icon" Data="{StaticResource IconPencil}" />
-      </Button>
+          <TextBlock Grid.Column="3"
+                     Classes="secondary"
+                     Text="{Binding ModifiedText}"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
 
-      <Button Grid.Column="6"
-              Classes="rowAction"
-              ToolTip.Tip="{Binding DownloadTooltip}"
-              AutomationProperties.Name="{Binding DownloadTooltip}"
-              Margin="8,0,0,0"
-              Command="{Binding DownloadCommand}"
-              IsVisible="{Binding IsFile}">
-        <Path Classes="icon" Data="{StaticResource IconDownload}" />
-      </Button>
+          <!-- Size: a file's own size, or a folder's recursive size once someone has paid for
+               the scan that produced it (docs/PLAN-BROWSER-VIEWS.md M4/M5). A folder nobody has
+               scanned shows nothing here rather than a number nobody measured. -->
+          <Panel Grid.Column="4" VerticalAlignment="Center">
+            <TextBlock Classes="secondary tnum"
+                       Text="{Binding Item.Size, Converter={x:Static conv:FileSizeTextConverter.Instance}}"
+                       IsVisible="{Binding IsFile}"
+                       TextAlignment="Right"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="secondary tnum"
+                       Text="{Binding DeepSizeText}"
+                       IsVisible="{Binding HasDeepSize}"
+                       TextAlignment="Right"
+                       TextTrimming="CharacterEllipsis" />
+          </Panel>
 
-      <Button Grid.Column="7"
-              Classes="rowAction"
-              ToolTip.Tip="{Binding Loc[menu.trash]}"
-              AutomationProperties.Name="{Binding Loc[menu.trash]}"
-              Margin="8,0,0,0"
-              Command="{Binding TrashCommand}">
-        <Path Classes="icon" Data="{StaticResource IconTrash}" />
-      </Button>
-    </Grid>
+          <!-- Actions: hidden until the row is hovered or selected (ExplorerStyles), but the
+               column is always 124 wide. Four buttons at 26 px fit; "Make a copy" is in the
+               context menu with everything else. -->
+          <StackPanel Grid.Column="5"
+                      Classes="rowActions"
+                      Orientation="Horizontal"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Center">
+            <Button Classes="icon small rowAction"
+                    ToolTip.Tip="{Binding Loc[menu.preview]}"
+                    AutomationProperties.Name="{Binding Loc[menu.preview]}"
+                    Command="{Binding PreviewCommand}"
+                    IsVisible="{Binding CanPreview}">
+              <Path Classes="icon" Data="{StaticResource IconEye}" />
+            </Button>
+            <Button Classes="icon small rowAction"
+                    ToolTip.Tip="{Binding DownloadTooltip}"
+                    AutomationProperties.Name="{Binding DownloadTooltip}"
+                    Command="{Binding DownloadCommand}"
+                    IsVisible="{Binding IsFile}">
+              <Path Classes="icon" Data="{StaticResource IconDownload}" />
+            </Button>
+            <Button Classes="icon small rowAction"
+                    ToolTip.Tip="{Binding Loc[explorer.row.rename.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.row.rename.tooltip]}"
+                    Command="{Binding RenameCommand}">
+              <Path Classes="icon" Data="{StaticResource IconPencil}" />
+            </Button>
+            <Button Classes="icon small rowAction"
+                    ToolTip.Tip="{Binding Loc[menu.trash]}"
+                    AutomationProperties.Name="{Binding Loc[menu.trash]}"
+                    Command="{Binding TrashCommand}">
+              <Path Classes="icon" Data="{StaticResource IconTrash}" />
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Panel>
+    </Border>
   </DataTemplate>
 </ResourceDictionary>

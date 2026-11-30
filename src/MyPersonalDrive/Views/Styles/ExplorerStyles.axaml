@@ -98,17 +98,105 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
   </Style>
 
-  <!-- Tile chrome, shared by the icons and gallery modes. -->
+  <!-- Tile chrome, shared by the icons and gallery modes (docs/PLAN-UX-ROUND-6.md C3): RadiusLarge,
+       HoverBrush on hover, AccentSoftBrush when selected. Same padding and margin as before, so
+       the tiles do not move. The tile's own Button is chromeless (transparent, no border); a
+       keyboard user still reaches it, and the focus ring is the global one. -->
   <Style Selector="Border.tile">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
     <Setter Property="Padding" Value="8" />
     <Setter Property="Margin" Value="4" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
   </Style>
   <Style Selector="Border.tile:pointerover">
-    <Setter Property="Background" Value="{DynamicResource CardBackgroundBrush}" />
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
   </Style>
   <Style Selector="Border.tile.selected">
-    <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <!-- The gallery tile's preview well. -->
+  <Style Selector="Border.tileWell">
+    <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+  </Style>
+  <!-- A tile's Button is only its keyboard and activation target: no chrome at rest, on hover
+       (the tile's own :pointerover paints that) or pressed. -->
+  <Style Selector="Border.tile Button">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+  </Style>
+  <Style Selector="Border.tile Button /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BoxShadow" Value="none" />
+  </Style>
+  <Style Selector="Border.tile Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, Border.tile Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+
+  <!--
+    The table row (docs/PLAN-UX-ROUND-6.md C3): a plain Border, 38 px, no button chrome, in both
+    panes. Rest is Transparent rather than unset so the whole row is hit-testable, which is what
+    makes the row surface the click target. Hover is SubtleBrush; selected is AccentSoftBrush with
+    a 3 px accent bar. ".selected" is declared after ":pointerover" so a selected row under the
+    pointer stays accent. The old .hoverGroup rules above stay for the sync panel's cards and
+    until task I3 removes them.
+  -->
+  <Style Selector="Border.tableRow">
+    <Setter Property="Height" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.12" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.tableRow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
+  </Style>
+  <Style Selector="Border.tableRow.selected">
+    <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+  </Style>
+  <Style Selector="Border.selectionBar">
+    <Setter Property="Width" Value="3" />
+    <Setter Property="Height" Value="26" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="CornerRadius" Value="0,3,3,0" />
+    <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <!-- The hover actions: shown on hover or selection, never laid out differently. IsVisible, not
+       Opacity, so a hidden button is neither clickable nor announced; the Actions column is a fixed
+       width, so showing them moves nothing. -->
+  <Style Selector="Border.tableRow StackPanel.rowActions">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.tableRow:pointerover StackPanel.rowActions, Border.tableRow.selected StackPanel.rowActions">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <!-- Keyboard focus on a row: a 1 px inset accent outline, separate from selection (which is the
+       view model's, drawn by .selected). The ListBoxItem is what holds focus; its template's
+       presenter draws the outline inside the row. Fluent's own hover/selection paint on that same
+       presenter is cleared in the driveListing block below. -->
+  <Style Selector="ListBox.driveListing ListBoxItem">
+    <!-- The global 2 px outside ring (Controls.axaml) would draw on top of the inset outline below. -->
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="ListBox.driveListing ListBoxItem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="ListBox.driveListing ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.driveListing ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
   </Style>
 </Styles>

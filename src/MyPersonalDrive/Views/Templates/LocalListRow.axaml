@@ -1,23 +1,26 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:local="clr-namespace:MyPersonalDrive.ViewModels.Local"
+                    xmlns:views="clr-namespace:MyPersonalDrive.Views"
                     xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters">
-  <!-- The local pane's row: one Button per line, so the whole row is the click target. -->
+  <!-- The local pane's row (docs/PLAN-UX-ROUND-6.md C3): the same 38 px table line as the cloud
+       pane's, without the Actions column (the local pane has no inline actions; its context menu
+       carries them). Columns: Kind 24 | Name * | Sync 46 | Modified 120 | Size 76, gap 8, side
+       padding 16 — the cloud row's columns minus the last, in the same order. The header for this
+       pane is a ListingHeader with ShowActions="False" (see its header comment).
+
+       The whole row is the click target, as it was when the root was a Button, and it has to fill
+       the width of its ListBoxItem: a row that hugs its own text puts Size and Modified at a
+       different x on every line (docs/PLAN-UX-ROUND-3.md X7). A Border stretches by default, which
+       is what the old Button needed HorizontalAlignment="Stretch" to do.
+
+       Gestures: a tap runs SelectCommand through RowTap (RowGestures.cs); Ctrl/Shift press, double
+       tap and the drag are handled at the listing (LocalPane.axaml.cs), untouched. -->
   <DataTemplate x:Key="LocalListRow" x:DataType="local:LocalNodeViewModel">
-    <!-- HorizontalAlignment as well as HorizontalContentAlignment: Fluent's Button
-         aligns itself Left, so the row hugged its own text and stopped there. The
-         ListBox and the ListBoxItem were already full width — measured, after a
-         first attempt at this fixed the wrong two of the three
-         (docs/PLAN-UX-ROUND-3.md X7). Without it the local pane's Size and Modified
-         columns land at a different x on every line, and the hover highlight covers
-         only the name. The cloud pane's rows never had this: their root is a Grid,
-         which stretches by default. -->
-    <Button Classes="hoverGroup"
+    <Border Classes="tableRow"
             Classes.selected="{Binding IsSelected}"
-            Command="{Binding SelectCommand}"
-            HorizontalAlignment="Stretch"
-            HorizontalContentAlignment="Stretch">
-      <Button.ContextMenu>
+            views:RowTap.Command="{Binding SelectCommand}">
+      <Border.ContextMenu>
         <ContextMenu>
           <MenuItem Header="{Binding Loc[menu.copypath]}" Command="{Binding CopyPathCommand}" />
           <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
@@ -30,58 +33,94 @@
           <MenuItem Header="{Binding Loc[menu.delete]}" Command="{Binding DeleteCommand}" />
           <MenuItem Header="{Binding Loc[menu.properties]}" Command="{Binding PropertiesCommand}" />
         </ContextMenu>
-      </Button.ContextMenu>
-      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
-        <Path Grid.Column="0"
-              Classes="icon"
-              Width="18"
-              Height="18"
-              Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}" />
-        <TextBlock Grid.Column="1"
-                   VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
-                   Text="{Binding DisplayName}" />
-        <!-- One stack, not three elements overlapping in the same cell: the pair
-             badges answer "is this a pair, and is it running", the status badge
-             answers "is this row's content up to date", and both can be true. -->
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Path Classes="icon"
-                Width="12"
-                Height="12"
-                Opacity="0.7"
-                Data="{StaticResource IconRefresh}"
-                IsVisible="{Binding IsSyncPairActive}"
-                ToolTip.Tip="{Binding Loc[explorer.row.syncactive.tooltip]}" />
-          <Path Classes="icon"
-                Width="12"
-                Height="12"
-                Opacity="0.7"
-                Data="{StaticResource IconPause}"
-                IsVisible="{Binding IsSyncPairPaused}"
-                ToolTip.Tip="{Binding Loc[explorer.row.syncpaused.tooltip]}" />
-          <!-- This row's own sync state across every provider that maps this folder
-               (docs/PLAN-SYNC-VISIBILITY.md S4). Distinct shape per state, and an
-               accessible name because for a screen reader the glyph is all there is. -->
-          <Path Classes="icon"
-                Width="13"
-                Height="13"
-                Data="{Binding SyncStatus, Converter={x:Static conv:SyncStatusIconConverter.Instance}}"
-                Stroke="{Binding SyncStatus, Converter={x:Static conv:SyncStatusBrushConverter.Instance}}"
-                IsVisible="{Binding HasSyncStatus}"
-                ToolTip.Tip="{Binding SyncStatusTooltip}"
-                AutomationProperties.Name="{Binding SyncStatusText}" />
-        </StackPanel>
-        <TextBlock Grid.Column="3"
-                   VerticalAlignment="Center"
-                   FontSize="12"
-                   Opacity="0.8"
-                   Text="{Binding SizeText}" />
-        <TextBlock Grid.Column="4"
-                   VerticalAlignment="Center"
-                   FontSize="12"
-                   Opacity="0.7"
-                   Text="{Binding ModifiedText}" />
-      </Grid>
-    </Button>
+      </Border.ContextMenu>
+      <Panel>
+        <Border Classes="selectionBar" IsVisible="{Binding IsSelected}" />
+
+        <Grid Margin="16,0" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="46" SharedSizeGroup="ListingColSync" />
+            <ColumnDefinition Width="120" SharedSizeGroup="ListingColModified" />
+            <ColumnDefinition Width="76" SharedSizeGroup="ListingColSize" />
+          </Grid.ColumnDefinitions>
+
+          <Path Grid.Column="0"
+                Classes="icon"
+                Width="18"
+                Height="18"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+            <Path.Stroke>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Stroke>
+            <Path.Fill>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Fill>
+          </Path>
+
+          <TextBlock Grid.Column="1"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Text="{Binding DisplayName}" />
+
+          <!-- One stack, not three elements overlapping in the same cell: the pair badges
+               answer "is this a pair, and is it running", the status glyph answers "is this
+               row's content up to date", and both can be true. The status glyph is this row's
+               own sync state across every provider that maps this folder
+               (docs/PLAN-SYNC-VISIBILITY.md S4): distinct shape per state, and an accessible
+               name because for a screen reader the glyph is all there is. -->
+          <StackPanel Grid.Column="2"
+                      Orientation="Horizontal"
+                      Spacing="4"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center">
+            <Path Classes="icon"
+                  Width="12"
+                  Height="12"
+                  Opacity="0.7"
+                  Data="{StaticResource IconRefresh}"
+                  IsVisible="{Binding IsSyncPairActive}"
+                  ToolTip.Tip="{Binding Loc[explorer.row.syncactive.tooltip]}" />
+            <Path Classes="icon"
+                  Width="12"
+                  Height="12"
+                  Opacity="0.7"
+                  Data="{StaticResource IconPause}"
+                  IsVisible="{Binding IsSyncPairPaused}"
+                  ToolTip.Tip="{Binding Loc[explorer.row.syncpaused.tooltip]}" />
+            <Path Classes="icon"
+                  Width="15"
+                  Height="15"
+                  VerticalAlignment="Center"
+                  Data="{Binding SyncStatus, Converter={x:Static conv:SyncStatusIconConverter.Instance}}"
+                  Stroke="{Binding SyncStatus, Converter={x:Static conv:SyncStatusBrushConverter.Instance}}"
+                  IsVisible="{Binding HasSyncStatus}"
+                  ToolTip.Tip="{Binding SyncStatusTooltip}"
+                  AutomationProperties.Name="{Binding SyncStatusText}" />
+          </StackPanel>
+
+          <TextBlock Grid.Column="3"
+                     Classes="secondary"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Text="{Binding ModifiedText}" />
+          <TextBlock Grid.Column="4"
+                     Classes="secondary tnum"
+                     VerticalAlignment="Center"
+                     TextAlignment="Right"
+                     TextTrimming="CharacterEllipsis"
+                     Text="{Binding SizeText}" />
+        </Grid>
+      </Panel>
+    </Border>
   </DataTemplate>
 </ResourceDictionary>

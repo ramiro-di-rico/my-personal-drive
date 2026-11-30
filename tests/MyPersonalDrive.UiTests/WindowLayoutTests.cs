@@ -170,14 +170,16 @@ public class WindowLayoutTests : IDisposable
         // wide enough to hide the defect. It did, in the first draft of this test — with one short
         // row and 40px of slack, the buggy layout passed.
         var item = listing.GetVisualDescendants().OfType<ListBoxItem>().First();
-        var row = listing.GetVisualDescendants().OfType<Button>()
-            .First(button => button.Classes.Contains("hoverGroup"));
+        // C3: the row root is a plain Border (class "tableRow") now, not a Button. The assertion is
+        // unchanged: the row is as wide as its slot, whatever its root element is.
+        var row = listing.GetVisualDescendants().OfType<Border>()
+            .First(border => border.Classes.Contains("tableRow"));
 
         Assert.True(
             Math.Abs(row.Bounds.Width - item.Bounds.Width) < 1,
-            $"A row is {row.Bounds.Width:0}px inside a {item.Bounds.Width:0}px item. Fluent's Button aligns " +
-            "itself Left, so a row whose root is a Button needs HorizontalAlignment=\"Stretch\" or it hugs " +
-            "its own text — and then Size and Modified land at a different x on every line.");
+            $"A row is {row.Bounds.Width:0}px inside a {item.Bounds.Width:0}px item. A row that is not " +
+            "stretched to its slot (a Button root aligns itself Left) hugs its own text — and then Size " +
+            "and Modified land at a different x on every line.");
     }
 
     /// <summary>
@@ -262,20 +264,27 @@ public class WindowLayoutTests : IDisposable
         Layout(window);
 
         var listing = Named<ListBox>(window, "ListModeListing");
-        var row = listing.GetVisualDescendants().OfType<Grid>()
-            .First(grid => grid.Classes.Contains("hoverGroup"));
+        var row = listing.GetVisualDescendants().OfType<Border>()
+            .First(border => border.Classes.Contains("tableRow"));
 
         Assert.True(
             row.Bounds.Width > listing.Bounds.Width - 40,
-            $"The row grid is {row.Bounds.Width:0}px inside a {listing.Bounds.Width:0}px listing.");
+            $"The row is {row.Bounds.Width:0}px inside a {listing.Bounds.Width:0}px listing.");
 
-        // The name button stops short of the row, and that is the reserved strip.
-        var nameButton = row.GetVisualDescendants().OfType<Button>().First();
-        Assert.True(nameButton.Bounds.Width < row.Bounds.Width);
+        // C3: the name was a button that stopped short of the row; it is a text block in the Name
+        // column now, and what stops it short is the reserved Actions column (124 wide) plus the
+        // columns before it. Same decision, same assertion: the strip on the right is reserved
+        // inside the full-width row, not a gap left by a row that hugs its content.
+        var rightmostText = row.GetVisualDescendants().OfType<TextBlock>()
+            .Where(text => text.IsEffectivelyVisible && text.Bounds.Width > 0)
+            .Max(text => ((Visual)text).TranslatePoint(new Avalonia.Point(text.Bounds.Width, 0), row)!.Value.X);
+        Assert.True(
+            rightmostText <= row.Bounds.Width - 124,
+            $"The row's text reaches {rightmostText:0}px into a {row.Bounds.Width:0}px row, so the strip reserved for the hover actions is not there.");
     }
 
     /// <summary>
-    /// docs/PLAN-SYNC-VISIBILITY.md S6. The badge sits inside the name button, beside a name that
+    /// docs/PLAN-SYNC-VISIBILITY.md S6. The badge sits in its own Sync column (C3: it used to share the name button), beside a name that
     /// is already trimmed to fit (docs/PLAN-UX-ROUND-4.md Y5) — so the thing to check is that at a
     /// narrow width the badge is still fully on screen and the name still has room, rather than the
     /// badge being pushed out of the pane or squeezing the name to nothing. Only this project can
@@ -291,10 +300,16 @@ public class WindowLayoutTests : IDisposable
             node.SyncStatus = SyncNodeStatus.Syncing;
         }
 
-        Layout(window, 640);
+        // C3: 960 is the app's MinWidth, with the details panel closed. The test used to squeeze the
+        // window to 640, which left the old pane ~340 px wide; the new table has 462 px of fixed
+        // columns (Kind, Sync, Modified, Size, Actions, gaps, padding), so a pane that narrow has no
+        // room for any Name by construction and says nothing about the badge. 960 without the panel is
+        // the narrowest pane the table is designed for (see the open question in the C3 hand-off).
+        viewModel.IsStatusPanelVisible = false;
+        Layout(window, 960);
 
         var listing = Named<ListBox>(window, "ListModeListing");
-        var row = listing.GetVisualDescendants().OfType<Grid>().First(grid => grid.Classes.Contains("hoverGroup"));
+        var row = listing.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("tableRow"));
         var badge = row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
             .Single(path => path.GetValue(Avalonia.Automation.AutomationProperties.NameProperty) is { Length: > 0 });
         var name = row.GetVisualDescendants().OfType<TextBlock>().First();
@@ -306,6 +321,144 @@ public class WindowLayoutTests : IDisposable
         Assert.True(
             badgeRight <= listing.Bounds.Width,
             $"The badge ends {badgeRight:0}px into a {listing.Bounds.Width:0}px listing, so it is off the pane.");
+
+        // The Sync column is its own column: the badge starts where the trimmed name ends or later.
+        var badgeLeft = ((Visual)badge).TranslatePoint(new Avalonia.Point(0, 0), row)!.Value.X;
+        var nameRight = ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width, 0), row)!.Value.X;
+        Assert.True(badgeLeft >= nameRight, $"The badge starts at {badgeLeft:0}px but the name ends at {nameRight:0}px, so they overlap.");
+    }
+
+    /// <summary>
+    /// C3 moved the plain click off the name Button and onto the row surface (RowTap), so what the
+    /// Button's Click used to give for free is worth a real pointer: a click selects just that row, a
+    /// Ctrl-click adds one and a Shift-click takes the range (consumed on the press at the listing, so
+    /// the tap that follows must not collapse them), a click on a hover action runs the action and
+    /// does not also select the row, and a double click opens the folder. The view-model suites pin
+    /// what each of those does; only the window can say the right gesture reaches it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task APointerOnARemoteRow_SelectsAndMultiSelectsAsItDidOnTheNameButton()
+    {
+        var (window, viewModel) = Show();
+
+        // Let the window's own startup load finish before placing rows (see KeyboardTests.ShowWithRows):
+        // its fire-and-forget refresh would otherwise empty the listing under the first pump.
+        for (var i = 0; i < 50 && viewModel.IsLoading; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        viewModel.DisplayItems([RemoteItem("Alpha", isFolder: true), RemoteItem("beta.txt"), RemoteItem("gamma.txt")]);
+        Layout(window);
+
+        var listing = Named<ListBox>(window, "ListModeListing");
+        var rows = listing.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("tableRow")).ToList();
+        Assert.Equal(3, rows.Count);
+
+        Avalonia.Point NameOf(Border row)
+        {
+            var name = row.GetVisualDescendants().OfType<TextBlock>().First();
+            return ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width / 2, name.Bounds.Height / 2), window)!.Value;
+        }
+
+        void Click(Avalonia.Point at, Avalonia.Input.RawInputModifiers modifiers = Avalonia.Input.RawInputModifiers.None)
+        {
+            Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        string Selected() => string.Join(",", viewModel.RootItems.Where(node => node.IsSelected).Select(node => node.DisplayName));
+
+        Click(NameOf(rows[1]));
+        Assert.Equal("beta.txt", Selected());
+
+        Click(NameOf(rows[2]), Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal("beta.txt,gamma.txt", Selected());
+
+        // The Ctrl-click moved the anchor to gamma, so the range runs from there up to Alpha.
+        Click(NameOf(rows[0]), Avalonia.Input.RawInputModifiers.Shift);
+        Assert.Equal("Alpha,beta.txt,gamma.txt", Selected());
+
+        // A plain click collapses a multi-selection to the one row, as the Button's Click did.
+        Click(NameOf(rows[2]));
+        Assert.Equal("gamma.txt", Selected());
+
+        // The hover actions exist only while the row is pointed at or selected: gamma.txt is
+        // selected, beta.txt is neither, and pointing at it brings its actions in without moving a column.
+        var betaActions = rows[1].GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Classes.Contains("rowActions"));
+        Assert.False(betaActions.IsVisible, "The hover actions are showing on a row nobody is pointing at.");
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, NameOf(rows[1]));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(betaActions.IsVisible, "Pointing at a row did not show its actions.");
+
+        // A right click opens the row's context menu (it lives on the row root now) and does not select.
+        Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, NameOf(rows[1]), Avalonia.Input.MouseButton.Right);
+        Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, NameOf(rows[1]), Avalonia.Input.MouseButton.Right);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(rows[1].ContextMenu!.IsOpen, "A right click on the row did not open its context menu.");
+        rows[1].ContextMenu!.Close();
+        Assert.Equal("gamma.txt", Selected());
+
+        // A double click opens: the folder row navigates into itself (the listing handles DoubleTapped,
+        // untouched by the move off the Button).
+        Click(NameOf(rows[0]));
+        Click(NameOf(rows[0]));
+        Assert.EndsWith("Alpha", viewModel.CurrentPath);
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The local pane's rows moved off their Button the same way (RowTap, from the row template, with
+    /// no change to LocalPane's code-behind): a click selects the row, a Ctrl-click adds one.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task APointerOnALocalRow_SelectsAndMultiSelects()
+    {
+        var (window, viewModel) = Show();
+
+        // Let the window's own startup work finish first, or its navigation replaces the rows below.
+        for (var i = 0; i < 50 && viewModel.IsLoading; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var folder = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests.LocalClick").FullName;
+        for (var i = 0; i < 3; i++)
+        {
+            Directory.CreateDirectory(Path.Combine(folder, $"dir-{i}"));
+        }
+
+        await viewModel.LocalExplorer.NavigateAsync(folder);
+        Layout(window);
+
+        var listing = Named<ListBox>(window, "LocalListing");
+        var rows = listing.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("tableRow")).ToList();
+        Assert.Equal(3, rows.Count);
+
+        Avalonia.Point NameOf(Border row)
+        {
+            var name = row.GetVisualDescendants().OfType<TextBlock>().First();
+            return ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width / 2, name.Bounds.Height / 2), window)!.Value;
+        }
+
+        void Click(Avalonia.Point at, Avalonia.Input.RawInputModifiers modifiers = Avalonia.Input.RawInputModifiers.None)
+        {
+            Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        string Selected() => string.Join(",", viewModel.LocalExplorer.Items.Where(node => node.IsSelected).Select(node => node.DisplayName));
+
+        Click(NameOf(rows[0]));
+        Assert.Equal("dir-0", Selected());
+        Click(NameOf(rows[2]), Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal("dir-0,dir-2", Selected());
+        Click(NameOf(rows[1]));
+        Assert.Equal("dir-1", Selected());
     }
 
     /// <summary>

@@ -1,0 +1,250 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:MyPersonalDrive.ViewModels.Shell"
+             x:Class="MyPersonalDrive.Views.Shell.Sidebar"
+             x:DataType="shell:SidebarViewModel">
+  <!-- The left sidebar (docs/PLAN-UX-ROUND-6.md, C1; pack 03 §2.1). Its DataContext is the shell's Sidebar
+       property, which MainWindow binds in I1: until then the capture harness renders it standalone.
+
+       Every nav item is a Button so it is focusable and announces itself. The active item is derived from
+       view model state (Classes.active), never from a selection the control owns, which is why Locations is
+       an ItemsControl and not a ListBox. The accent bar sits beside the button in a Panel rather than inside
+       it: it has to touch the sidebar's left edge, ten pixels outside the button. -->
+  <UserControl.Styles>
+    <!-- Nav item: h 32, radius M, 13 px Medium TextSecondary (the Button defaults), flat until pointed at. -->
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.nav.location">
+      <Setter Property="Height" Value="{DynamicResource LocationItemHeight}" />
+    </Style>
+    <Style Selector="Button.nav /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.nav:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.nav Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.nav:pointerover Path.icon, Button.nav:pressed Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- Active: a raised canvas card with a hairline, as in the mockup. -->
+    <Style Selector="Button.nav.active">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+    </Style>
+    <Style Selector="Button.nav.active /template/ ContentPresenter#PART_ContentPresenter, Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.nav.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource ShadowControl}" />
+    </Style>
+    <Style Selector="Button.nav.active Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- The 3 x 16 accent bar on the sidebar's left edge. Moved by a render transform, not a layout margin,
+         because the Border around the items pads by 10 and the bar has to leave that padding. -->
+    <Style Selector="Border.activebar">
+      <Setter Property="Width" Value="3" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="RenderTransform" Value="translate(-10px, 0px)" />
+      <Setter Property="CornerRadius" Value="0,3,3,0" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+
+    <!-- The brand mark: a white cloud on the accent. -->
+    <Style Selector="Border.logo">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Border.logo Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Width="{DynamicResource SidebarWidth}"
+          Background="{DynamicResource SidebarBrush}"
+          BorderBrush="{DynamicResource LineBrush}"
+          BorderThickness="0,0,1,0"
+          Padding="10,14,10,10"
+          XYFocus.NavigationModes="Keyboard">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+
+      <!-- Brand -->
+      <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" Margin="8,2,8,12">
+        <Border Classes="logo">
+          <Path Classes="icon" Data="{StaticResource IconCloud}" />
+        </Border>
+        <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Loc[shell.brand]}" />
+      </StackPanel>
+
+      <!-- New: folder or upload, both into the active provider, so off while signed out. -->
+      <Button Grid.Row="1"
+              Classes="primary"
+              Height="34"
+              Margin="0,0,0,8"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Stretch"
+              IsEnabled="{Binding IsNewEnabled}"
+              ToolTip.Tip="{Binding Loc[shell.new.tooltip]}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconPlus}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Loc[shell.new]}" />
+          <Path Grid.Column="2" Classes="icon" Data="{StaticResource IconChevronDown}" VerticalAlignment="Center" />
+        </Grid>
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft">
+            <MenuItem Header="{Binding Loc[shell.new.folder]}" Command="{Binding CreateFolderCommand}" InputGesture="Ctrl+Shift+N">
+              <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconFolderPlus}" /></MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{Binding Loc[shell.new.upload]}" Command="{Binding UploadCommand}">
+              <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconUpload}" /></MenuItem.Icon>
+            </MenuItem>
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+
+      <!-- Sync, with a count of the pairs that need attention (D19). -->
+      <Panel Grid.Row="2" Margin="0,0,0,2">
+        <Border Classes="activebar" IsVisible="{Binding IsSyncActive}" />
+        <Button Classes="nav"
+                Classes.active="{Binding IsSyncActive}"
+                Command="{Binding ShowSyncCommand}"
+                ToolTip.Tip="{Binding Loc[nav.sync.tooltip]}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconSync}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding Loc[nav.sync]}" />
+            <Border Grid.Column="2"
+                    Classes="badge error"
+                    IsVisible="{Binding HasFailingPairs}"
+                    ToolTip.Tip="{Binding FailingPairsLabel}"
+                    AutomationProperties.Name="{Binding FailingPairsLabel}">
+              <TextBlock Classes="tnum" Text="{Binding FailingPairCount}" />
+            </Border>
+          </Grid>
+        </Button>
+      </Panel>
+
+      <!-- Transfers: toggles the drawer; the count is the queue's item count. -->
+      <Button Grid.Row="3"
+              Classes="nav"
+              Command="{Binding ShowTransfersCommand}"
+              ToolTip.Tip="{Binding Loc[shell.transfers.tooltip]}">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconTransfers}" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Text="{Binding Loc[shell.transfers]}" />
+          <Border Grid.Column="2" Classes="badge muted" IsVisible="{Binding HasTransfers}">
+            <TextBlock Classes="tnum" Text="{Binding TransferCount}" />
+          </Border>
+        </Grid>
+      </Button>
+
+      <!-- Locations: one per provider, then this computer. Selection is derived from the view model. -->
+      <StackPanel Grid.Row="4" Margin="0,0,0,0">
+        <TextBlock Classes="micro" Margin="10,14,10,4" Text="{Binding Loc[shell.locations]}" />
+        <ItemsControl ItemsSource="{Binding Locations}" Margin="-10,0">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="2" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="shell:LocationItemViewModel">
+              <Panel Margin="10,0">
+                <Border Classes="activebar" IsVisible="{Binding ShowsActiveBar}" />
+                <Button Classes="nav location"
+                        Classes.active="{Binding IsActive}"
+                        Command="{Binding ActivateCommand}"
+                        AutomationProperties.Name="{Binding AccessibleName}">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconCloud}" VerticalAlignment="Center" IsVisible="{Binding !IsLocal}" />
+                    <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconLaptop}" VerticalAlignment="Center" IsVisible="{Binding IsLocal}" />
+                    <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
+                      <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                      <TextBlock Classes="micro" TextTrimming="CharacterEllipsis" Text="{Binding Subtitle}" />
+                    </StackPanel>
+                    <Ellipse Grid.Column="2"
+                             Classes="dot"
+                             Classes.ok="{Binding IsSignedIn}"
+                             Classes.off="{Binding IsSignedOut}"
+                             IsVisible="{Binding ShowsStatusDot}" />
+                  </Grid>
+                </Button>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- Footer: the active location's storage (D13), then Settings with the theme and compact toggles (D16, D17). -->
+      <Border Grid.Row="6" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="0,10,0,0">
+        <StackPanel Spacing="8">
+          <StackPanel Spacing="6"
+                      Margin="10,0,10,2"
+                      IsVisible="{Binding StorageLabel, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                      AutomationProperties.Name="{Binding StorageAccessibleName}">
+            <TextBlock Classes="caption" TextTrimming="CharacterEllipsis" Text="{Binding StorageLabel}" />
+            <ProgressBar Classes="meter"
+                         Minimum="0"
+                         Maximum="1"
+                         Value="{Binding StorageFraction}"
+                         IsVisible="{Binding IsStorageMeterVisible}" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <Panel Grid.Column="0">
+              <Border Classes="activebar" IsVisible="{Binding IsSettingsActive}" />
+              <Button Classes="nav"
+                      Classes.active="{Binding IsSettingsActive}"
+                      Command="{Binding ShowSettingsCommand}"
+                      ToolTip.Tip="{Binding Loc[header.settings.tooltip]}">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Path Classes="icon" Data="{StaticResource IconSettings}" VerticalAlignment="Center" />
+                  <TextBlock VerticalAlignment="Center" Text="{Binding Loc[nav.settings]}" />
+                </StackPanel>
+              </Button>
+            </Panel>
+            <Button Grid.Column="1"
+                    Classes="icon"
+                    Margin="4,0,0,0"
+                    Command="{Binding ToggleThemeCommand}"
+                    ToolTip.Tip="{Binding Loc[shell.theme.toggle.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[shell.theme.toggle.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconSun}" />
+            </Button>
+            <Button Grid.Column="2"
+                    Classes="icon"
+                    Command="{Binding ToggleCompactModeCommand}"
+                    ToolTip.Tip="{Binding Loc[shell.compact.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[shell.compact.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconCompact}" />
+            </Button>
+          </Grid>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</UserControl>

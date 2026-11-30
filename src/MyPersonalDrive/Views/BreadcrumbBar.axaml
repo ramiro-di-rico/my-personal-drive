@@ -1,17 +1,62 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              xmlns:views="clr-namespace:MyPersonalDrive.Views"
              x:Class="MyPersonalDrive.Views.BreadcrumbBar">
 
-  <!-- One breadcrumb bar for both panes (docs/PLAN-UX-ROUND-2.md §10). The remote and local bars
-       were duplicated markup sharing only BreadcrumbSegmentViewModel, which is why they had drifted
-       apart visually despite being mirror images of each other. Consolidating them also gives the
-       local pane the scroll-to-current-folder behaviour only the remote one had. -->
+  <!-- One breadcrumb bar for both panes (docs/PLAN-UX-ROUND-2.md §10), restyled for the Workspace shell
+       (docs/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): 14 px TextSecondary crumbs on a 6,4 pad with an S radius
+       and a HoverBrush hover, chevron separators, the current folder in TextPrimary SemiBold, and the middle
+       of a long path collapsed behind a "…" crumb. The collapse is decided in the code-behind from the width
+       the bar is given; the ScrollViewer stays as the fallback that keeps the current folder in view if the
+       estimate is ever a few pixels short. -->
+  <UserControl.Styles>
+    <Style Selector="Button.crumb">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource RadiusSmall}" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.crumb /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="BoxShadow" Value="none" />
+    </Style>
+    <Style Selector="Button.crumb:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.crumb:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.here">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Path.icon.sep">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Stroke" Value="{DynamicResource TextTertiaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
   <StackPanel Spacing="4">
     <!-- Which pane this is, for a first-time user: the provider dropdown up in the header is easy
-         to miss as "this is what the left pane shows." -->
-    <StackPanel Orientation="Horizontal" Spacing="6">
+         to miss as "this is what the left pane shows." Hidden in the inline form (the explorer top bar),
+         where the first crumb carries the same name. -->
+    <StackPanel Orientation="Horizontal" Spacing="6"
+                IsVisible="{Binding !IsInline, RelativeSource={RelativeSource AncestorType=views:BreadcrumbBar}}">
       <Path Classes="icon"
             Data="{Binding Icon, RelativeSource={RelativeSource AncestorType=views:BreadcrumbBar}}"
             Width="12"
@@ -23,20 +68,33 @@
                  Opacity="0.7" />
     </StackPanel>
     <ScrollViewer x:Name="SegmentScroll"
-                  HorizontalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Hidden"
                   VerticalScrollBarVisibility="Disabled">
-      <ItemsControl ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource AncestorType=views:BreadcrumbBar}}">
+      <ItemsControl x:Name="CrumbList"
+                    ItemsSource="{Binding Crumbs, RelativeSource={RelativeSource AncestorType=views:BreadcrumbBar}}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="8" />
+            <StackPanel Orientation="Horizontal" Spacing="2" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:BreadcrumbSegmentViewModel">
-            <Button Command="{Binding OpenCommand}"
-                    Content="{Binding Label}"
-                    ToolTip.Tip="{Binding Label}"
-                    IsEnabled="{Binding CanNavigate}" />
+          <DataTemplate x:DataType="views:BreadcrumbCrumb">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Path Classes="icon sep" Data="{StaticResource IconChevronRight}" IsVisible="{Binding ShowSeparator}" />
+              <Button Classes="crumb"
+                      IsVisible="{Binding IsLink}"
+                      Command="{Binding Command}"
+                      MaxWidth="{x:Static views:BreadcrumbBar.CrumbMaxWidth}"
+                      ToolTip.Tip="{Binding Tooltip}"
+                      AutomationProperties.Name="{Binding Tooltip}">
+                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+              </Button>
+              <TextBlock Classes="here"
+                         IsVisible="{Binding IsCurrent}"
+                         Text="{Binding Label}"
+                         MaxWidth="{x:Static views:BreadcrumbBar.CrumbMaxWidth}"
+                         ToolTip.Tip="{Binding Tooltip}" />
+            </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

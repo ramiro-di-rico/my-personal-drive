@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             xmlns:views="clr-namespace:MyPersonalDrive.Views"
+             x:Class="MyPersonalDrive.Views.Shell.ExplorerTopBar"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- The Explorer's top bar (docs/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): h 52, pad 0,12, a LineBrush rule
+       under it, gap 4. Back, the breadcrumb, the search field, the view-mode segments, then the split and
+       details toggles, in that order, which is also the tab order (pack 04 §6). Its DataContext is the
+       MainWindowViewModel; MainWindow places it in I1 and the capture harness renders it standalone until then.
+
+       Back is the only "up" there is (D11); the search hint is the existing Ctrl F (D10), swapped for the
+       clear button once there is text. x:Name="CloudSearchBox" stays: ExplorerShortcuts focuses it by name. -->
+  <Border Height="{DynamicResource TopBarHeight}"
+          Padding="12,0"
+          Background="{DynamicResource CanvasBrush}"
+          BorderBrush="{DynamicResource LineBrush}"
+          BorderThickness="0,0,0,1">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="4" VerticalAlignment="Center">
+      <Button Grid.Column="0"
+              Classes="icon"
+              Command="{Binding BackCommand}"
+              ToolTip.Tip="{Binding Loc[explorer.back.tooltip]}"
+              AutomationProperties.Name="{Binding Loc[explorer.back.tooltip]}">
+        <Path Classes="icon" Data="{StaticResource IconArrowLeft}" />
+      </Button>
+
+      <views:BreadcrumbBar Grid.Column="1"
+                           Margin="4,0,0,0"
+                           VerticalAlignment="Center"
+                           IsInline="True"
+                           ItemsSource="{Binding BreadcrumbItems}"
+                           Label="{Binding ActiveProviderDisplayName}" />
+
+      <TextBox x:Name="CloudSearchBox"
+               Grid.Column="2"
+               Classes="field"
+               Width="280"
+               Margin="0,0,2,0"
+               VerticalAlignment="Center"
+               Text="{Binding SearchText, Mode=TwoWay}"
+               PlaceholderText="{Binding SearchPlaceholder}"
+               AutomationProperties.Name="{Binding SearchPlaceholder}">
+        <TextBox.InnerLeftContent>
+          <Path Classes="icon" Data="{StaticResource IconSearch}" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Panel>
+            <Border Classes="kbd" IsVisible="{Binding !HasSearchText}">
+              <TextBlock Text="{Binding Loc[explorer.search.shortcut]}" />
+            </Border>
+            <Button Classes="icon small"
+                    Margin="0,0,3,0"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding HasSearchText}"
+                    Command="{Binding ClearSearchCommand}"
+                    ToolTip.Tip="{Binding Loc[explorer.search.clear.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.search.clear.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconClear}" />
+            </Button>
+          </Panel>
+        </TextBox.InnerRightContent>
+      </TextBox>
+
+      <!-- View mode: one group, the checked segment follows the view model (one way: the command changes
+           it, and the group's own checked state is re-pushed from IsListView and its siblings). -->
+      <Border Grid.Column="3"
+              Classes="segmented"
+              Margin="0,0,2,0"
+              VerticalAlignment="Center"
+              AutomationProperties.Name="{Binding Loc[explorer.view.group.a11y]}">
+        <StackPanel Orientation="Horizontal">
+          <RadioButton Classes="segment"
+                       GroupName="ExplorerViewMode"
+                       IsChecked="{Binding IsListView, Mode=OneWay}"
+                       Command="{Binding ShowListViewCommand}"
+                       ToolTip.Tip="{Binding Loc[explorer.view.list.tooltip]}"
+                       AutomationProperties.Name="{Binding Loc[explorer.view.list.tooltip]}">
+            <Path Classes="icon" Data="{StaticResource IconViewList}" />
+          </RadioButton>
+          <RadioButton Classes="segment"
+                       GroupName="ExplorerViewMode"
+                       IsChecked="{Binding IsIconsView, Mode=OneWay}"
+                       Command="{Binding ShowIconsViewCommand}"
+                       ToolTip.Tip="{Binding Loc[explorer.view.icons.tooltip]}"
+                       AutomationProperties.Name="{Binding Loc[explorer.view.icons.tooltip]}">
+            <Path Classes="icon" Data="{StaticResource IconViewGrid}" />
+          </RadioButton>
+          <RadioButton Classes="segment"
+                       GroupName="ExplorerViewMode"
+                       IsChecked="{Binding IsGalleryView, Mode=OneWay}"
+                       Command="{Binding ShowGalleryViewCommand}"
+                       ToolTip.Tip="{Binding Loc[explorer.view.gallery.tooltip]}"
+                       AutomationProperties.Name="{Binding Loc[explorer.view.gallery.tooltip]}">
+            <Path Classes="icon" Data="{StaticResource IconViewGallery}" />
+          </RadioButton>
+        </StackPanel>
+      </Border>
+
+      <!-- IsLocalExplorerPanelVisible has a private setter: the command is what changes it. -->
+      <ToggleButton Grid.Column="4"
+                    Classes="icon"
+                    IsChecked="{Binding IsLocalExplorerPanelVisible, Mode=OneWay}"
+                    Command="{Binding ToggleLocalExplorerPanelCommand}"
+                    ToolTip.Tip="{Binding Loc[explorer.split.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.split.tooltip]}">
+        <Path Classes="icon" Data="{StaticResource IconSplit}" />
+      </ToggleButton>
+
+      <ToggleButton Grid.Column="5"
+                    Classes="icon"
+                    IsChecked="{Binding IsStatusPanelVisible, Mode=TwoWay}"
+                    ToolTip.Tip="{Binding Loc[explorer.inspector.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.inspector.tooltip]}">
+        <Path Classes="icon" Data="{StaticResource IconPanelRight}" />
+      </ToggleButton>
+    </Grid>
+  </Border>
+</UserControl>

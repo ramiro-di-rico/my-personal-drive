@@ -941,6 +941,14 @@ Implemented, with two rules worth stating explicitly:
 - **Do not follow symlinks** by default (avoids cycles); configurable per pair.
 - Ignored by default: `.git/`, `node_modules/`, `.DS_Store`, `Thumbs.db`, `*.tmp`, `*.swp`,
   `~$*`, `.mypersonaldrive-*`, and the `.mypersonaldrive-sync.json` marker file if we decide to add one.
+  Also the files editors and browsers keep beside a document only while it is open or still
+  downloading: `.~lock.*#` (LibreOffice), `*.~tmp`, `*.swo`/`*.swx`, `.#*`, `*~`, `*.crdownload`,
+  `*.part`, `*.partial`. A lock file scanned while a spreadsheet is open is usually gone by the
+  time its upload runs.
+- A file that is queued for upload and no longer exists when its turn comes is **skipped, not
+  failed**: the row closes as `Done` with an Info log, and the baseline is left alone so the next
+  scan plans from what is there now. Retrying cannot upload a file that no longer exists, and
+  temp files with unpredictable names get past any exclusion list.
 - Detect **open/in-progress writes**: if a file's mtime is less than N seconds old, postpone it
   to the next cycle (avoids uploading half-written files).
 - Run off the UI thread; report progress every X entries.

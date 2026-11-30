@@ -420,6 +420,42 @@ public class SyncExecutorTests : IDisposable
         Assert.Equal(["filesystem", "upload", "-f", "replace", "-d", "replace", Path.Combine(_localRoot, "notes.txt"), RemoteRoot], upload.Arguments);
     }
 
+    [Fact]
+    public async Task RunAsync_TwoWay_AFileThatVanishesBeforeItsUpload_IsSkipped_NotFailed()
+    {
+        // Regression, reported live: a LibreOffice lock file was scanned while the spreadsheet was
+        // open and gone by the time its upload ran, and the pair showed a failed action for a file
+        // that had nothing left to upload. The rest of the queue must still run.
+        var vanishing = WriteSettledLocalFile("lock-like.dat", "short-lived");
+        WriteSettledLocalFile("notes.txt", "local only");
+
+        var executor = new FakeCliExecutor();
+        executor.EnqueueOutput(_ =>
+        {
+            File.Delete(vanishing); // after the local scan, before the queue drains
+            return "[]";
+        });
+        executor.EnqueueOutput("");                                          // notes.txt upload
+        executor.EnqueueOutput($"[{FileEntry("notes.txt", "local only")}]"); // baseline re-read
+
+        var stateStore = new SyncStateStore(_dbPath);
+        var pair = await CreatePairAsync(stateStore, SyncDirection.TwoWay);
+        var provider = new ProtonDriveProvider(new ProtonDriveService(executor));
+        var sut = new SyncExecutor(provider.Operations, stateStore, new LocalScanner(), new RemoteScanner(provider));
+
+        var plan = await sut.RunAsync(pair);
+
+        Assert.Equal(2, plan.Stats.FilesToUpload);
+        var upload = Assert.Single(executor.Calls, c => c.Arguments.Contains("upload"));
+        Assert.Contains(Path.Combine(_localRoot, "notes.txt"), upload.Arguments);
+        Assert.Empty(await stateStore.GetFailedActionsAsync(pair.Id));
+        Assert.Empty(await stateStore.GetPendingActionsAsync(pair.Id, DateTimeOffset.MaxValue));
+        Assert.Equal(SyncPairStatus.Ok, (await stateStore.GetPairAsync(pair.Id))!.LastStatus);
+        Assert.False((await stateStore.GetBaselineAsync(pair.Id)).ContainsKey("lock-like.dat"));
+        Assert.Contains(await stateStore.GetRecentLogsAsync(pair.Id, 50),
+            log => log.RelativePath == "lock-like.dat" && log.Level == SyncLogLevel.Info && log.Message.Contains("skipped"));
+    }
+
     /// <summary>
     /// Regression, reported live: two providers both switched to LocalToRemote for a folder whose
     /// files already existed independently on every side re-uploaded everything on every single

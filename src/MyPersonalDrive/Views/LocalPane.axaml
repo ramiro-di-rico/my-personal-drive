@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:MyPersonalDrive.ViewModels.Local"
              xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
              xmlns:views="clr-namespace:MyPersonalDrive.Views"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
              x:Class="MyPersonalDrive.Views.LocalPane"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -13,119 +14,86 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-  <!-- Local pane: read-only browsing only (navigate, breadcrumb, home, hidden-files toggle,
-       free space). File operations and drag-and-drop transfer are separate plan tasks.
-       Hidden/shown via ToggleLocalExplorerPanelCommand; ExplorerColumnsGrid's own Column[2]
-       width is collapsed to 0 alongside this in MainWindow.axaml.cs, since a star-sized
-       column doesn't shrink on its own just because its content is invisible. IsVisible sits
-       on the <views:LocalPane> element in the explorer (still bound to the window's own
-       DataContext) rather than the inner Grid, which switches DataContext to LocalExplorer and
-       so can't see this VM's property. -->
-  <Grid Margin="0,0,16,16">
-  <Grid RowDefinitions="Auto,*" DataContext="{Binding LocalExplorer}">
-    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,8">
-      <Grid.Styles>
-        <Style Selector="Button.viewMode.active">
-          <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
-          <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-        </Style>
-      </Grid.Styles>
-      <Border Grid.Column="0" Padding="12,10" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6">
-        <StackPanel Spacing="4">
-          <views:BreadcrumbBar ItemsSource="{Binding BreadcrumbItems}"
-                               Label="{Binding Loc[local.breadcrumb.label]}"
-                               Icon="{StaticResource IconHome}" />
-        <!-- Quick filter over this folder's names — the local pane's counterpart to the
-             cloud pane's own search box (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.1). -->
-        <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
-          <TextBox x:Name="LocalSearchBox"
-                   Width="200"
-                   PlaceholderText="{Binding Loc[explorer.search.placeholder]}"
-                   AutomationProperties.Name="{Binding Loc[explorer.search.placeholder]}"
-                   Text="{Binding SearchText, Mode=TwoWay}" />
-          <Button Command="{Binding ClearSearchCommand}"
-                  IsVisible="{Binding HasSearchText}"
-                  Padding="6,2"
-                  VerticalAlignment="Center"
-                  ToolTip.Tip="{Binding Loc[explorer.search.clear.tooltip]}"
-                  AutomationProperties.Name="{Binding Loc[explorer.search.clear.tooltip]}">
-            <Path Classes="icon" Data="{StaticResource IconClear}" Width="12" Height="12" />
-          </Button>
-          <TextBlock Text="{Binding SearchResultText}"
-                     IsVisible="{Binding HasSearchText}"
-                     VerticalAlignment="Center"
-                     Opacity="0.7"
-                     FontSize="12" />
-        </StackPanel>
-        <!-- Same four keys as the cloud pane, with their own state: the panes list different
-             things, so ordering one should not reorder the other. -->
-        <WrapPanel Orientation="Horizontal">
-          <WrapPanel.Styles>
-            <Style Selector="Button.sortKey">
-              <Setter Property="Background" Value="Transparent" />
-              <Setter Property="BorderThickness" Value="0" />
-              <Setter Property="Padding" Value="8,4" />
-              <Setter Property="FontSize" Value="12" />
-              <Setter Property="Margin" Value="0,0,4,0" />
-            </Style>
-            <Style Selector="Button.sortKey.active">
-              <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-              <Setter Property="FontWeight" Value="Bold" />
-            </Style>
-          </WrapPanel.Styles>
-          <TextBlock Text="{Binding Loc[explorer.sort.label]}" VerticalAlignment="Center" Opacity="0.7" FontSize="12" />
-            <Button Classes="sortKey" Classes.active="{Binding IsSortedByName}" Command="{Binding SortByNameCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Text="{Binding Loc[common.name]}" />
-                <TextBlock Text="{Binding SortDirectionGlyph}" IsVisible="{Binding IsSortedByName}" FontSize="10" />
-              </StackPanel>
-            </Button>
-            <Button Classes="sortKey" Classes.active="{Binding IsSortedBySize}" Command="{Binding SortBySizeCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Text="{Binding Loc[common.size]}" />
-                <TextBlock Text="{Binding SortDirectionGlyph}" IsVisible="{Binding IsSortedBySize}" FontSize="10" />
-              </StackPanel>
-            </Button>
-            <Button Classes="sortKey" Classes.active="{Binding IsSortedByModified}" Command="{Binding SortByModifiedCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Text="{Binding Loc[common.modified]}" />
-                <TextBlock Text="{Binding SortDirectionGlyph}" IsVisible="{Binding IsSortedByModified}" FontSize="10" />
-              </StackPanel>
-            </Button>
-            <Button Classes="sortKey" Classes.active="{Binding IsSortedByKind}" Command="{Binding SortByKindCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBlock Text="{Binding Loc[common.type]}" />
-                <TextBlock Text="{Binding SortDirectionGlyph}" IsVisible="{Binding IsSortedByKind}" FontSize="10" />
-              </StackPanel>
-            </Button>
-        </WrapPanel>
-        </StackPanel>
-      </Border>
+  <!-- Local pane (docs/PLAN-UX-ROUND-6.md C11; pack 03 §2.6, decision D1): the split's right half. A slim header
+       (h 42: "This computer" micro label, the inline breadcrumb, the quick filter, home, hidden files, refresh),
+       the shared ListingHeader without its Actions column, the rows, and a caption footer with the free space.
+       Shown or hidden by IsVisible on the <views:LocalPane> element in ExplorerView (still bound to the window's
+       own DataContext); the Grid below switches its DataContext to LocalExplorer, which cannot see that property.
+       Header and rows sit under one Grid.IsSharedSizeScope so the columns line up (ListingHeader's contract). -->
+  <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding LocalExplorer}" Background="{DynamicResource CanvasBrush}">
+    <Border Grid.Row="0"
+            Height="42"
+            Padding="12,0"
+            BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,*,Auto,Auto,Auto" ColumnSpacing="4" VerticalAlignment="Center">
+        <TextBlock Grid.Column="0"
+                   Classes="micro"
+                   Margin="0,0,8,0"
+                   VerticalAlignment="Center"
+                   Text="{Binding Loc[shell.location.thiscomputer]}" />
 
-      <Button Grid.Column="1" ToolTip.Tip="{Binding Loc[local.home.tooltip]}" AutomationProperties.Name="{Binding Loc[local.home.tooltip]}" Command="{Binding GoHomeCommand}">
-        <Path Classes="icon" Data="{StaticResource IconHome}" />
-      </Button>
-      <Button Grid.Column="2"
-              Classes="viewMode"
-              Classes.active="{Binding ShowHiddenFiles}"
-              ToolTip.Tip="{Binding Loc[local.hidden.tooltip]}"
-              AutomationProperties.Name="{Binding Loc[local.hidden.tooltip]}"
-              Command="{Binding ToggleHiddenFilesCommand}">
-        <Path Classes="icon" Data="{StaticResource IconEyeOff}" />
-      </Button>
-      <Button Grid.Column="3" ToolTip.Tip="{Binding Loc[common.refresh]}" AutomationProperties.Name="{Binding Loc[common.refresh]}" Command="{Binding RefreshCommand}">
-        <Path Classes="icon" Data="{StaticResource IconRefresh}" />
-      </Button>
-      <TextBlock Grid.Column="4"
+        <views:BreadcrumbBar Grid.Column="1"
+                             VerticalAlignment="Center"
+                             IsInline="True"
+                             ItemsSource="{Binding BreadcrumbItems}" />
+
+        <TextBox x:Name="LocalSearchBox"
+                 Grid.Column="2"
+                 Classes="field"
+                 MaxWidth="220"
+                 HorizontalAlignment="Stretch"
                  VerticalAlignment="Center"
-                 Opacity="0.7"
-                 FontSize="12"
-                 Text="{Binding FreeSpaceLabel}" />
-    </Grid>
+                 Text="{Binding SearchText, Mode=TwoWay}"
+                 PlaceholderText="{Binding Loc[explorer.search.placeholder]}"
+                 AutomationProperties.Name="{Binding Loc[explorer.search.placeholder]}">
+          <TextBox.InnerLeftContent>
+            <Path Classes="icon" Data="{StaticResource IconSearch}" />
+          </TextBox.InnerLeftContent>
+          <TextBox.InnerRightContent>
+            <Button Classes="icon small"
+                    Margin="0,0,3,0"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding HasSearchText}"
+                    Command="{Binding ClearSearchCommand}"
+                    ToolTip.Tip="{Binding Loc[explorer.search.clear.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.search.clear.tooltip]}">
+              <Path Classes="icon" Data="{StaticResource IconClear}" />
+            </Button>
+          </TextBox.InnerRightContent>
+        </TextBox>
 
-    <Grid Grid.Row="1" RowDefinitions="Auto,Auto,*">
+        <Button Grid.Column="3"
+                Classes="icon"
+                Command="{Binding GoHomeCommand}"
+                ToolTip.Tip="{Binding Loc[local.home.tooltip]}"
+                AutomationProperties.Name="{Binding Loc[local.home.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconHome}" />
+        </Button>
+
+        <!-- ShowHiddenFiles has a private setter: the command flips it and saves the setting. -->
+        <ToggleButton Grid.Column="4"
+                      Classes="icon"
+                      IsChecked="{Binding ShowHiddenFiles, Mode=OneWay}"
+                      Command="{Binding ToggleHiddenFilesCommand}"
+                      ToolTip.Tip="{Binding Loc[local.hidden.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[local.hidden.tooltip]}">
+          <Path Classes="icon" Data="{StaticResource IconEyeOff}" />
+        </ToggleButton>
+
+        <Button Grid.Column="5"
+                Classes="icon"
+                Command="{Binding RefreshCommand}"
+                ToolTip.Tip="{Binding Loc[common.refresh]}"
+                AutomationProperties.Name="{Binding Loc[common.refresh]}">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Grid.IsSharedSizeScope="True" RowDefinitions="Auto,Auto,Auto,*">
       <TextBlock Grid.Row="0"
-                 Margin="0,0,0,8"
+                 Margin="16,8,16,0"
                  TextWrapping="Wrap"
                  Opacity="0.8"
                  Text="{Binding StatusMessage}"
@@ -135,9 +103,9 @@
            (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2). -->
       <Border Grid.Row="1"
               Padding="10,8"
-              Margin="0,0,0,8"
-              CornerRadius="6"
-              Background="{DynamicResource AccentMutedBrush}"
+              Margin="12,8,12,0"
+              CornerRadius="{DynamicResource RadiusMedium}"
+              Background="{DynamicResource AccentSoftBrush}"
               IsVisible="{Binding HasMultipleSelected}">
         <StackPanel Orientation="Horizontal" Spacing="10">
           <TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{Binding SelectionSummaryText}" />
@@ -149,9 +117,16 @@
         </StackPanel>
       </Border>
 
+      <!-- The local rows have no Actions column, so the header drops it too. -->
+      <explorer:ListingHeader Grid.Row="2" ShowActions="False" />
+
+      <!-- Track: this listing's own width decides which columns the header and the rows drop
+           (D21, Explorer/ListingColumns.cs); no Actions column here, so the order is Modified, Size. -->
       <ListBox x:Name="LocalListing"
-               Grid.Row="2"
+               Grid.Row="3"
                Classes="driveListing"
+               explorer:ListingColumns.Track="True"
+               explorer:ListingColumns.HasActions="False"
                ItemsSource="{Binding Items}"
                ItemTemplate="{StaticResource LocalListRow}"
                DragDrop.AllowDrop="True"
@@ -162,33 +137,32 @@
       <!-- Empty state, mirroring the cloud pane's (docs/PLAN-UX-ROUND-3.md X3). No filter
            button: this pane has a search box and no kind chips, so clearing the box is the
            whole remedy and its own control is right there above the listing. -->
-      <StackPanel Grid.Row="2"
+      <StackPanel Grid.Row="3"
                   IsVisible="{Binding IsListingEmpty}"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  MaxWidth="320"
+                  MaxWidth="360"
                   Spacing="10">
         <Path Classes="icon"
               Data="{StaticResource IconFolder}"
-              Width="28"
-              Height="28"
-              Opacity="0.5"
+              Width="40"
+              Height="40"
+              Stroke="{DynamicResource TextTertiaryBrush}"
               HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding ListingEmptyTitle}"
-                   FontSize="15"
-                   FontWeight="Bold"
+        <TextBlock Classes="title"
+                   Text="{Binding ListingEmptyTitle}"
                    TextAlignment="Center"
                    HorizontalAlignment="Center" />
-        <TextBlock Text="{Binding ListingEmptyDetail}"
+        <TextBlock Classes="caption"
+                   Text="{Binding ListingEmptyDetail}"
                    TextWrapping="Wrap"
-                   TextAlignment="Center"
-                   Opacity="0.7" />
+                   TextAlignment="Center" />
       </StackPanel>
 
       <!-- Drop-target badge — mirrors CloudDropOverlay for this pane (docs/
            INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4). -->
       <Border x:Name="LocalDropOverlay"
-              Grid.Row="2"
+              Grid.Row="3"
               IsVisible="False"
               IsHitTestVisible="False"
               HorizontalAlignment="Center"
@@ -198,13 +172,19 @@
               CornerRadius="6"
               BorderThickness="1"
               BorderBrush="{DynamicResource AccentBrush}"
-              Background="{DynamicResource AccentMutedBrush}">
+              Background="{DynamicResource AccentSoftBrush}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Path Classes="icon" Data="{StaticResource IconDownload}" Width="14" Height="14" Stroke="{DynamicResource AccentBrush}" />
           <TextBlock x:Name="LocalDropOverlayText" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" />
         </StackPanel>
       </Border>
     </Grid>
-  </Grid>
+
+    <Border Grid.Row="2"
+            Padding="16,6"
+            BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,1,0,0">
+      <TextBlock Classes="caption" Text="{Binding FreeSpaceLabel}" />
+    </Border>
   </Grid>
 </UserControl>

@@ -29,7 +29,8 @@ public partial class CloudListings : UserControl
         // its own click tracking (RoutingStrategies.Bubble), so a same-strategy handler attached
         // on the Button never saw them at all — drag-and-drop never started, full stop. Attaching
         // at the ListBox with Tunnel runs this before that happens (docs/INTERFACE_IMPROVEMENT_PLAN.md
-        // Task 5).
+        // Task 5). The list rows are plain panels now and select on Tap through RowTap (RowGestures.cs); the
+        // tiles still wrap a Button, so the Tunnel registration stays correct for all of them.
         ListModeListing.AddHandler(InputElement.PointerPressedEvent, OnCloudRowPointerPressed, RoutingStrategies.Tunnel);
         ListModeListing.AddHandler(InputElement.PointerMovedEvent, _rowDrag.OnPointerMoved, RoutingStrategies.Tunnel);
 
@@ -50,8 +51,8 @@ public partial class CloudListings : UserControl
         // for Tunnel is attached to a phase the event never routes and is simply never called —
         // which is exactly what shipped, leaving the context menu's "Open" as the only way in.
         // (The pointer handlers above genuinely do tunnel: PointerPressedEvent routes both.)
-        // handledEventsToo, because the row and tile roots are Buttons and the gesture reaches them
-        // on the way up.
+        // handledEventsToo, because the tiles wrap a Button (and a row's own action buttons sit
+        // inside it) that may already have handled the gesture on its way up.
         foreach (var listing in new Control[] { ListModeListing, IconsModeListing, GalleryModeListing })
         {
             listing.AddHandler(InputElement.DoubleTappedEvent, OnCloudRowDoubleTapped, RoutingStrategies.Bubble, handledEventsToo: true);
@@ -73,9 +74,9 @@ public partial class CloudListings : UserControl
 
     /// <summary>
     /// Enter (or Space) on the focused row does what clicking it does: select a file, open a folder.
-    /// The ListBox gives arrow-key movement between rows for free, but activation is the row's own
-    /// Button, which is not focusable — making it focusable instead would put the row's five action
-    /// buttons into the tab order ahead of the next row.
+    /// The ListBox gives arrow-key movement between rows for free, but activation is not a ListBox
+    /// concept: the row's click is RowTap's, and its hover action buttons are deliberately not tab
+    /// stops, so Enter has to be handled here on the ListBox's focused item.
     ///
     /// Code-behind because it is a visual-tree concern: the key event, and which item the list has
     /// focused, are things the view knows and the view model deliberately does not.

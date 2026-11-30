@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="MyPersonalDrive.Views.Shell.StatusBar"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- The 30 px status bar (docs/PLAN-UX-ROUND-6.md C2, 03 §2.7): connection, current transfer, last CLI
+       command with its result, loading, and the CLI log toggle. Not wired into MainWindow until I1.
+       Every value comes from a ViewModel property (D15): the exit code and duration are
+       Console.LastExitCode / LastDuration, never read back out of the log text. -->
+  <UserControl.Styles>
+    <!-- Degraded has no .dot colour class of its own; the token exists, so the dot uses it here. -->
+    <Style Selector="Ellipse.dot.degraded">
+      <Setter Property="Fill" Value="{DynamicResource StatusDegradedBrush}" />
+    </Style>
+    <Style Selector="Border.vr">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource LineStrongBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Path.icon.glyph">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Height="{DynamicResource StatusBarHeight}"
+          Padding="12,0"
+          Background="{DynamicResource SidebarBrush}"
+          BorderBrush="{DynamicResource LineBrush}"
+          BorderThickness="0,1,0,0"
+          TextElement.FontSize="12"
+          TextElement.Foreground="{DynamicResource TextSecondaryBrush}">
+    <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+
+      <!-- Connection, then the current transfer (hidden when idle). -->
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal"
+                    Spacing="6"
+                    VerticalAlignment="Center"
+                    ToolTip.Tip="{Binding ConnectionStatusDescription}">
+          <!-- The dot is never the only signal: the label right next to it says the same thing. -->
+          <Ellipse Classes="dot"
+                   Classes.ok="{Binding IsOnline}"
+                   Classes.syncing="{Binding IsSyncing}"
+                   Classes.warn="{Binding IsRateLimited}"
+                   Classes.error="{Binding IsDisconnected}"
+                   Classes.degraded="{Binding IsDegraded}"
+                   AutomationProperties.Name="{Binding ConnectionStatusDescription}" />
+          <TextBlock VerticalAlignment="Center" Text="{Binding ConnectionStatus}" />
+          <Button Classes="statusbar"
+                  Command="{Binding StatusActionCommand}"
+                  IsVisible="{Binding IsConnectionActionable}"
+                  ToolTip.Tip="{Binding Loc[status.action.tooltip]}"
+                  Content="{Binding StatusActionLabel}" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal"
+                    Spacing="14"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding TransferQueue.HasActiveTransfer}">
+          <Border Classes="vr" />
+          <StackPanel Orientation="Horizontal"
+                      Spacing="6"
+                      VerticalAlignment="Center"
+                      AutomationProperties.Name="{Binding TransferQueue.CurrentTransferDescription}"
+                      ToolTip.Tip="{Binding TransferQueue.CurrentTransferDescription}">
+            <Path Classes="icon glyph"
+                  Data="{StaticResource IconUpload}"
+                  IsVisible="{Binding TransferQueue.IsUpload}" />
+            <Path Classes="icon glyph"
+                  Data="{StaticResource IconDownload}"
+                  IsVisible="{Binding !TransferQueue.IsUpload}" />
+            <TextBlock MaxWidth="180"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding TransferQueue.CurrentItemName}" />
+            <ProgressBar Classes="meter"
+                         Width="70"
+                         VerticalAlignment="Center"
+                         Minimum="0"
+                         Maximum="1"
+                         IsIndeterminate="{Binding TransferQueue.IsProgressIndeterminate}"
+                         Value="{Binding TransferQueue.CurrentProgress}" />
+            <TextBlock Classes="tnum"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding !TransferQueue.IsProgressIndeterminate}"
+                       Text="{Binding TransferQueue.CurrentProgress, StringFormat={}{0:P0}}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+
+      <!-- Last command. Takes the leftover width, so a long command ellipsizes instead of pushing the
+           toggle off the bar. Shown while one runs (spinner + the active command) or once one has
+           finished (glyph + command + exit code and duration). Avalonia has no middle ellipsis, so
+           the end is trimmed and the tooltip carries the whole line. -->
+      <Grid Grid.Column="1" ColumnDefinitions="Auto,*" Margin="14,0" VerticalAlignment="Center">
+        <Grid.IsVisible>
+          <MultiBinding Converter="{x:Static conv:BoolConverters.Or}">
+            <Binding Path="Console.IsCommandRunning" />
+            <Binding Path="Console.LastSucceeded" Converter="{x:Static conv:ObjectConverters.IsNotNull}" />
+          </MultiBinding>
+        </Grid.IsVisible>
+        <Border Grid.Column="0" Classes="vr" Margin="0,0,14,0" />
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding Console.IsCommandRunning}"
+                    ToolTip.Tip="{Binding Console.ActiveCommand}">
+          <ProgressBar Classes="meter"
+                       Width="40"
+                       VerticalAlignment="Center"
+                       IsIndeterminate="True"
+                       AutomationProperties.Name="{Binding Loc[statusbar.running]}" />
+          <TextBlock Classes="mono"
+                     MaxWidth="560"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Text="{Binding Console.ActiveCommand}" />
+          <TextBlock VerticalAlignment="Center" Text="{Binding Loc[statusbar.running]}" />
+        </StackPanel>
+
+        <Grid Grid.Column="1" ColumnDefinitions="Auto,Auto,Auto" VerticalAlignment="Center" HorizontalAlignment="Left"
+              ToolTip.Tip="{Binding Console.LastCommand}">
+          <Grid.IsVisible>
+            <MultiBinding Converter="{x:Static conv:BoolConverters.And}">
+              <Binding Path="Console.IsCommandRunning" Converter="{x:Static conv:BoolConverters.Not}" />
+              <Binding Path="Console.LastSucceeded" Converter="{x:Static conv:ObjectConverters.IsNotNull}" />
+            </MultiBinding>
+          </Grid.IsVisible>
+          <!-- Tick or cross, by the typed result. Named for assistive technology; colour is not the only cue. -->
+          <Path Grid.Column="0"
+                Classes="icon glyph"
+                Margin="0,0,6,0"
+                Data="{StaticResource IconCheck}"
+                Stroke="{DynamicResource StatusOkBrush}"
+                IsVisible="{Binding Console.LastSucceeded, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:True}}"
+                AutomationProperties.Name="{Binding Loc[transfer.done]}"
+                ToolTip.Tip="{Binding Loc[transfer.done]}" />
+          <Path Grid.Column="0"
+                Classes="icon glyph"
+                Margin="0,0,6,0"
+                Data="{StaticResource IconStatusFailed}"
+                Stroke="{DynamicResource StatusErrorBrush}"
+                IsVisible="{Binding Console.LastSucceeded, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:False}}"
+                AutomationProperties.Name="{Binding Loc[transfer.failed]}"
+                ToolTip.Tip="{Binding Loc[transfer.failed]}" />
+          <TextBlock Grid.Column="1"
+                     Classes="mono"
+                     MaxWidth="560"
+                     Margin="0,0,8,0"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis"
+                     Text="{Binding Console.LastCommand}" />
+          <TextBlock Grid.Column="2"
+                     Classes="tnum"
+                     VerticalAlignment="Center"
+                     Text="{Binding Console.LastResultText}" />
+        </Grid>
+      </Grid>
+
+      <!-- Loading. -->
+      <StackPanel Grid.Column="2"
+                  Orientation="Horizontal"
+                  Spacing="8"
+                  Margin="0,0,14,0"
+                  VerticalAlignment="Center"
+                  IsVisible="{Binding IsLoading}">
+        <ProgressBar Classes="meter"
+                     Width="40"
+                     VerticalAlignment="Center"
+                     IsIndeterminate="True"
+                     AutomationProperties.Name="{Binding Loc[common.loading]}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding Loc[common.loading]}" />
+      </StackPanel>
+
+      <!-- CLI log toggle. Chevron up while the log is closed, down while it is open. -->
+      <Button Grid.Column="3"
+              Classes="statusbar"
+              VerticalAlignment="Center"
+              Command="{Binding Console.ToggleCommandConsoleCommand}"
+              ToolTip.Tip="{Binding Loc[statusbar.clilog.tooltip]}"
+              AutomationProperties.Name="{Binding Loc[statusbar.clilog]}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Path Classes="icon glyph" Data="{StaticResource IconTerminal}" />
+          <TextBlock VerticalAlignment="Center" Text="{Binding Loc[statusbar.clilog]}" />
+          <Path Classes="icon glyph"
+                Data="{StaticResource IconChevronUp}"
+                IsVisible="{Binding !Console.IsCommandConsoleVisible}" />
+          <Path Classes="icon glyph"
+                Data="{StaticResource IconChevronDown}"
+                IsVisible="{Binding Console.IsCommandConsoleVisible}" />
+        </StackPanel>
+      </Button>
+    </Grid>
+  </Border>
+</UserControl>

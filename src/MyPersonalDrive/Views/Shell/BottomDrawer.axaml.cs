@@ -3,31 +3,31 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using MyPersonalDrive.ViewModels;
 
-namespace MyPersonalDrive.Views;
+namespace MyPersonalDrive.Views.Shell;
 
 /// <summary>
-/// The CLI activity console under the explorer. Markup, plus the resize handle's drag gesture
-/// (docs/PLAN-UX-ROUND-3.md X7) — pointer capture is a visual-tree concern the view model does not
+/// The drawer above the status bar with the Transfers and CLI log tabs (docs/PLAN-UX-ROUND-6.md, C6).
+/// Markup, plus the resize handle's drag gesture, moved here from the old console panel
+/// (docs/PLAN-UX-ROUND-3.md X7): pointer capture is a visual-tree concern the view model does not
 /// know about; it only receives the resulting height steps.
 /// </summary>
-public partial class ActivityConsolePanel : UserControl
+public partial class BottomDrawer : UserControl
 {
     private Point? _consoleResizeLastPoint;
 
-    public ActivityConsolePanel()
+    public BottomDrawer()
     {
         InitializeComponent();
 
-        // The console's own resize handle (docs/PLAN-UX-ROUND-3.md X7).
         ConsoleResizeHandle.PointerPressed += OnConsoleResizeStarted;
         ConsoleResizeHandle.PointerMoved += OnConsoleResizeMoved;
         ConsoleResizeHandle.PointerReleased += OnConsoleResizeFinished;
     }
 
     /// <summary>
-    /// Dragging the handle changes the console body's height. Pointer capture rather than a
-    /// window-level handler: without it the drag stops the moment the pointer leaves the 6px strip,
-    /// which is immediately.
+    /// Dragging the handle changes the drawer's height. Pointer capture rather than a window-level
+    /// handler: without it the drag stops the moment the pointer leaves the 6px strip, which is
+    /// immediately.
     /// </summary>
     private void OnConsoleResizeStarted(object? sender, PointerPressedEventArgs e)
     {
@@ -36,7 +36,7 @@ public partial class ActivityConsolePanel : UserControl
             return;
         }
 
-        // Measured against the window, not this panel: the drag resizes the panel, so a point
+        // Measured against the window, not this control: the drag resizes the drawer, so a point
         // relative to it would shift under the pointer on every step.
         _consoleResizeLastPoint = e.GetPosition(window);
         e.Pointer.Capture(ConsoleResizeHandle);
@@ -53,7 +53,7 @@ public partial class ActivityConsolePanel : UserControl
         var current = e.GetPosition(window);
         // One step per move rather than an absolute offset from the press: the view model clamps,
         // so an absolute delta would keep accumulating past the limit and the handle would then
-        // need that distance dragged back before the console moved again.
+        // need that distance dragged back before the drawer moved again.
         viewModel.Console.ResizeCommandConsole(current.Y - last.Y);
         _consoleResizeLastPoint = current;
         e.Handled = true;

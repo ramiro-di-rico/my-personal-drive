@@ -1,221 +1,414 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:MyPersonalDrive.Models"
              xmlns:syncVm="clr-namespace:MyPersonalDrive.ViewModels.Sync"
              x:Class="MyPersonalDrive.Views.SyncPanelView"
              x:DataType="syncVm:SyncPanelViewModel">
 
-  <!-- Lifted verbatim out of MainWindow.axaml's settings ScrollViewer, where sync was the last
-       section below the proton-drive executable path (docs/PLAN-UX-ROUND-2.md §5). First
-       UserControl in the codebase: MainWindow.axaml was the only view file, which is also why the
-       two breadcrumb bars are duplicated markup (§10). The extraction stops here on purpose. -->
-  <ScrollViewer>
-    <StackPanel Spacing="10" Margin="16">
-    <TextBlock FontSize="18" FontWeight="Bold" Text="{Binding Loc[sync.title]}" />
-    <Border Padding="16" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="6">
-      <StackPanel Spacing="12">
-        <TextBlock Opacity="0.8"
-                   TextWrapping="Wrap"
-                   Text="{Binding Loc[sync.intro]}" />
+  <!-- The Sync page of the Workspace shell (docs/PLAN-UX-ROUND-6.md, task C9; pack 03 section 3.6):
+       a page header, the automatic-sync banner, the provider chips and the pairs as one bordered
+       table. Every control the old card layout had is still here, bound to the same commands; the
+       ViewModels are untouched.
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="primary" Command="{Binding AddPairCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Path Classes="icon" Data="{StaticResource IconPlus}" />
-              <TextBlock Text="{Binding Loc[sync.addpair]}" />
-            </StackPanel>
-          </Button>
-          <Button Command="{Binding RefreshCommand}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Path Classes="icon" Data="{StaticResource IconRefresh}" />
-              <TextBlock Text="{Binding Loc[common.refresh]}" />
-            </StackPanel>
-          </Button>
+       Status is derived from the flags the pair already exposes, in this order of precedence:
+       busy, failed, conflicts, paused, otherwise idle. The glyph always sits next to a label, so
+       the colour is never the only signal. -->
+  <UserControl.Styles>
+    <!-- Status tones for the glyph and the label of a pair row (token brushes only). -->
+    <Style Selector="Path.icon.tone-syncing"><Setter Property="Stroke" Value="{DynamicResource StatusSyncingBrush}" /></Style>
+    <Style Selector="Path.icon.tone-error"><Setter Property="Stroke" Value="{DynamicResource StatusErrorBrush}" /></Style>
+    <Style Selector="Path.icon.tone-warn"><Setter Property="Stroke" Value="{DynamicResource StatusWarningBrush}" /></Style>
+    <Style Selector="Path.icon.tone-accent"><Setter Property="Stroke" Value="{DynamicResource AccentTextBrush}" /></Style>
+    <Style Selector="Path.icon.tone-muted"><Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" /></Style>
+    <Style Selector="TextBlock.tone-syncing"><Setter Property="Foreground" Value="{DynamicResource StatusSyncingBrush}" /></Style>
+    <Style Selector="TextBlock.tone-error"><Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" /></Style>
+    <Style Selector="TextBlock.tone-warn"><Setter Property="Foreground" Value="{DynamicResource StatusWarningBrush}" /></Style>
+    <Style Selector="TextBlock.tone-muted"><Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" /></Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*">
+
+    <!-- Page header: title, Refresh, and the one primary action of the page. -->
+    <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="20,18,20,14">
+      <TextBlock Grid.Column="0" Classes="pageTitle" VerticalAlignment="Center"
+                 Text="{Binding Loc[syncpage.title]}" />
+      <Button Grid.Column="1" Margin="0,0,8,0" Command="{Binding RefreshCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+          <TextBlock Text="{Binding Loc[common.refresh]}" VerticalAlignment="Center" />
         </StackPanel>
+      </Button>
+      <Button Grid.Column="2" Classes="primary" Command="{Binding AddPairCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Path Classes="icon" Data="{StaticResource IconPlus}" />
+          <TextBlock Text="{Binding Loc[sync.addpair]}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </Grid>
 
-        <!-- U7 (docs/PLAN-UX-ROUND-2.md §7): these toggles used to sit on the action row above,
-             immediately over the filter chips below, rendered as same-sized pills naming the same
-             providers — so two controls that do entirely different things (this one changes what
-             the app DOES, that one changes what you SEE) read as one. Both rows are now labelled
-             and given different affordances: a switch-shaped pill with a state dot here, flat
-             chips there. -->
-        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"
-                    IsVisible="{Binding HasVisibleAccountSyncToggles}">
-          <TextBlock Text="{Binding Loc[sync.autosync.label]}"
-                     FontSize="12"
-                     Opacity="0.7"
-                     VerticalAlignment="Center" />
-          <ItemsControl ItemsSource="{Binding VisibleAccountSyncToggles}">
-            <ItemsControl.Styles>
-              <Style Selector="Button.accountToggle">
-                <Setter Property="Padding" Value="10,4" />
-                <Setter Property="CornerRadius" Value="12" />
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentMutedBrush}" />
-              </Style>
-            </ItemsControl.Styles>
+    <ScrollViewer Grid.Row="1">
+      <StackPanel Margin="20,0,20,20" Spacing="14">
+
+        <!-- U7 (docs/PLAN-UX-ROUND-2.md section 7) still holds: this row changes what the app DOES
+             (one switch per account), the chips below change what you SEE, and they are labelled
+             and shaped differently. Hidden until an account is signed in. -->
+        <Border Background="{DynamicResource SubtleBrush}"
+                BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLarge}"
+                Padding="14,10"
+                IsVisible="{Binding HasVisibleAccountSyncToggles}">
+          <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="18">
+            <TextBlock Grid.Column="0" Classes="micro" VerticalAlignment="Center"
+                       Text="{Binding Loc[syncpage.automatic]}" />
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding VisibleAccountSyncToggles}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="18" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="syncVm:AccountSyncToggleViewModel">
+                  <ToggleSwitch IsChecked="{Binding IsRunning, Mode=OneWay}"
+                                Command="{Binding ToggleCommand}"
+                                OnContent="{Binding Label}"
+                                OffContent="{Binding Label}"
+                                VerticalAlignment="Center"
+                                ToolTip.Tip="{Binding ActionTooltip}"
+                                AutomationProperties.Name="{Binding ActionTooltip}"
+                                AutomationProperties.HelpText="{Binding StateText}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Grid.Column="2" Classes="caption"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center"
+                       TextAlignment="Right"
+                       TextTrimming="CharacterEllipsis"
+                       Text="{Binding Loc[syncpage.automatic.note]}"
+                       ToolTip.Tip="{Binding Loc[syncpage.automatic.note]}" />
+          </Grid>
+        </Border>
+
+        <!-- Filter by account (docs/PLAN-CLOUD-PROVIDERS.md P9). Hidden with a single account,
+             where every pair obviously belongs to it already. Two-way on IsActive: a click on the
+             chip already in force would otherwise leave it unchecked while the panel keeps it on. -->
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasProviderFilters}">
+          <TextBlock Classes="micro" VerticalAlignment="Center" Text="{Binding Loc[sync.show.label]}" />
+          <ItemsControl ItemsSource="{Binding ProviderFilters}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="8" />
+                <WrapPanel />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="syncVm:AccountSyncToggleViewModel">
-                <Button Classes="accountToggle"
-                        Command="{Binding ToggleCommand}"
-                        ToolTip.Tip="{Binding ActionTooltip}">
-                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" VerticalAlignment="Center">
-                      <Ellipse.Styles>
-                        <Style Selector="Ellipse.running">
-                          <Setter Property="Fill" Value="{DynamicResource StatusOkBrush}" />
-                        </Style>
-                        <Style Selector="Ellipse.stopped">
-                          <Setter Property="Fill" Value="{DynamicResource StatusOfflineBrush}" />
-                        </Style>
-                      </Ellipse.Styles>
-                      <Classes.running>
-                        <Binding Path="IsRunning" />
-                      </Classes.running>
-                      <Classes.stopped>
-                        <Binding Path="!IsRunning" />
-                      </Classes.stopped>
-                    </Ellipse>
-                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding StateText}" Opacity="0.6" VerticalAlignment="Center" />
-                  </StackPanel>
-                </Button>
+              <DataTemplate x:DataType="syncVm:ProviderFilterViewModel">
+                <ToggleButton Classes="chip"
+                              Margin="0,0,4,0"
+                              IsChecked="{Binding IsActive, Mode=TwoWay}"
+                              Command="{Binding ApplyCommand}"
+                              Content="{Binding LabelWithCount}"
+                              ToolTip.Tip="{Binding Loc[sync.filter.account.tooltip]}" />
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
 
-        <!-- Filter by account (docs/PLAN-CLOUD-PROVIDERS.md P9) — same chip idiom as the
-             browser's own "filter by type" row. Hidden with a single account, where every
-             pair obviously belongs to it already. -->
-        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding HasProviderFilters}">
-          <TextBlock Text="{Binding Loc[sync.show.label]}"
-                     FontSize="12"
-                     Opacity="0.7"
-                     VerticalAlignment="Center"
-                     Margin="0,0,0,6" />
-        <ItemsControl ItemsSource="{Binding ProviderFilters}">
-          <ItemsControl.Styles>
-            <Style Selector="Button.providerChip">
-              <Setter Property="Padding" Value="8,3" />
-              <Setter Property="FontSize" Value="12" />
-              <Setter Property="Margin" Value="0,0,6,6" />
-            </Style>
-            <Style Selector="Button.providerChip.active">
-              <Setter Property="Background" Value="{DynamicResource AccentMutedBrush}" />
-              <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
-              <Setter Property="FontWeight" Value="Bold" />
-            </Style>
-          </ItemsControl.Styles>
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate>
-              <WrapPanel />
-            </ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="syncVm:ProviderFilterViewModel">
-              <Button Classes="providerChip"
-                      Classes.active="{Binding IsActive}"
-                      Command="{Binding ApplyCommand}"
-                      Content="{Binding LabelWithCount}"
-                      ToolTip.Tip="{Binding Loc[sync.filter.account.tooltip]}" />
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        </StackPanel>
+        <!-- The pairs table. Columns 1.5* | 120 | * | 250 in the header and in every row, with the same
+             outer margins, so the two line up. -->
+        <Border BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLarge}"
+                ClipToBounds="True"
+                IsVisible="{Binding !HasNoPairs}">
+          <StackPanel>
+            <Border Background="{DynamicResource SubtleBrush}" Padding="16,8">
+              <Grid ColumnDefinitions="1.5*,120,*,250" ColumnSpacing="14">
+                <TextBlock Grid.Column="0" Classes="caption" FontWeight="Medium"
+                           Text="{Binding Loc[syncpage.column.folders]}" />
+                <TextBlock Grid.Column="1" Classes="caption" FontWeight="Medium"
+                           Text="{Binding Loc[syncpage.column.direction]}" />
+                <TextBlock Grid.Column="2" Classes="caption" FontWeight="Medium"
+                           Text="{Binding Loc[syncpage.column.status]}" />
+              </Grid>
+            </Border>
 
-        <ItemsControl ItemsSource="{Binding VisiblePairs}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="syncVm:SyncPairViewModel">
-              <Border Classes="hoverGroup" Padding="12" Margin="0,0,0,8" Background="{DynamicResource PanelBackgroundBrush}" CornerRadius="6">
-                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                  <StackPanel Grid.Column="0" Grid.Row="0" Spacing="4">
-                    <TextBlock FontSize="11"
-                               Opacity="0.6"
-                               FontWeight="Bold"
-                               Text="{Binding AccountLabel}"
-                               IsVisible="{Binding HasAccountLabel}" />
-                    <TextBlock FontWeight="Bold" Text="{Binding RemotePath}" />
-                    <TextBlock Opacity="0.7" TextWrapping="Wrap" Text="{Binding LocalPath}" />
-                    <TextBlock Opacity="0.6" Text="{Binding DirectionText}" />
-                    <TextBlock Text="{Binding StatusText}" />
-                    <Button Content="{Binding ConflictText}"
-                            IsVisible="{Binding HasConflicts}"
-                            Command="{Binding ResolveConflictsCommand}"
-                            HorizontalAlignment="Left"
-                            Foreground="{DynamicResource StatusWarningBrush}"
-                            ToolTip.Tip="{Binding Loc[sync.conflicts.tooltip]}" />
-                    <!-- The detail view comes first and the blind retry-all second, deliberately:
-                         the row used to offer only the second, so the user was asked to retry
-                         without ever being told what failed (docs/PLAN-UX-ROUND-2.md §6). -->
-                    <Button Content="{Binding FailureSummary}"
-                            IsVisible="{Binding HasFailures}"
-                            Command="{Binding ReviewFailuresCommand}"
-                            HorizontalAlignment="Left"
-                            Foreground="{DynamicResource StatusErrorBrush}"
-                            ToolTip.Tip="{Binding Loc[sync.failures.tooltip]}" />
-                    <Button Content="{Binding Loc[sync.retryfailed]}"
-                            IsVisible="{Binding HasFailures}"
-                            Command="{Binding RetryFailedCommand}"
-                            HorizontalAlignment="Left"
-                            ToolTip.Tip="{Binding Loc[sync.retryfailed.tooltip]}" />
-                  </StackPanel>
+            <ItemsControl ItemsSource="{Binding VisiblePairs}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="syncVm:SyncPairViewModel">
+                  <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                      <Grid ColumnDefinitions="1.5*,120,*,250" ColumnSpacing="14" Margin="16,12">
 
-                  <StackPanel Grid.Column="1" Grid.Row="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
-                    <Button Classes="rowAction" ToolTip.Tip="{Binding Loc[sync.preview.tooltip]}" AutomationProperties.Name="{Binding Loc[sync.preview.tooltip]}" Command="{Binding PreviewCommand}">
-                      <Path Classes="icon" Data="{StaticResource IconEye}" />
-                    </Button>
-                    <Button Classes="rowAction" ToolTip.Tip="{Binding Loc[sync.edit.tooltip]}" AutomationProperties.Name="{Binding Loc[sync.edit.tooltip]}" Command="{Binding EditCommand}">
-                      <Path Classes="icon" Data="{StaticResource IconPencil}" />
-                    </Button>
-                    <Button Classes="rowAction" ToolTip.Tip="{Binding Loc[menu.syncnow]}" AutomationProperties.Name="{Binding Loc[menu.syncnow]}" Command="{Binding SyncNowCommand}">
-                      <Path Classes="icon" Data="{StaticResource IconPlay}" />
-                    </Button>
-                    <Button Classes="rowAction" ToolTip.Tip="{Binding PauseTooltip}" AutomationProperties.Name="{Binding PauseTooltip}" Command="{Binding TogglePauseCommand}">
-                      <Panel>
-                        <Path Classes="icon" Data="{StaticResource IconPlay}" IsVisible="{Binding IsPaused}" />
-                        <Path Classes="icon" Data="{StaticResource IconPause}" IsVisible="{Binding !IsPaused}" />
-                      </Panel>
-                    </Button>
-                    <Button Classes="rowAction" ToolTip.Tip="{Binding Loc[sync.remove.tooltip]}" AutomationProperties.Name="{Binding Loc[sync.remove.tooltip]}" Command="{Binding RemoveCommand}">
-                      <Path Classes="icon" Data="{StaticResource IconTrash}" />
-                    </Button>
-                  </StackPanel>
+                        <!-- Folders: local path over remote path and the account it lives in. -->
+                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconLaptop}" />
+                            <TextBlock Grid.Column="1" Classes="section"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding LocalPath}"
+                                       ToolTip.Tip="{Binding LocalPath}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                            <Path Grid.Column="0" Classes="icon" Data="{StaticResource IconCloud}" />
+                            <TextBlock Grid.Column="1" Classes="caption"
+                                       VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis"
+                                       Text="{Binding RemotePath}"
+                                       ToolTip.Tip="{Binding RemotePath}" />
+                            <Border Grid.Column="2" Classes="badge muted"
+                                    IsVisible="{Binding HasAccountLabel}">
+                              <TextBlock Text="{Binding AccountLabel}" />
+                            </Border>
+                          </Grid>
+                        </StackPanel>
 
-                  <ProgressBar Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1"
-                               Margin="0,8,0,0"
-                               IsIndeterminate="True"
-                               IsVisible="{Binding IsBusy}" />
-                </Grid>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                        <!-- Direction: a glyph for the direction, then its label. -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                          <Panel VerticalAlignment="Center">
+                            <Path Classes="icon" Data="{StaticResource IconArrowUp}"
+                                  IsVisible="{Binding Direction, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:SyncDirection.LocalToRemote}}" />
+                            <Path Classes="icon" Data="{StaticResource IconArrowDown}"
+                                  IsVisible="{Binding Direction, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:SyncDirection.RemoteToLocal}}" />
+                            <Path Classes="icon" Data="{StaticResource IconSync}"
+                                  IsVisible="{Binding Direction, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static models:SyncDirection.TwoWay}}" />
+                          </Panel>
+                          <TextBlock Classes="secondary" VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis"
+                                     Text="{Binding DirectionText}" />
+                        </StackPanel>
 
-        <!-- Only with no pairs at all. This prompt used to be the panel's initial StatusMessage,
-             so it sat underneath three configured pairs telling the user to add their first one
-             (docs/PLAN-UX-ROUND-2.md §13). -->
-        <Border Padding="10"
-                Background="{DynamicResource ConsoleBackgroundBrush}"
-                CornerRadius="6"
-                IsVisible="{Binding HasNoPairs}">
-          <TextBlock TextWrapping="Wrap" Text="{Binding EmptyStateMessage}" Opacity="0.8" />
+                        <!-- Status: glyph and label, the pair's own status line as the detail, and a
+                             meter while a run is in flight. Exactly one of the five headers shows. -->
+                        <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsBusy}">
+                            <Path Grid.Column="0" Classes="icon tone-syncing" Data="{StaticResource IconStatusSyncing}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-syncing" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[sync.syncing]}"
+                                       ToolTip.Tip="{Binding Loc[sync.syncing]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsBusy" />
+                                <Binding Path="HasFailures" />
+                              </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-error" Data="{StaticResource IconStatusFailed}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-error" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.failed]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.failed]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsBusy" />
+                                <Binding Path="!HasFailures" />
+                                <Binding Path="HasConflicts" />
+                              </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-warn" Data="{StaticResource IconStatusConflict}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-warn" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.partiallysynced]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.partiallysynced]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsBusy" />
+                                <Binding Path="!HasFailures" />
+                                <Binding Path="!HasConflicts" />
+                                <Binding Path="IsPaused" />
+                              </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-muted" Data="{StaticResource IconPause}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-muted" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.paused]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.paused]}" />
+                          </Grid>
+                          <!-- Idle: the pair's own line is the label ("Up to date (time)", "Never
+                               synced", ...). The ViewModel does not expose which of those it is, so
+                               the glyph stays neutral rather than claiming a success. -->
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsBusy" />
+                                <Binding Path="!HasFailures" />
+                                <Binding Path="!HasConflicts" />
+                                <Binding Path="!IsPaused" />
+                              </MultiBinding>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-muted" Data="{StaticResource IconSync}" />
+                            <TextBlock Grid.Column="1" Classes="section" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding StatusText}"
+                                       ToolTip.Tip="{Binding StatusText}" />
+                          </Grid>
+
+                          <TextBlock Classes="caption" TextWrapping="Wrap" MaxLines="2"
+                                     TextTrimming="CharacterEllipsis"
+                                     Text="{Binding StatusText}"
+                                     ToolTip.Tip="{Binding StatusText}">
+                            <TextBlock.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                <Binding Path="IsBusy" />
+                                <Binding Path="HasFailures" />
+                                <Binding Path="HasConflicts" />
+                                <Binding Path="IsPaused" />
+                              </MultiBinding>
+                            </TextBlock.IsVisible>
+                          </TextBlock>
+                          <ProgressBar Classes="meter syncing"
+                                       IsIndeterminate="True"
+                                       MaxWidth="200"
+                                       HorizontalAlignment="Left"
+                                       IsVisible="{Binding IsBusy}" />
+                        </StackPanel>
+
+                        <!-- Actions. Resolve and Resume appear when they apply; Sync now is the standing
+                             action, except while the row already carries Resolve (the 250 px column
+                             has no room for both); the More menu always carries Sync now and the rest
+                             of the pair's commands. -->
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center">
+                          <Button Command="{Binding ResolveConflictsCommand}"
+                                  Content="{Binding ConflictText}"
+                                  IsVisible="{Binding HasConflicts}"
+                                  ToolTip.Tip="{Binding Loc[sync.conflicts.tooltip]}" />
+                          <Button Command="{Binding TogglePauseCommand}"
+                                  IsVisible="{Binding IsPaused}"
+                                  ToolTip.Tip="{Binding PauseTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <Path Classes="icon" Data="{StaticResource IconPlay}" />
+                              <TextBlock Text="{Binding Loc[menu.syncresume]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Button>
+                          <Button Classes="subtle" Command="{Binding SyncNowCommand}"
+                                  ToolTip.Tip="{Binding Loc[menu.syncnow]}">
+                            <Button.IsVisible>
+                              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!IsPaused" />
+                                <Binding Path="!HasConflicts" />
+                              </MultiBinding>
+                            </Button.IsVisible>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                              <Path Classes="icon" Data="{StaticResource IconSync}" />
+                              <TextBlock Text="{Binding Loc[syncpage.syncnow]}" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Button>
+                          <Button Classes="icon"
+                                  ToolTip.Tip="{Binding Loc[inspector.more.tooltip]}"
+                                  AutomationProperties.Name="{Binding Loc[inspector.more.tooltip]}">
+                            <Path Classes="icon" Data="{StaticResource IconMore}" />
+                            <Button.Flyout>
+                              <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                <MenuItem Header="{Binding Loc[menu.syncnow]}" Command="{Binding SyncNowCommand}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconSync}" /></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding Loc[sync.preview.tooltip]}" Command="{Binding PreviewCommand}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconEye}" /></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding Loc[sync.edit.tooltip]}" Command="{Binding EditCommand}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconPencil}" /></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding Loc[menu.syncpause]}" Command="{Binding TogglePauseCommand}"
+                                          IsVisible="{Binding !IsPaused}"
+                                          ToolTip.Tip="{Binding PauseTooltip}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconPause}" /></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding Loc[menu.syncresume]}" Command="{Binding TogglePauseCommand}"
+                                          IsVisible="{Binding IsPaused}"
+                                          ToolTip.Tip="{Binding PauseTooltip}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconPlay}" /></MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Header="{Binding Loc[sync.remove.tooltip]}" Command="{Binding RemoveCommand}">
+                                  <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconTrash}" /></MenuItem.Icon>
+                                </MenuItem>
+                              </MenuFlyout>
+                            </Button.Flyout>
+                          </Button>
+                        </StackPanel>
+                      </Grid>
+
+                      <!-- The failure review, as an inset panel under its pair. The detail view comes
+                           first and the blind retry-all second, deliberately: the row used to offer
+                           only the second, so the user was asked to retry without ever being told what
+                           failed (docs/PLAN-UX-ROUND-2.md section 6). The per-action decisions are
+                           still made in the failures dialog, which the first button opens. -->
+                      <Border Background="{DynamicResource SubtleBrush}"
+                              BorderBrush="{DynamicResource LineBrush}"
+                              BorderThickness="1"
+                              CornerRadius="{DynamicResource RadiusMedium}"
+                              Margin="16,0,16,12"
+                              Padding="12,8"
+                              IsVisible="{Binding HasFailures}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <Path Classes="icon tone-error" Data="{StaticResource IconWarning}" />
+                          <Button Command="{Binding ReviewFailuresCommand}"
+                                  Content="{Binding FailureSummary}"
+                                  ToolTip.Tip="{Binding Loc[sync.failures.tooltip]}" />
+                          <Button Classes="subtle" Command="{Binding RetryFailedCommand}"
+                                  Content="{Binding Loc[sync.retryfailed]}"
+                                  ToolTip.Tip="{Binding Loc[sync.retryfailed.tooltip]}" />
+                        </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </Border>
 
-        <Border Padding="10"
-                Background="{DynamicResource ConsoleBackgroundBrush}"
-                CornerRadius="6"
+        <!-- Only with no pairs at all. This prompt used to be the panel's initial StatusMessage, so it
+             sat underneath three configured pairs telling the user to add their first one
+             (docs/PLAN-UX-ROUND-2.md section 13). -->
+        <Border BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLarge}"
+                Padding="24,48"
+                IsVisible="{Binding HasNoPairs}">
+          <StackPanel Spacing="8" HorizontalAlignment="Center">
+            <Border Width="48" Height="48"
+                    HorizontalAlignment="Center"
+                    CornerRadius="{DynamicResource RadiusPill}"
+                    Background="{DynamicResource AccentSoftBrush}">
+              <Viewbox Width="24" Height="24">
+                <Path Classes="icon tone-accent" Data="{StaticResource IconSync}" />
+              </Viewbox>
+            </Border>
+            <TextBlock Classes="title" HorizontalAlignment="Center"
+                       Text="{Binding Loc[syncpage.empty.title]}" />
+            <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="420"
+                       Text="{Binding Loc[syncpage.empty.detail]}" />
+            <TextBlock Classes="caption" HorizontalAlignment="Center" TextAlignment="Center"
+                       TextWrapping="Wrap" MaxWidth="420"
+                       Text="{Binding EmptyStateMessage}" />
+            <Button Classes="primary" HorizontalAlignment="Center" Margin="0,8,0,0"
+                    Command="{Binding AddPairCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="icon" Data="{StaticResource IconPlus}" />
+                <TextBlock Text="{Binding Loc[sync.addpair]}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
+        <!-- The panel's own status line (add-pair outcomes, recovery notes, scheduler errors). -->
+        <Border Background="{DynamicResource SubtleBrush}"
+                BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusMedium}"
+                Padding="12,8"
                 IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-          <TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding StatusMessage}" />
         </Border>
       </StackPanel>
-    </Border>
-    </StackPanel>
-  </ScrollViewer>
+    </ScrollViewer>
+  </Grid>
 </UserControl>

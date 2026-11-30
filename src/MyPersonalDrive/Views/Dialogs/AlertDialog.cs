@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using MyPersonalDrive.Services.Localization;
 
 namespace MyPersonalDrive.Views.Dialogs;
@@ -22,30 +21,20 @@ public static class AlertDialog
     /// </summary>
     public static async Task ShowAsync(Window owner, string message)
     {
-        var ok = new Button { Content = Loc.T(StringKeys.Common.Ok), IsCancel = true, IsDefault = true, Width = 100 };
+        var ok = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Ok), 100));
+        ok.IsCancel = true;
+        ok.IsDefault = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.AlertTitle),
-            Width = 480,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 16,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { ok }
-                    }
-                }
-            }
-        };
+        // A rejection: the error glyph beside the title, so the notice never rests on colour alone.
+        var dialog = DialogParts.Window(
+            Loc.T(StringKeys.Dialog.AlertTitle),
+            480,
+            height: null,
+            DialogParts.Stack(
+                16,
+                DialogParts.Heading(Loc.T(StringKeys.Dialog.AlertTitle), DialogParts.Tone.Error),
+                DialogParts.Text(message),
+                DialogParts.Buttons(ok)));
 
         ok.Click += (_, _) => dialog.Close();
 

@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Layout;
 using MyPersonalDrive.Services.Localization;
 
 namespace MyPersonalDrive.Views.Dialogs;
@@ -19,32 +18,22 @@ public static class ConfirmDialog
     /// </summary>
     public static async Task<bool> ShowAsync(Window owner, string question)
     {
-        var yes = new Button { Content = Loc.T(StringKeys.Common.Continue), Width = 100 };
-        var no = new Button { Content = Loc.T(StringKeys.Common.Cancel), IsCancel = true, IsDefault = true, Width = 100 };
+        // The destructive answer takes the primary slot (the last one, in the accent) and keeps its
+        // wording; the safe answer stays the default button, so a stray Enter still picks it.
+        var yes = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Common.Continue), 100));
+        var no = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 100);
+        no.IsCancel = true;
+        no.IsDefault = true;
 
-        var dialog = new Window
-        {
-            Title = Loc.T(StringKeys.Dialog.ConfirmTitle),
-            Width = 480,
-            SizeToContent = SizeToContent.Height,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new StackPanel
-            {
-                Spacing = 16,
-                Margin = new Avalonia.Thickness(20),
-                Children =
-                {
-                    new TextBlock { Text = question, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                    new StackPanel
-                    {
-                        Orientation = Orientation.Horizontal,
-                        Spacing = 10,
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        Children = { yes, no }
-                    }
-                }
-            }
-        };
+        var dialog = DialogParts.Window(
+            Loc.T(StringKeys.Dialog.ConfirmTitle),
+            480,
+            height: null,
+            DialogParts.Stack(
+                16,
+                DialogParts.Heading(Loc.T(StringKeys.Dialog.ConfirmTitle), DialogParts.Tone.Warning),
+                DialogParts.Text(question),
+                DialogParts.Buttons(no, yes)));
 
         var confirmed = false;
         yes.Click += (_, _) =>

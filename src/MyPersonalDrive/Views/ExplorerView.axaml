@@ -2,37 +2,116 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              xmlns:views="clr-namespace:MyPersonalDrive.Views"
+             xmlns:shell="clr-namespace:MyPersonalDrive.Views.Shell"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
              x:Class="MyPersonalDrive.Views.ExplorerView"
-             x:DataType="vm:MainWindowViewModel">
-  <!-- Explorer view: breadcrumbs, folder browser, status panel and CLI activity log. -->
-  <Grid RowDefinitions="*,Auto">
-    <Grid x:Name="ExplorerColumnsGrid" Grid.Row="0" ColumnDefinitions="*,Auto,*,Auto">
-      <views:CloudPane Grid.Column="0" x:Name="CloudPaneView" />
+             x:DataType="vm:MainWindowViewModel"
+             KeyboardNavigation.TabNavigation="Local">
+  <!-- The Explorer page of the Workspace shell (docs/PLAN-UX-ROUND-6.md, task I1; pack 04 §1): the top bar,
+       the alert strip, the kind filters, then the content area, which is the cloud table, the optional
+       local pane and the inspector. The bottom drawer and the status bar are the window's, not this
+       page's. The alert strip is hosted here, directly under the top bar, and by MainWindow for the other
+       two pages (pack 04 §1 note).
 
-      <!-- Adjustable split between the cloud and local panes (docs/INTERFACE_IMPROVEMENT_PLAN.md
-           Task 3). Drag resizes both star-sized columns automatically; double-click resets them
-           to 50/50 via ExplorerSplitter_DoubleTapped (Avalonia's GridSplitter has no built-in
-           reset gesture). -->
+       Tab order (pack 04 §6) is TabIndex on the region roots below: top bar, filters, cloud table, local pane,
+       inspector. The sidebar before and the drawer and status bar after are MainWindow's. A TabIndex is only
+       compared with its siblings' inside a container that sets KeyboardNavigation.TabNavigation to Local;
+       in any other panel the children join the nearest container that does, and the numbers of two regions
+       would be sorted against each other. So this view, the content grid and every region root are Local. -->
+  <UserControl.Styles>
+    <!-- A 1 px LineBrush line in a 7 px hit area (pack 03 §2.6): the line is the template, so the hit
+         area stays invisible. Hover turns it AccentBrush at 2 px. -->
+    <Style Selector="GridSplitter.pane, Thumb.pane">
+      <Setter Property="Width" Value="7" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Panel Background="Transparent">
+            <Border x:Name="PaneLine"
+                    Width="1"
+                    HorizontalAlignment="Center"
+                    Background="{DynamicResource LineBrush}" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="GridSplitter.pane:pointerover /template/ Border#PaneLine, Thumb.pane:pointerover /template/ Border#PaneLine, Thumb.pane:focus-visible /template/ Border#PaneLine">
+      <Setter Property="Width" Value="2" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <shell:ExplorerTopBar Grid.Row="0"
+                          x:Name="TopBar"
+                          TabIndex="1"
+                          KeyboardNavigation.TabNavigation="Local" />
+
+    <views:AlertStrip Grid.Row="1" TabIndex="2" />
+
+    <views:KindFilterBar Grid.Row="2"
+                         TabIndex="3"
+                         KeyboardNavigation.TabNavigation="Local" />
+
+    <!-- Columns: cloud table, splitter, local pane, splitter, inspector. ExplorerSplitState owns columns 0
+         and 2 (the two stars). Column 4 is the inspector's, in pixels (InspectorWidth, persisted); it is 0
+         while the inspector is hidden, whether by the user or by D21's auto-close, which is why the code-behind
+         sets it rather than a binding. Column 3 is Auto, so it follows the splitter's visibility. -->
+    <Grid x:Name="ExplorerColumnsGrid"
+          Grid.Row="3"
+          TabIndex="4"
+          ColumnDefinitions="*,Auto,*,Auto,300"
+          KeyboardNavigation.TabNavigation="Local">
+      <views:CloudPane Grid.Column="0"
+                       x:Name="CloudPaneView"
+                       TabIndex="1"
+                       KeyboardNavigation.TabNavigation="Local" />
+
+      <!-- Adjustable split between the cloud and local panes (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3).
+           Drag resizes both star-sized columns automatically; double-click resets them to 50/50 via
+           ExplorerSplitter_DoubleTapped (Avalonia's GridSplitter has no built-in reset gesture). -->
       <GridSplitter x:Name="ExplorerSplitter"
                     Grid.Column="1"
-                    Width="6"
-                    Margin="4,16"
-                    HorizontalAlignment="Stretch"
-                    VerticalAlignment="Stretch"
-                    Background="{DynamicResource CardBackgroundBrush}"
-                    Cursor="SizeWestEast"
+                    Classes="pane"
+                    TabIndex="2"
                     ResizeDirection="Columns"
                     DoubleTapped="ExplorerSplitter_DoubleTapped"
+                    DragCompleted="ExplorerSplitter_DragCompleted"
                     IsVisible="{Binding IsLocalExplorerPanelVisible}"
-                    ToolTip.Tip="{Binding Loc[explorer.splitter.tooltip]}" />
+                    ToolTip.Tip="{Binding Loc[explorer.splitter.tooltip]}"
+                    AutomationProperties.Name="{Binding Loc[explorer.splitter.tooltip]}" />
 
-      <views:LocalPane Grid.Column="2" IsVisible="{Binding IsLocalExplorerPanelVisible}" x:Name="LocalPaneView" />
+      <views:LocalPane Grid.Column="2"
+                       x:Name="LocalPaneView"
+                       TabIndex="3"
+                       KeyboardNavigation.TabNavigation="Local"
+                       IsVisible="{Binding IsLocalExplorerPanelVisible}" />
 
-      <views:StatusPanel Grid.Column="3" IsVisible="{Binding IsStatusPanelVisible}" />
+      <!-- A Thumb, not a GridSplitter: a GridSplitter resizes the column before it and the one after it,
+           and with the local pane hidden the column before is the collapsed local column, so it could not
+           widen the inspector at all. The drag changes column 4 alone. -->
+      <Thumb x:Name="InspectorSplitter"
+             Grid.Column="3"
+             Classes="pane"
+             TabIndex="4"
+             Focusable="True"
+             IsVisible="False"
+             DragDelta="InspectorSplitter_DragDelta"
+             DragCompleted="InspectorSplitter_DragCompleted"
+             KeyDown="InspectorSplitter_KeyDown"
+             ToolTip.Tip="{Binding Loc[inspector.resize.tooltip]}"
+             AutomationProperties.Name="{Binding Loc[inspector.resize.tooltip]}" />
+
+      <explorer:Inspector Grid.Column="4"
+                          x:Name="InspectorPane"
+                          TabIndex="5"
+                          KeyboardNavigation.TabNavigation="Local"
+                          IsVisible="False" />
     </Grid>
 
-    <views:ActivityConsolePanel Grid.Row="1" />
-
-    <views:FilePreviewPanel Grid.Row="0" IsVisible="{Binding Preview.IsViewerVisible}" />
+    <views:FilePreviewPanel Grid.Row="3" TabIndex="5" IsVisible="{Binding Preview.IsViewerVisible}" />
   </Grid>
 </UserControl>

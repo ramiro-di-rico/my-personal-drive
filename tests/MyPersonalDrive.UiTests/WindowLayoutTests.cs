@@ -12,6 +12,7 @@ using MyPersonalDrive.Tests.Fakes;
 using MyPersonalDrive.ViewModels;
 using MyPersonalDrive.ViewModels.Sync;
 using MyPersonalDrive.Views;
+using MyPersonalDrive.Views.Explorer;
 using Xunit;
 
 namespace MyPersonalDrive.UiTests;
@@ -36,110 +37,8 @@ namespace MyPersonalDrive.UiTests;
 /// It does not replace looking at the app. Contrast, spacing, whether a colour reads as a warning —
 /// none of that is here, and none of it should be faked with a number.
 /// </summary>
-public class WindowLayoutTests : IDisposable
+public class WindowLayoutTests : UiTestBase
 {
-    private const double WindowWidth = 1280;
-    private const double WindowHeight = 800;
-
-    private readonly string _tempAppData = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests").FullName;
-    private readonly string? _originalAppData;
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"mypersonaldrive-ui-{Guid.NewGuid():N}.db");
-
-    public WindowLayoutTests()
-    {
-        _originalAppData = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _tempAppData);
-    }
-
-    public void Dispose()
-    {
-        // Closed, or its fire-and-forget refreshes keep posting to the shared dispatcher and run
-        // inside the *next* test's pump — which empties that test's listing and reads as a keyboard
-        // that does not work. Every one of these tests passes alone; four of them failed together
-        // until this line existed.
-        _shown?.Close();
-        _shown = null;
-
-        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _originalAppData);
-        SqliteConnection.ClearAllPools();
-        try
-        {
-            Directory.Delete(_tempAppData, recursive: true);
-            File.Delete(_dbPath);
-        }
-        catch (IOException)
-        {
-        }
-    }
-
-    /// <summary>The fake CLI behind the window built by <see cref="Show"/>, for seeding a listing.</summary>
-    protected FakeCliExecutor Executor { get; private set; } = new();
-
-    private MainWindowViewModel BuildViewModel()
-    {
-        new AppSettingsService().Save(new AppSettings
-        {
-            CliPath = "/usr/bin/proton-drive",
-            IsAuthenticated = true,
-        });
-
-        Executor = new FakeCliExecutor();
-        var provider = new ProtonDriveProvider(new ProtonDriveService(Executor));
-        var syncStore = new SyncStateStore(_dbPath);
-        var syncExecutor = new SyncExecutor(provider.Operations, syncStore, new LocalScanner(), new RemoteScanner(provider));
-
-        return new MainWindowViewModel(
-            provider,
-            new DriveCacheService(Path.Combine(_tempAppData, "cache.db")),
-            new AppSettingsService(),
-            new SyncPanelViewModel(syncStore, syncExecutor, new SyncCrashRecovery(syncStore)));
-    }
-
-    /// <summary>
-    /// A window carrying a real view model, shown and laid out. Deliberately not <c>Show()</c>n
-    /// through the normal startup path: <c>OnOpened</c> would run <c>InitializeAsync</c> against
-    /// the fake CLI and leave the listing at whatever that returned, and these tests want to place
-    /// their own rows.
-    /// </summary>
-    private MainWindow? _shown;
-
-    protected (MainWindow Window, MainWindowViewModel ViewModel) Show()
-    {
-        var viewModel = BuildViewModel();
-        var window = new MainWindow
-        {
-            DataContext = viewModel,
-            Width = WindowWidth,
-            Height = WindowHeight,
-        };
-
-        window.Show();
-        Layout(window);
-        _shown = window;
-        return (window, viewModel);
-    }
-
-    protected static void Layout(Window window) => Layout(window, WindowWidth);
-
-    /// <summary>
-    /// Lays the window out at an explicit width. Setting <c>Window.Width</c> alone is not enough
-    /// here: these tests measure and arrange by hand, so the size they pass is the size that
-    /// counts, and a narrow-window test that only set the property was still arranged at 1280.
-    /// </summary>
-    protected static void Layout(Window window, double width)
-    {
-        window.Measure(new Avalonia.Size(width, WindowHeight));
-        window.Arrange(new Avalonia.Rect(0, 0, width, WindowHeight));
-        window.UpdateLayout();
-    }
-
-    private static T Named<T>(Window window, string name) where T : Control
-        => window.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
-
-    private static DriveItem RemoteItem(string name, bool isFolder = false)
-        => new($"/my-files/{name}", name, IsFolder: isFolder, Size: 1024,
-            ModifiedAt: new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-
     /// <summary>
     /// The defect: the local pane's rows stopped at the end of their own text, so Size and Modified
     /// landed at a different x on every line and the hover highlight covered the name only. The
@@ -170,14 +69,16 @@ public class WindowLayoutTests : IDisposable
         // wide enough to hide the defect. It did, in the first draft of this test — with one short
         // row and 40px of slack, the buggy layout passed.
         var item = listing.GetVisualDescendants().OfType<ListBoxItem>().First();
-        var row = listing.GetVisualDescendants().OfType<Button>()
-            .First(button => button.Classes.Contains("hoverGroup"));
+        // C3: the row root is a plain Border (class "tableRow") now, not a Button. The assertion is
+        // unchanged: the row is as wide as its slot, whatever its root element is.
+        var row = listing.GetVisualDescendants().OfType<Border>()
+            .First(border => border.Classes.Contains("tableRow"));
 
         Assert.True(
             Math.Abs(row.Bounds.Width - item.Bounds.Width) < 1,
-            $"A row is {row.Bounds.Width:0}px inside a {item.Bounds.Width:0}px item. Fluent's Button aligns " +
-            "itself Left, so a row whose root is a Button needs HorizontalAlignment=\"Stretch\" or it hugs " +
-            "its own text — and then Size and Modified land at a different x on every line.");
+            $"A row is {row.Bounds.Width:0}px inside a {item.Bounds.Width:0}px item. A row that is not " +
+            "stretched to its slot (a Button root aligns itself Left) hugs its own text — and then Size " +
+            "and Modified land at a different x on every line.");
     }
 
     /// <summary>
@@ -262,20 +163,27 @@ public class WindowLayoutTests : IDisposable
         Layout(window);
 
         var listing = Named<ListBox>(window, "ListModeListing");
-        var row = listing.GetVisualDescendants().OfType<Grid>()
-            .First(grid => grid.Classes.Contains("hoverGroup"));
+        var row = listing.GetVisualDescendants().OfType<Border>()
+            .First(border => border.Classes.Contains("tableRow"));
 
         Assert.True(
             row.Bounds.Width > listing.Bounds.Width - 40,
-            $"The row grid is {row.Bounds.Width:0}px inside a {listing.Bounds.Width:0}px listing.");
+            $"The row is {row.Bounds.Width:0}px inside a {listing.Bounds.Width:0}px listing.");
 
-        // The name button stops short of the row, and that is the reserved strip.
-        var nameButton = row.GetVisualDescendants().OfType<Button>().First();
-        Assert.True(nameButton.Bounds.Width < row.Bounds.Width);
+        // C3: the name was a button that stopped short of the row; it is a text block in the Name
+        // column now, and what stops it short is the reserved Actions column (124 wide) plus the
+        // columns before it. Same decision, same assertion: the strip on the right is reserved
+        // inside the full-width row, not a gap left by a row that hugs its content.
+        var rightmostText = row.GetVisualDescendants().OfType<TextBlock>()
+            .Where(text => text.IsEffectivelyVisible && text.Bounds.Width > 0)
+            .Max(text => ((Visual)text).TranslatePoint(new Avalonia.Point(text.Bounds.Width, 0), row)!.Value.X);
+        Assert.True(
+            rightmostText <= row.Bounds.Width - 124,
+            $"The row's text reaches {rightmostText:0}px into a {row.Bounds.Width:0}px row, so the strip reserved for the hover actions is not there.");
     }
 
     /// <summary>
-    /// docs/PLAN-SYNC-VISIBILITY.md S6. The badge sits inside the name button, beside a name that
+    /// docs/PLAN-SYNC-VISIBILITY.md S6. The badge sits in its own Sync column (C3: it used to share the name button), beside a name that
     /// is already trimmed to fit (docs/PLAN-UX-ROUND-4.md Y5) — so the thing to check is that at a
     /// narrow width the badge is still fully on screen and the name still has room, rather than the
     /// badge being pushed out of the pane or squeezing the name to nothing. Only this project can
@@ -291,10 +199,18 @@ public class WindowLayoutTests : IDisposable
             node.SyncStatus = SyncNodeStatus.Syncing;
         }
 
-        Layout(window, 640);
+        // C3: 960 is the app's MinWidth, with the inspector closed (I1: the Workspace shell's inspector,
+        // which D21 would close by itself at this width anyway; closed here explicitly so the test does not
+        // lean on that). The test used to squeeze the window to 640, which left the old pane ~340 px wide;
+        // the table has 462 px of fixed columns when it has them all, so a pane that narrow has no room for
+        // any Name by construction and says nothing about the badge. 960 is the narrowest pane the table is
+        // designed for (see the open question in the C3 hand-off); with the split open the pane is about
+        // 360 px there, which is where C3b's column hiding keeps Name at 160.
+        viewModel.IsStatusPanelVisible = false;
+        Layout(window, 960);
 
         var listing = Named<ListBox>(window, "ListModeListing");
-        var row = listing.GetVisualDescendants().OfType<Grid>().First(grid => grid.Classes.Contains("hoverGroup"));
+        var row = listing.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("tableRow"));
         var badge = row.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
             .Single(path => path.GetValue(Avalonia.Automation.AutomationProperties.NameProperty) is { Length: > 0 });
         var name = row.GetVisualDescendants().OfType<TextBlock>().First();
@@ -306,25 +222,180 @@ public class WindowLayoutTests : IDisposable
         Assert.True(
             badgeRight <= listing.Bounds.Width,
             $"The badge ends {badgeRight:0}px into a {listing.Bounds.Width:0}px listing, so it is off the pane.");
+
+        // The Sync column is its own column: the badge starts where the trimmed name ends or later.
+        var badgeLeft = ((Visual)badge).TranslatePoint(new Avalonia.Point(0, 0), row)!.Value.X;
+        var nameRight = ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width, 0), row)!.Value.X;
+        Assert.True(badgeLeft >= nameRight, $"The badge starts at {badgeLeft:0}px but the name ends at {nameRight:0}px, so they overlap.");
+    }
+
+    /// <summary>
+    /// C3 moved the plain click off the name Button and onto the row surface (RowTap), so what the
+    /// Button's Click used to give for free is worth a real pointer: a click selects just that row, a
+    /// Ctrl-click adds one and a Shift-click takes the range (consumed on the press at the listing, so
+    /// the tap that follows must not collapse them), a click on a hover action runs the action and
+    /// does not also select the row, and a double click opens the folder. The view-model suites pin
+    /// what each of those does; only the window can say the right gesture reaches it.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task APointerOnARemoteRow_SelectsAndMultiSelectsAsItDidOnTheNameButton()
+    {
+        var (window, viewModel) = Show();
+
+        // Let the window's own startup load finish before placing rows (see KeyboardTests.ShowWithRows):
+        // its fire-and-forget refresh would otherwise empty the listing under the first pump.
+        for (var i = 0; i < 50 && viewModel.IsLoading; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        viewModel.DisplayItems([RemoteItem("Alpha", isFolder: true), RemoteItem("beta.txt"), RemoteItem("gamma.txt")]);
+        Layout(window);
+
+        var listing = Named<ListBox>(window, "ListModeListing");
+        var rows = listing.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("tableRow")).ToList();
+        Assert.Equal(3, rows.Count);
+
+        Avalonia.Point NameOf(Border row)
+        {
+            var name = row.GetVisualDescendants().OfType<TextBlock>().First();
+            return ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width / 2, name.Bounds.Height / 2), window)!.Value;
+        }
+
+        void Click(Avalonia.Point at, Avalonia.Input.RawInputModifiers modifiers = Avalonia.Input.RawInputModifiers.None)
+        {
+            Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        string Selected() => string.Join(",", viewModel.RootItems.Where(node => node.IsSelected).Select(node => node.DisplayName));
+
+        Click(NameOf(rows[1]));
+        Assert.Equal("beta.txt", Selected());
+
+        Click(NameOf(rows[2]), Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal("beta.txt,gamma.txt", Selected());
+
+        // The Ctrl-click moved the anchor to gamma, so the range runs from there up to Alpha.
+        Click(NameOf(rows[0]), Avalonia.Input.RawInputModifiers.Shift);
+        Assert.Equal("Alpha,beta.txt,gamma.txt", Selected());
+
+        // A plain click collapses a multi-selection to the one row, as the Button's Click did.
+        Click(NameOf(rows[2]));
+        Assert.Equal("gamma.txt", Selected());
+
+        // The hover actions exist only while the row is pointed at or selected: gamma.txt is
+        // selected, beta.txt is neither, and pointing at it brings its actions in without moving a column.
+        var betaActions = rows[1].GetVisualDescendants().OfType<StackPanel>().Single(panel => panel.Classes.Contains("rowActions"));
+        Assert.False(betaActions.IsVisible, "The hover actions are showing on a row nobody is pointing at.");
+        Avalonia.Headless.HeadlessWindowExtensions.MouseMove(window, NameOf(rows[1]));
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(betaActions.IsVisible, "Pointing at a row did not show its actions.");
+
+        // A right click opens the row's context menu (it lives on the row root now) and does not select.
+        Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, NameOf(rows[1]), Avalonia.Input.MouseButton.Right);
+        Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, NameOf(rows[1]), Avalonia.Input.MouseButton.Right);
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        Assert.True(rows[1].ContextMenu!.IsOpen, "A right click on the row did not open its context menu.");
+        rows[1].ContextMenu!.Close();
+        Assert.Equal("gamma.txt", Selected());
+
+        // A double click opens: the folder row navigates into itself (the listing handles DoubleTapped,
+        // untouched by the move off the Button).
+        Click(NameOf(rows[0]));
+        Click(NameOf(rows[0]));
+        Assert.EndsWith("Alpha", viewModel.CurrentPath);
+        await Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The local pane's rows moved off their Button the same way (RowTap, from the row template, with
+    /// no change to LocalPane's code-behind): a click selects the row, a Ctrl-click adds one.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task APointerOnALocalRow_SelectsAndMultiSelects()
+    {
+        var (window, viewModel) = Show();
+
+        // Let the window's own startup work finish first, or its navigation replaces the rows below.
+        for (var i = 0; i < 50 && viewModel.IsLoading; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        var folder = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests.LocalClick").FullName;
+        for (var i = 0; i < 3; i++)
+        {
+            Directory.CreateDirectory(Path.Combine(folder, $"dir-{i}"));
+        }
+
+        await viewModel.LocalExplorer.NavigateAsync(folder);
+        Layout(window);
+
+        var listing = Named<ListBox>(window, "LocalListing");
+        var rows = listing.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("tableRow")).ToList();
+        Assert.Equal(3, rows.Count);
+
+        Avalonia.Point NameOf(Border row)
+        {
+            var name = row.GetVisualDescendants().OfType<TextBlock>().First();
+            return ((Visual)name).TranslatePoint(new Avalonia.Point(name.Bounds.Width / 2, name.Bounds.Height / 2), window)!.Value;
+        }
+
+        void Click(Avalonia.Point at, Avalonia.Input.RawInputModifiers modifiers = Avalonia.Input.RawInputModifiers.None)
+        {
+            Avalonia.Headless.HeadlessWindowExtensions.MouseDown(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Headless.HeadlessWindowExtensions.MouseUp(window, at, Avalonia.Input.MouseButton.Left, modifiers);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        string Selected() => string.Join(",", viewModel.LocalExplorer.Items.Where(node => node.IsSelected).Select(node => node.DisplayName));
+
+        Click(NameOf(rows[0]));
+        Assert.Equal("dir-0", Selected());
+        Click(NameOf(rows[2]), Avalonia.Input.RawInputModifiers.Control);
+        Assert.Equal("dir-0,dir-2", Selected());
+        Click(NameOf(rows[1]));
+        Assert.Equal("dir-1", Selected());
     }
 
     /// <summary>
     /// docs/PLAN-COMPACT-VIEW.md. The strip replaces the window rather than joining it, so the
-    /// thing worth measuring is that the rest is genuinely gone — the header, the view tabs and the
-    /// active view. A view-model test can only see the bool.
+    /// thing worth measuring is that the rest is genuinely gone — the whole Workspace shell: the sidebar,
+    /// the top bar, the active page and the status bar (it used to be the header, the view tabs and the
+    /// active view). A view-model test can only see the bool.
     /// </summary>
     [AvaloniaFact]
     public async Task CompactMode_LeavesTheStripAndNothingElse()
     {
-        var (window, viewModel) = Show();
-        var tab = window.GetVisualDescendants().OfType<TextBlock>()
-            .First(block => block.Text == Localizer.Instance.T(StringKeys.Nav.Explorer));
-        Assert.True(tab.IsEffectivelyVisible);
+        // The drawer open as well, so it is one of the things that has to go.
+        var (window, viewModel) = Show(settings => settings.ShowCommandConsole = true);
+
+        // One probe in each part of the shell. The Sync nav label stood in for the old "Explorer" tab:
+        // a piece of text only the full window has.
+        var syncLabel = window.GetVisualDescendants().OfType<TextBlock>()
+            .First(block => block.Text == Localizer.Instance.T(StringKeys.Nav.Sync));
+        var sidebar = Named<Control>(window, "SidebarHost");
+        var topBar = Named<Control>(window, "TopBar");
+        var statusBar = window.GetVisualDescendants().OfType<MyPersonalDrive.Views.Shell.StatusBar>().Single();
+        var drawer = window.GetVisualDescendants().OfType<MyPersonalDrive.Views.Shell.BottomDrawer>().Single();
+        var explorer = ExplorerOf(window);
+        Assert.All(
+            new Control[] { syncLabel, sidebar, topBar, statusBar, drawer, explorer },
+            probe => Assert.True(probe.IsEffectivelyVisible, $"{probe.GetType().Name} is not on screen in the full window, so this test would prove nothing."));
 
         await viewModel.ToggleCompactModeCommand.ExecuteAsync();
         Layout(window, CompactWidth);
 
-        Assert.False(tab.IsEffectivelyVisible, "The view tabs are still on screen, so the window did not collapse.");
+        Assert.False(syncLabel.IsEffectivelyVisible, "The sidebar's nav is still on screen, so the window did not collapse.");
+        Assert.False(sidebar.IsEffectivelyVisible, "The sidebar is still on screen in compact mode.");
+        Assert.False(topBar.IsEffectivelyVisible, "The explorer's top bar is still on screen in compact mode.");
+        Assert.False(statusBar.IsEffectivelyVisible, "The status bar is still on screen in compact mode.");
+        Assert.False(drawer.IsEffectivelyVisible, "The bottom drawer is still on screen in compact mode.");
+        Assert.False(explorer.IsEffectivelyVisible, "The active page is still on screen in compact mode.");
         Assert.NotNull(ExpandButton(window));
     }
 
@@ -393,5 +464,239 @@ public class WindowLayoutTests : IDisposable
             .ToList();
 
         Assert.Contains(SyncStatusPresenter.Describe(SyncNodeStatus.Failed), named);
+    }
+
+    // ---- Narrow listings (task C3b, decision D21) ----
+
+    /// <summary>
+    /// The cloud listing the way the shell will compose it: a ListingHeader above a CloudListings
+    /// under one shared-size scope, in a pane exactly <paramref name="width"/> wide. A standalone
+    /// host, because at this task's time CloudPane does not place the header yet (I1 does).
+    /// </summary>
+    private (Window Host, ListingHeader Header, ListBox Listing) HostCloudListing(MainWindowViewModel viewModel, double width, params DriveItem[] items)
+    {
+        var header = new ListingHeader();
+        var listings = new CloudListings();
+        Avalonia.Controls.Grid.SetRow(listings, 1);
+        var grid = new Avalonia.Controls.Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        Avalonia.Controls.Grid.SetIsSharedSizeScope(grid, true);
+        grid.Children.Add(header);
+        grid.Children.Add(listings);
+        var host = HostWindow(grid, width, viewModel);
+
+        // After the host is shown: showing a window runs the dispatcher, which runs the main window's
+        // pending first refresh, which would empty a listing filled before it (see Dispose).
+        viewModel.DisplayItems(items);
+        Settle(host);
+        return (host, header, Named<ListBox>(host, "ListModeListing"));
+    }
+
+    /// <summary>The local pane alone (its own header and listing) in a pane exactly <paramref name="width"/> wide.</summary>
+    private (Window Host, ListingHeader Header, ListBox Listing) HostLocalPane(MainWindowViewModel viewModel, double width)
+    {
+        var host = HostWindow(new LocalPane(), width, viewModel);
+        Settle(host);
+        var header = host.GetVisualDescendants().OfType<ListingHeader>().Single();
+        return (host, header, Named<ListBox>(host, "LocalListing"));
+    }
+
+    /// <summary>
+    /// A full-size window whose content is wrapped in a box exactly <paramref name="width"/> wide, so a
+    /// test can resize "the pane" (<see cref="ResizePane"/>); a headless window cannot be resized
+    /// after it is shown. MainWindow.axaml includes the row and listing styles itself, so a host
+    /// window of these tests has to as well.
+    /// </summary>
+    private Window HostWindow(Control content, double width, object viewModel)
+    {
+        var host = new Window
+        {
+            Width = WindowWidth,
+            Height = 600,
+            Content = new Border { Width = width, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, Child = content },
+            DataContext = viewModel,
+        };
+        host.Styles.Add(new Avalonia.Markup.Xaml.Styling.StyleInclude(new Uri("avares://MyPersonalDrive/"))
+        {
+            Source = new Uri("avares://MyPersonalDrive/Views/Styles/ExplorerStyles.axaml"),
+        });
+        host.Show();
+        Hosts.Add(host);
+        return host;
+    }
+
+    private static void ResizePane(Window host, double width)
+    {
+        ((Border)host.Content!).Width = width;
+        Settle(host);
+    }
+
+    /// <summary>
+    /// A listing decides its columns from its own width during layout, which invalidates the rows'
+    /// columns, so one pass is not enough: lay out until nothing moves.
+    /// </summary>
+    private static void Settle(Window host)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            Layout(host);
+        }
+    }
+
+    // FirstRowCells, HeaderCells, ColumnWidths and CellIn moved to UiTestBase (I2): the Workspace tests read
+    // the same grids inside the real window.
+
+    private static async Task SeedLocalListing(MainWindowViewModel viewModel)
+    {
+        var folder = Directory.CreateTempSubdirectory("MyPersonalDrive.UiTests.Narrow").FullName;
+        for (var i = 0; i < 6; i++)
+        {
+            File.WriteAllText(Path.Combine(folder, $"a-fairly-long-local-file-name-{i:00}.txt"), "x");
+        }
+
+        await viewModel.LocalExplorer.NavigateAsync(folder);
+    }
+
+    /// <summary>
+    /// What D21 asks of the cloud listing at each step: Name keeps its 160 px, the columns drop in the
+    /// order Modified, Actions, Size, and the header's columns are exactly the rows' columns, so the
+    /// cells line up to the pixel. Compared as column widths and as the grids' x, which is all a cell's
+    /// x is made of.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData(700, false, false, false)]
+    [InlineData(520, true, false, false)]
+    [InlineData(420, true, true, false)]
+    [InlineData(300, true, true, true)]
+    public void TheCloudListing_DropsModifiedThenActionsThenSize_AndKeepsNameReadable(double width, bool modifiedGone, bool actionsGone, bool sizeGone)
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, width,
+            RemoteItem("a-very-long-file-name-that-will-certainly-be-trimmed.txt"), RemoteItem("Development", isFolder: true));
+        Settle(host);
+
+        var rowCells = FirstRowCells(listing);
+        var headerCells = HeaderCells(header);
+        var name = rowCells.Children.OfType<TextBlock>().First();
+
+        Assert.True(name.Bounds.Width >= 160, $"At {width} px the name is {name.Bounds.Width:0.#} px wide; D21 says never under 160.");
+
+        Assert.Equal(modifiedGone, ColumnWidths(rowCells)[3] == 0);
+        Assert.Equal(sizeGone, ColumnWidths(rowCells)[4] == 0);
+        Assert.Equal(actionsGone, ColumnWidths(rowCells)[5] == 0);
+        Assert.Equal(!modifiedGone, CellIn(rowCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(rowCells, 4).IsEffectivelyVisible);
+        Assert.Equal(!actionsGone, CellIn(rowCells, 5).IsEffectivelyVisible);
+        Assert.True(CellIn(rowCells, 2).IsEffectivelyVisible, "Sync always stays.");
+
+        // The header hides the same columns and its columns are the rows' columns.
+        Assert.Equal(ColumnWidths(rowCells), ColumnWidths(headerCells));
+        Assert.Equal(!modifiedGone, CellIn(headerCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(headerCells, 4).IsEffectivelyVisible);
+        var headerX = ((Visual)headerCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        var rowX = ((Visual)rowCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        Assert.Equal(headerX, rowX);
+
+        // And the labels inside the cells: "Modified" starts where the row's timestamps start and "Size"
+        // ends where the row's sizes end. (A hidden sort arrow that still counted in the header's
+        // measure used to push "Size" 17 px left of its column; the arrows are bound for that reason.)
+        double X(Visual visual, double offset = 0) => visual.TranslatePoint(new Avalonia.Point(offset, 0), host)!.Value.X;
+        var headerLabels = header.GetVisualDescendants().OfType<TextBlock>().ToList();
+        if (!modifiedGone)
+        {
+            Assert.Equal(X(CellIn(rowCells, 3)), X(headerLabels.Single(t => t.Name == "ModifiedLabel")), precision: 0);
+        }
+
+        if (!sizeGone)
+        {
+            var sizeLabel = headerLabels.Single(t => t.Name == "SizeLabel");
+            Assert.Equal(X(CellIn(rowCells, 4), CellIn(rowCells, 4).Bounds.Width), X(sizeLabel, sizeLabel.Bounds.Width), precision: 0);
+        }
+
+        Assert.Equal(ColumnWidths(rowCells).Sum(), rowCells.Bounds.Width, precision: 3);
+        Assert.Equal(width, listing.Bounds.Width, precision: 0);
+    }
+
+    /// <summary>The local listing has no Actions column: it drops Modified, then Size, and Name keeps its 160 px.</summary>
+    [AvaloniaTheory]
+    [InlineData(700, false, false)]
+    [InlineData(420, true, false)]
+    [InlineData(300, true, true)]
+    public async Task TheLocalListing_DropsModifiedThenSize_AndKeepsNameReadable(double width, bool modifiedGone, bool sizeGone)
+    {
+        var (window, viewModel) = Show();
+        await SeedLocalListing(viewModel);
+        var (host, header, listing) = HostLocalPane(viewModel, width);
+        Settle(host);
+
+        var rowCells = FirstRowCells(listing);
+        var headerCells = HeaderCells(header);
+        var name = rowCells.Children.OfType<TextBlock>().First();
+
+        Assert.True(name.Bounds.Width >= 160, $"At {width} px the local name is {name.Bounds.Width:0.#} px wide; D21 says never under 160.");
+        Assert.Equal(modifiedGone, ColumnWidths(rowCells)[3] == 0);
+        Assert.Equal(sizeGone, ColumnWidths(rowCells)[4] == 0);
+        Assert.Equal(ColumnWidths(rowCells), ColumnWidths(headerCells));
+        Assert.Equal(!modifiedGone, CellIn(headerCells, 3).IsEffectivelyVisible);
+        Assert.Equal(!sizeGone, CellIn(headerCells, 4).IsEffectivelyVisible);
+        var headerX = ((Visual)headerCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        var rowX = ((Visual)rowCells).TranslatePoint(new Avalonia.Point(0, 0), host)!.Value.X;
+        Assert.Equal(headerX, rowX);
+    }
+
+    /// <summary>
+    /// The Modified column is wide enough for a two-digit-hour timestamp (D21): "11/29/2026 10:08 AM" and
+    /// "12/31/2026 12:59 PM" are shown whole, not cut to an ellipsis.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheModifiedColumn_ShowsATwoDigitHourTimestampWhole()
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, 900,
+            new DriveItem("/my-files/a.txt", "a.txt", IsFolder: false, Size: 1024, ModifiedAt: new DateTimeOffset(new DateTime(2026, 11, 29, 10, 8, 0, DateTimeKind.Local))),
+            new DriveItem("/my-files/b.txt", "b.txt", IsFolder: false, Size: 1024, ModifiedAt: new DateTimeOffset(new DateTime(2026, 12, 31, 12, 59, 0, DateTimeKind.Local))));
+
+        var cells = FirstRowCells(listing);
+        var modified = (TextBlock)CellIn(cells, 3);
+        var text = Assert.IsType<string>(modified.Text);
+        Assert.Matches(@"\d\d:\d\d", text);
+        Assert.True(
+            modified.Bounds.Width >= modified.DesiredSize.Width - 0.5 && modified.DesiredSize.Width <= cells.ColumnDefinitions[3].ActualWidth - 8,
+            $"'{text}' wants {modified.DesiredSize.Width:0.#} px in a {cells.ColumnDefinitions[3].ActualWidth - 8:0.#} px cell.");
+        Assert.False(modified.TextLayout.TextLines.Any(line => line.HasCollapsed), $"'{text}' is cut to an ellipsis.");
+    }
+
+    /// <summary>
+    /// The two panes of a split decide separately, each from its own width: a wide cloud listing next
+    /// to a narrow local one keeps its columns while the local one drops its own.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task EachListing_DecidesFromItsOwnWidth_NotTheWindows()
+    {
+        var (window, viewModel) = Show();
+        await SeedLocalListing(viewModel);
+
+        var (cloudHost, _, cloudListing) = HostCloudListing(viewModel, 900, RemoteItem("notes.txt"));
+        var (localHost, _, localListing) = HostLocalPane(viewModel, 300);
+
+        Assert.All(ColumnWidths(FirstRowCells(cloudListing)).Skip(2), width => Assert.True(width > 0));
+        Assert.Equal(0, ColumnWidths(FirstRowCells(localListing))[3]);
+        Assert.Equal(0, ColumnWidths(FirstRowCells(localListing))[4]);
+    }
+
+    /// <summary>
+    /// Growing the listing again brings the columns back: the decision is a pure function of the width,
+    /// not a one-way latch.
+    /// </summary>
+    [AvaloniaFact]
+    public void AListingThatIsWidenedAgain_ShowsItsColumnsAgain()
+    {
+        var (window, viewModel) = Show();
+        var (host, header, listing) = HostCloudListing(viewModel, 300, RemoteItem("notes.txt"));
+        Assert.Equal(0, ColumnWidths(FirstRowCells(listing))[3]);
+
+        ResizePane(host, 900);
+        Assert.Equal(900, listing.Bounds.Width, precision: 0);
+        Assert.All(ColumnWidths(FirstRowCells(listing)).Skip(2), width => Assert.True(width > 0));
+        Assert.Equal(ColumnWidths(FirstRowCells(listing)), ColumnWidths(HeaderCells(header)));
     }
 }

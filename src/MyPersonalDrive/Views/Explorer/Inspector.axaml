@@ -1,0 +1,438 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             xmlns:models="clr-namespace:MyPersonalDrive.Models"
+             xmlns:views="clr-namespace:MyPersonalDrive.Views"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
+             xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
+             xmlns:avconv="using:Avalonia.Data.Converters"
+             x:Class="MyPersonalDrive.Views.Explorer.Inspector"
+             x:DataType="vm:MainWindowViewModel"
+             x:Name="Root"
+             MinWidth="260">
+  <!-- The details panel on the right of the explorer (docs/PLAN-UX-ROUND-6.md C4, 03-COMPONENTS §2.5,
+       decisions D12 and D18). Two tabs, Details and Sync, and under Details one of three states: nothing
+       selected (the current folder's summary and metrics), one item (preview well, title, actions and the
+       property list) or several (the batch actions). Not wired into MainWindow until I1; the host decides
+       the width (300 by default) and whether the panel is shown at all.
+
+       Which tab is open is view state, not a setting: two RadioButtons in one group, and the panels below
+       show on their IsChecked.
+
+       Code-behind (Inspector.axaml.cs) only exposes what the MainWindowViewModel does not: the one selected
+       row (SelectedNode and its kind), because the row owns the context-menu commands the More menu offers,
+       and the converters that turn the sync rows and the current folder into text. -->
+  <UserControl.Styles>
+    <!-- Tabs: a RadioButton drawn as text with a 2 px accent underline when checked, the same look as the
+         bottom drawer's tab strip. -->
+    <Style Selector="RadioButton.tab">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <ControlTemplate TargetType="RadioButton">
+          <Panel Background="{TemplateBinding Background}">
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Margin="{TemplateBinding Padding}"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              Foreground="{TemplateBinding Foreground}"
+                              FontSize="{TemplateBinding FontSize}"
+                              FontWeight="{TemplateBinding FontWeight}"
+                              VerticalAlignment="Center" />
+            <Border Name="TabUnderline"
+                    Height="2"
+                    VerticalAlignment="Bottom"
+                    Background="{DynamicResource AccentBrush}"
+                    IsVisible="False" />
+            <Border Name="TabFocus"
+                    BorderThickness="1"
+                    BorderBrush="Transparent"
+                    IsHitTestVisible="False" />
+          </Panel>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate>
+          <Border IsHitTestVisible="False" />
+        </FocusAdornerTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.tab:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.tab:checked, RadioButton.tab:checked:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="RadioButton.tab:checked /template/ Border#TabUnderline">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="RadioButton.tab:focus-visible /template/ Border#TabFocus">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    </Style>
+
+    <!-- Trash: a quiet button whose text and glyph are the error colour. The text says what it does, so the
+         colour is emphasis, never the only signal. -->
+    <Style Selector="Button.subtle.danger">
+      <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+    <Style Selector="Button.subtle.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.subtle.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+    <Style Selector="Button.subtle.danger Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource StatusErrorBrush}" />
+    </Style>
+
+    <Style Selector="Border.propRow">
+      <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+      <Setter Property="Padding" Value="0,7" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Background="{DynamicResource CanvasBrush}"
+          BorderBrush="{DynamicResource LineBrush}"
+          BorderThickness="1,0,0,0">
+    <Grid RowDefinitions="Auto,*">
+
+      <!-- Tabs: h 40, the strip's own 1 px bottom border under the 2 px underline. -->
+      <Border Grid.Row="0"
+              Height="40"
+              Padding="16,0"
+              BorderBrush="{DynamicResource LineBrush}"
+              BorderThickness="0,0,0,1">
+        <StackPanel Orientation="Horizontal" Spacing="16">
+          <RadioButton x:Name="DetailsTab"
+                       Classes="tab"
+                       GroupName="InspectorTab"
+                       IsChecked="True"
+                       Content="{Binding Loc[inspector.tab.details]}" />
+          <RadioButton x:Name="SyncTab"
+                       Classes="tab"
+                       GroupName="InspectorTab"
+                       Content="{Binding Loc[inspector.tab.sync]}" />
+        </StackPanel>
+      </Border>
+
+      <ScrollViewer Grid.Row="1"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <Panel>
+
+          <!-- ============================== Details ============================== -->
+          <StackPanel IsVisible="{Binding #DetailsTab.IsChecked}">
+
+            <!-- Nothing selected: the current folder. -->
+            <StackPanel Margin="16,16,16,16" Spacing="10">
+              <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsSingleSelected" />
+                  <Binding Path="!HasMultipleSelected" />
+                </MultiBinding>
+              </StackPanel.IsVisible>
+              <StackPanel Spacing="2">
+                <TextBlock Classes="title"
+                           TextWrapping="Wrap"
+                           Text="{Binding CurrentPath, Converter={x:Static explorer:Inspector.FolderName}}" />
+                <TextBlock Classes="caption">
+                  <TextBlock.Text>
+                    <MultiBinding Converter="{x:Static explorer:Inspector.FolderSummary}">
+                      <Binding Path="RootItems.Count" />
+                      <Binding Path="Metrics.TotalSizeText" />
+                      <Binding Path="Loc" />
+                    </MultiBinding>
+                  </TextBlock.Text>
+                </TextBlock>
+              </StackPanel>
+
+              <!-- The informational status line (progress and results). A warning goes to the alert strip. -->
+              <Border Padding="10,8"
+                      CornerRadius="{DynamicResource RadiusMedium}"
+                      Background="{DynamicResource SubtleBrush}"
+                      IsVisible="{Binding IsInformationalStatus}">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding StatusMessage}" />
+              </Border>
+
+              <views:FolderMetricsPanel />
+            </StackPanel>
+
+            <!-- One item selected. -->
+            <StackPanel IsVisible="{Binding SelectedNode, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <!-- Preview well: the kind glyph at 48 px. The thumbnail would cost a download, so it stays with Open. -->
+              <Border Height="150"
+                      Margin="16"
+                      Background="{DynamicResource SubtleBrush}"
+                      BorderBrush="{DynamicResource LineBrush}"
+                      BorderThickness="1"
+                      CornerRadius="{DynamicResource RadiusLarge}">
+                <Path Classes="icon"
+                      Width="48"
+                      Height="48"
+                      StrokeThickness="1.4"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Data="{Binding SelectedFileKind, ElementName=Root, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+                  <Path.Stroke>
+                    <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                      <Binding Path="SelectedFileKind" ElementName="Root" />
+                      <Binding Path="$self.ActualThemeVariant" />
+                    </MultiBinding>
+                  </Path.Stroke>
+                  <Path.Fill>
+                    <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                      <Binding Path="SelectedFileKind" ElementName="Root" />
+                      <Binding Path="$self.ActualThemeVariant" />
+                    </MultiBinding>
+                  </Path.Fill>
+                </Path>
+              </Border>
+
+              <StackPanel Margin="16,0" Spacing="2">
+                <TextBlock Classes="title"
+                           TextWrapping="Wrap"
+                           Text="{Binding SelectedNode.DisplayName, ElementName=Root}" />
+                <TextBlock Classes="caption"
+                           Text="{Binding Loc[common.file]}"
+                           IsVisible="{Binding IsFileSelected, ElementName=Root}" />
+                <TextBlock Classes="caption"
+                           Text="{Binding Loc[common.folder]}"
+                           IsVisible="{Binding IsFolderSelected, ElementName=Root}" />
+              </StackPanel>
+
+              <!-- File actions: Download (primary), Open (the viewer, D18) and More (the row's context menu). -->
+              <Grid Margin="16,12"
+                    ColumnDefinitions="*,*,Auto"
+                    ColumnSpacing="6"
+                    IsVisible="{Binding IsFileSelected, ElementName=Root}">
+                <Button Grid.Column="0"
+                        Classes="primary"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding DownloadSelectedCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="{StaticResource IconDownload}" />
+                    <TextBlock Text="{Binding Loc[inspector.download]}" />
+                  </StackPanel>
+                </Button>
+                <Button Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding ViewSelectedFileCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="{StaticResource IconEye}" />
+                    <TextBlock Text="{Binding Loc[inspector.open]}" />
+                  </StackPanel>
+                </Button>
+                <ContentControl Grid.Column="2" Content="{Binding SelectedNode, ElementName=Root}">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:DriveNodeViewModel">
+                      <Button Classes="icon"
+                              ToolTip.Tip="{Binding Loc[inspector.more.tooltip]}"
+                              AutomationProperties.Name="{Binding Loc[inspector.more.tooltip]}">
+                        <Path Classes="icon" Data="{StaticResource IconMore}" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{Binding Loc[menu.preview]}" Command="{Binding PreviewCommand}" IsVisible="{Binding CanPreview}" />
+                            <MenuItem Header="{Binding Loc[menu.copy]}" Command="{Binding CopyCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.moveto]}"
+                                      Command="{Binding MoveCommand}"
+                                      IsEnabled="{Binding CanMove}"
+                                      ToolTip.Tip="{Binding MoveTooltip}"
+                                      ToolTip.ShowOnDisabled="True" />
+                            <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.trash]}" Command="{Binding TrashCommand}" />
+                            <Separator />
+                            <MenuItem Header="{Binding Loc[menu.downloadhere]}" Command="{Binding DownloadHereCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.copypath]}" Command="{Binding CopyPathCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.copysharelink]}"
+                                      Command="{Binding ShareLinkCommand}"
+                                      IsEnabled="{Binding CanShareLink}"
+                                      ToolTip.Tip="{Binding ShareLinkTooltip}"
+                                      ToolTip.ShowOnDisabled="True" />
+                            <Separator IsVisible="{Binding CanCreateSyncPair}" />
+                            <MenuItem Header="{Binding Loc[menu.syncpath]}" Command="{Binding SyncSelectedPathCommand}" IsVisible="{Binding CanCreateSyncPair}" />
+                            <Separator />
+                            <MenuItem Header="{Binding Loc[menu.properties]}" Command="{Binding PropertiesCommand}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
+              </Grid>
+
+              <!-- Folder actions: Open goes into it; More is the same menu. -->
+              <Grid Margin="16,12"
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="6"
+                    IsVisible="{Binding IsFolderSelected, ElementName=Root}">
+                <Button Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding SelectedNode.ActivateCommand, ElementName=Root}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="{StaticResource IconFolder}" />
+                    <TextBlock Text="{Binding Loc[inspector.open]}" />
+                  </StackPanel>
+                </Button>
+                <ContentControl Grid.Column="1" Content="{Binding SelectedNode, ElementName=Root}">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="vm:DriveNodeViewModel">
+                      <Button Classes="icon"
+                              ToolTip.Tip="{Binding Loc[inspector.more.tooltip]}"
+                              AutomationProperties.Name="{Binding Loc[inspector.more.tooltip]}">
+                        <Path Classes="icon" Data="{StaticResource IconMore}" />
+                        <Button.Flyout>
+                          <MenuFlyout Placement="BottomEdgeAlignedRight">
+                            <MenuItem Header="{Binding Loc[menu.copy]}" Command="{Binding CopyCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.moveto]}"
+                                      Command="{Binding MoveCommand}"
+                                      IsEnabled="{Binding CanMove}"
+                                      ToolTip.Tip="{Binding MoveTooltip}"
+                                      ToolTip.ShowOnDisabled="True" />
+                            <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.trash]}" Command="{Binding TrashCommand}" />
+                            <Separator />
+                            <MenuItem Header="{Binding Loc[menu.downloadhere]}" Command="{Binding DownloadHereCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.uploadhere]}" Command="{Binding UploadToFolderCommand}" />
+                            <MenuItem Header="{Binding Loc[menu.copypath]}" Command="{Binding CopyPathCommand}" />
+                            <Separator IsVisible="{Binding CanCreateSyncPair}" />
+                            <MenuItem Header="{Binding Loc[menu.syncpath]}" Command="{Binding SyncSelectedPathCommand}" IsVisible="{Binding CanCreateSyncPair}" />
+                            <MenuItem Header="{Binding Loc[menu.syncnow]}" Command="{Binding SyncPair.SyncNowCommand}" IsVisible="{Binding HasSyncPair}" />
+                            <Separator />
+                            <MenuItem Header="{Binding Loc[menu.properties]}" Command="{Binding PropertiesCommand}" />
+                          </MenuFlyout>
+                        </Button.Flyout>
+                      </Button>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
+              </Grid>
+
+              <!-- The property list: an 84 px label column and the value, 1 px LineBrush between rows. A path
+                   (anything copyable) is set in mono. -->
+              <ItemsControl Margin="16,0,16,16" ItemsSource="{Binding InspectorProperties}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="models:PropertyField">
+                    <Border Classes="propRow">
+                      <Grid ColumnDefinitions="84,*">
+                        <TextBlock Grid.Column="0"
+                                   Classes="caption"
+                                   Text="{Binding Label}" />
+                        <TextBlock Grid.Column="1"
+                                   Classes="secondary"
+                                   Classes.mono="{Binding IsCopyable}"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Value}" />
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- A selected folder also shows the metrics of the listing it sits in. -->
+              <views:FolderMetricsPanel Margin="16,0,16,16" IsVisible="{Binding IsFolderSelected, ElementName=Root}" />
+            </StackPanel>
+
+            <!-- Several selected: the batch actions. -->
+            <StackPanel Margin="16" Spacing="10" IsVisible="{Binding HasMultipleSelected}">
+              <TextBlock Classes="title" TextWrapping="Wrap" Text="{Binding SelectionSummaryText}" />
+              <Button Classes="primary"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding DownloadSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="icon" Data="{StaticResource IconDownload}" />
+                  <TextBlock Text="{Binding Loc[inspector.download]}" />
+                </StackPanel>
+              </Button>
+              <Button HorizontalAlignment="Stretch"
+                      Command="{Binding MoveSelectedCommand}"
+                      IsVisible="{Binding CanMoveItems}">
+                <TextBlock Text="{Binding Loc[explorer.move.selected]}" />
+              </Button>
+              <Button HorizontalAlignment="Stretch"
+                      Command="{Binding MergeSelectedCommand}"
+                      IsVisible="{Binding CanMergeSelected}">
+                <TextBlock Text="{Binding Loc[inspector.merge]}" />
+              </Button>
+              <Button Classes="subtle danger"
+                      HorizontalAlignment="Stretch"
+                      Command="{Binding TrashSelectedCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="icon" Data="{StaticResource IconTrash}" />
+                  <TextBlock Text="{Binding Loc[inspector.trash]}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+
+          <!-- ================================ Sync ================================ -->
+          <StackPanel Margin="16" Spacing="10" IsVisible="{Binding #SyncTab.IsChecked}">
+            <!-- Nothing or several selected: there is no one item to ask about. -->
+            <TextBlock Classes="secondary"
+                       TextWrapping="Wrap"
+                       Text="{Binding Loc[status.empty.details]}"
+                       IsVisible="{Binding SelectedNode, ElementName=Root, Converter={x:Static ObjectConverters.IsNull}}" />
+
+            <StackPanel Spacing="10"
+                        IsVisible="{Binding SelectedNode, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <!-- One card per provider that has a pair covering the item. The state is a glyph with a distinct
+                   shape and its words, never a colour alone. -->
+              <ItemsControl ItemsSource="{Binding InspectorSyncRows}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="10" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="models:SyncStatusRow">
+                    <Border Padding="12"
+                            Background="{DynamicResource SubtleBrush}"
+                            BorderBrush="{DynamicResource LineBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource RadiusMedium}"
+                            IsVisible="{Binding Status, Converter={x:Static avconv:ObjectConverters.NotEqual}, ConverterParameter={x:Static models:SyncNodeStatus.NotInPair}}">
+                      <StackPanel Spacing="6">
+                        <TextBlock Classes="label" TextTrimming="CharacterEllipsis" Text="{Binding Account}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Path Classes="icon"
+                                Width="15"
+                                Height="15"
+                                VerticalAlignment="Center"
+                                Data="{Binding Status, Converter={x:Static conv:SyncStatusIconConverter.Instance}}"
+                                Stroke="{Binding Status, Converter={x:Static conv:SyncStatusBrushConverter.Instance}}" />
+                          <TextBlock Classes="secondary" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding StatusText}" />
+                        </StackPanel>
+                        <TextBlock Classes="mono"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding Detail}"
+                                   IsVisible="{Binding Detail, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="caption"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding LastSyncText}"
+                                   IsVisible="{Binding LastSyncText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <!-- No pair covers it. Not shown while the lookup is still running (no rows yet). -->
+              <StackPanel Spacing="10"
+                          IsVisible="{Binding InspectorSyncRows, Converter={x:Static explorer:Inspector.NoPair}}">
+                <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Loc[inspector.sync.none]}" />
+                <Button HorizontalAlignment="Left"
+                        Command="{Binding SelectedNode.SyncSelectedPathCommand, ElementName=Root}"
+                        IsVisible="{Binding SelectedNode.CanCreateSyncPair, ElementName=Root, FallbackValue=False}">
+                  <TextBlock Text="{Binding Loc[inspector.sync.add]}" />
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+
+        </Panel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

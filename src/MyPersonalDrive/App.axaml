@@ -2,12 +2,31 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MyPersonalDrive.App">
   <Application.Styles>
-    <FluentTheme />
+    <!-- The Fluent accent follows Option B's violet instead of the Windows blue, so stock controls
+         (checkbox, radio, toggle, focus ring, selection) pick it up without a per-control style.
+         Only Accent is set; Fluent derives its light and dark accent steps from it. -->
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#FF6D4AFF" />
+        <ColorPaletteResources x:Key="Dark" Accent="#FF9A86FF" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <!-- Body defaults for every window: the canvas colour and Inter 13. Inter is the font collection
+         Program.ConfigureFonts registers through WithInterFont(), addressed by that collection's key
+         ("fonts:Inter"). Without that registration a non-Regular weight cannot be resolved and the
+         app aborts on its first window; FontRegistrationTests keeps it so. -->
+    <Style Selector="Window">
+      <Setter Property="Background" Value="{DynamicResource CanvasBrush}" />
+      <Setter Property="FontFamily" Value="fonts:Inter#Inter" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+
     <Style Selector="Path.icon">
       <Setter Property="Width" Value="16" />
       <Setter Property="Height" Value="16" />
       <Setter Property="Stretch" Value="Uniform" />
-      <Setter Property="Stroke" Value="{DynamicResource IconBrush}" />
+      <Setter Property="Stroke" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="StrokeThickness" Value="1.6" />
       <Setter Property="StrokeLineCap" Value="Round" />
       <Setter Property="StrokeJoin" Value="Round" />
@@ -22,6 +41,11 @@
     <Style Selector="Button.primary Path.icon">
       <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
+    <!-- The shared control classes (Views/Styles/Controls.axaml, docs/PLAN-UX-ROUND-6.md F2) come
+         last: Avalonia resolves equal-priority style setters by declaration order, so anything
+         before this include (Path.icon, Button.primary) is the base the classes refine, not a
+         rule that overrides them. -->
+    <StyleInclude Source="avares://MyPersonalDrive/Views/Styles/Controls.axaml" />
   </Application.Styles>
 
   <Application.Resources>
@@ -29,52 +53,154 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://MyPersonalDrive/Assets/Icons.axaml" />
       </ResourceDictionary.MergedDictionaries>
+
+      <!-- Theme-independent tokens (docs: UX proposals, implementation-B/02-DESIGN-TOKENS.md). -->
+
+      <!-- Shape. ControlCornerRadius and OverlayCornerRadius are Fluent's own keys: overriding them
+           rounds every stock control and every flyout at once. -->
+      <CornerRadius x:Key="RadiusSmall">4</CornerRadius>
+      <CornerRadius x:Key="RadiusMedium">6</CornerRadius>
+      <CornerRadius x:Key="RadiusLarge">8</CornerRadius>
+      <CornerRadius x:Key="RadiusPill">999</CornerRadius>
+      <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+      <CornerRadius x:Key="OverlayCornerRadius">8</CornerRadius>
+
+      <!-- Sizes, on a 4 px base grid. -->
+      <x:Double x:Key="SidebarWidth">236</x:Double>
+      <x:Double x:Key="StatusBarHeight">30</x:Double>
+      <x:Double x:Key="TopBarHeight">52</x:Double>
+      <x:Double x:Key="FilterBarHeight">42</x:Double>
+      <x:Double x:Key="TableHeaderHeight">34</x:Double>
+      <x:Double x:Key="RowHeight">38</x:Double>
+      <x:Double x:Key="ControlHeight">32</x:Double>
+      <x:Double x:Key="ControlHeightSmall">26</x:Double>
+      <x:Double x:Key="LocationItemHeight">40</x:Double>
+      <x:Double x:Key="InspectorWidth">300</x:Double>
+      <x:Double x:Key="IconSize">16</x:Double>
+      <x:Double x:Key="IconSizeKind">18</x:Double>
+
+      <!-- Monospace stack for paths, commands and the CLI log. -->
+      <FontFamily x:Key="MonoFont">Cascadia Mono, JetBrains Mono, DejaVu Sans Mono, Liberation Mono, monospace</FontFamily>
+
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#E9EBF2" />
-          <SolidColorBrush x:Key="CardBackgroundBrush" Color="#DCE0EA" />
-          <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#D3D8E3" />
-          <SolidColorBrush x:Key="IconBrush" Color="#1B1F27" />
+          <!-- Surfaces and lines. Option B is flat: depth comes from these tiers and the hairlines,
+               not from card shadows. -->
+          <SolidColorBrush x:Key="CanvasBrush" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="SidebarBrush" Color="#F3F3F6" />
+          <SolidColorBrush x:Key="SubtleBrush" Color="#F7F7F9" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#F0F0F4" />
+          <SolidColorBrush x:Key="LineBrush" Color="#E7E7EC" />
+          <SolidColorBrush x:Key="LineSoftBrush" Color="#99E7E7EC" />
+          <SolidColorBrush x:Key="LineStrongBrush" Color="#D3D3DB" />
+
+          <!-- Text tiers. Contrast on the canvas / on the sidebar: primary 17.3 / 15.6, secondary
+               8.0 / 7.2, tertiary 5.7 / 5.1. Tertiary is the faintest text tier; there is no
+               fainter one. -->
+          <SolidColorBrush x:Key="TextPrimaryBrush" Color="#1A1A1F" />
+          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#50505B" />
+          <SolidColorBrush x:Key="TextTertiaryBrush" Color="#66666F" />
+
+          <!-- Accent. AccentForegroundBrush on AccentBrush is 5.2:1; AccentTextBrush on
+               AccentSoftBrush is 6.3:1. -->
           <SolidColorBrush x:Key="AccentBrush" Color="#6D4AFF" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#5D3AF2" />
           <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="AccentMutedBrush" Color="#1A6D4AFF" />
+          <SolidColorBrush x:Key="AccentSoftBrush" Color="#F0ECFF" />
+          <SolidColorBrush x:Key="AccentTextBrush" Color="#5232E0" />
 
-          <!-- Status vocabulary (docs/PLAN-UX-ROUND-3.md X6). These were seventeen hex literals
-               scattered across the two view files, identical in both themes, which is why the
-               warning card rendered as a pale yellow block inside the dark UI and why the sync
-               panel's "conflicts" label sat at 1.2:1 on this dictionary's card background.
-               Every value below clears 4.5:1 against CardBackgroundBrush except StatusSyncingBrush
-               (4.2), which is only ever an 8px dot and so answers to the 3:1 rule for UI
-               boundaries. -->
-          <SolidColorBrush x:Key="StatusOkBrush" Color="#186E2C" />
-          <SolidColorBrush x:Key="StatusOfflineBrush" Color="#5A6169" />
-          <SolidColorBrush x:Key="StatusErrorBrush" Color="#B01B29" />
-          <SolidColorBrush x:Key="StatusWarningBrush" Color="#755100" />
-          <SolidColorBrush x:Key="StatusDegradedBrush" Color="#9C4708" />
-          <SolidColorBrush x:Key="StatusSyncingBrush" Color="#0B6BB5" />
-          <SolidColorBrush x:Key="WarningCardBackgroundBrush" Color="#FFF3CD" />
-          <SolidColorBrush x:Key="WarningCardForegroundBrush" Color="#7A5B00" />
+          <!-- Status vocabulary (docs/PLAN-UX-ROUND-3.md X6). The solid brushes are for text, glyphs
+               and dots and measure 4.5:1 or more on the canvas, the sidebar and SubtleBrush (lowest
+               case: StatusOkBrush at 4.5 on the sidebar). The Soft brushes are alert backgrounds;
+               text on them is TextPrimaryBrush in this theme and the matching solid brush in dark,
+               with a coloured glyph. That pairing is re-measured in task Q2. -->
+          <SolidColorBrush x:Key="StatusOkBrush" Color="#1B7F45" />
+          <SolidColorBrush x:Key="StatusWarningBrush" Color="#9A5B00" />
+          <SolidColorBrush x:Key="StatusErrorBrush" Color="#C4314B" />
+          <SolidColorBrush x:Key="StatusSyncingBrush" Color="#2C64C9" />
+          <SolidColorBrush x:Key="StatusOfflineBrush" Color="#66666F" />
+          <SolidColorBrush x:Key="StatusDegradedBrush" Color="#B4520E" />
+          <SolidColorBrush x:Key="StatusErrorSoftBrush" Color="#FCE8EC" />
+          <SolidColorBrush x:Key="StatusWarningSoftBrush" Color="#FFF4E0" />
+          <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#E6F4EC" />
+          <SolidColorBrush x:Key="StatusInfoSoftBrush" Color="#E8EFFB" />
+
+          <!-- File kinds. Icons only, never text. KindFolderFillBrush is KindFolderBrush at 22 %
+               alpha, for the folder glyph fill. -->
+          <SolidColorBrush x:Key="KindFolderBrush" Color="#C28A1E" />
+          <SolidColorBrush x:Key="KindFolderFillBrush" Color="#38C28A1E" />
+          <SolidColorBrush x:Key="KindPdfBrush" Color="#D23B4E" />
+          <SolidColorBrush x:Key="KindImageBrush" Color="#B8327F" />
+          <SolidColorBrush x:Key="KindSheetBrush" Color="#1B7F45" />
+          <SolidColorBrush x:Key="KindSlidesBrush" Color="#C25511" />
+          <SolidColorBrush x:Key="KindDocBrush" Color="#2C64C9" />
+          <SolidColorBrush x:Key="KindArchiveBrush" Color="#85653F" />
+          <SolidColorBrush x:Key="KindMediaBrush" Color="#6D4AFF" />
+          <SolidColorBrush x:Key="KindCodeBrush" Color="#50505B" />
+          <SolidColorBrush x:Key="KindOtherBrush" Color="#66666F" />
+
+          <!-- Elevation. Secondary buttons and the active nav item get ShadowControl; menus, the
+               New flyout and dialogs get ShadowFlyout. Nothing else is raised. -->
+          <BoxShadows x:Key="ShadowControl">0 1 2 0 #0F000000</BoxShadows>
+          <BoxShadows x:Key="ShadowFlyout">0 8 24 0 #24000000</BoxShadows>
         </ResourceDictionary>
-        <ResourceDictionary x:Key="Dark">
-          <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#20242D" />
-          <SolidColorBrush x:Key="CardBackgroundBrush" Color="#151922" />
-          <SolidColorBrush x:Key="ConsoleBackgroundBrush" Color="#11151D" />
-          <SolidColorBrush x:Key="IconBrush" Color="#E7E9EE" />
-          <SolidColorBrush x:Key="AccentBrush" Color="#8B7CFF" />
-          <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF" />
-          <SolidColorBrush x:Key="AccentMutedBrush" Color="#268B7CFF" />
 
-          <!-- The dark half of the same vocabulary. Not the light values reused: every one of
-               these clears 5.4:1 against this dictionary's CardBackgroundBrush, where the light
-               set would land under 2:1. -->
-          <SolidColorBrush x:Key="StatusOkBrush" Color="#4CC66B" />
-          <SolidColorBrush x:Key="StatusOfflineBrush" Color="#9AA1AC" />
-          <SolidColorBrush x:Key="StatusErrorBrush" Color="#F1707B" />
-          <SolidColorBrush x:Key="StatusWarningBrush" Color="#F0B429" />
-          <SolidColorBrush x:Key="StatusDegradedBrush" Color="#FF9E4F" />
-          <SolidColorBrush x:Key="StatusSyncingBrush" Color="#5AB0F5" />
-          <SolidColorBrush x:Key="WarningCardBackgroundBrush" Color="#3B2E10" />
-          <SolidColorBrush x:Key="WarningCardForegroundBrush" Color="#F7DFA0" />
+        <ResourceDictionary x:Key="Dark">
+          <!-- Surfaces and lines. -->
+          <SolidColorBrush x:Key="CanvasBrush" Color="#1F1F23" />
+          <SolidColorBrush x:Key="SidebarBrush" Color="#18181C" />
+          <SolidColorBrush x:Key="SubtleBrush" Color="#25252A" />
+          <SolidColorBrush x:Key="HoverBrush" Color="#2A2A30" />
+          <SolidColorBrush x:Key="LineBrush" Color="#303036" />
+          <SolidColorBrush x:Key="LineSoftBrush" Color="#99303036" />
+          <SolidColorBrush x:Key="LineStrongBrush" Color="#44444C" />
+
+          <!-- Text tiers. Contrast on the canvas / on the sidebar: primary 14.1 / 15.3, secondary
+               8.3 / 9.0, tertiary 5.2 / 5.6. -->
+          <SolidColorBrush x:Key="TextPrimaryBrush" Color="#EDEDF0" />
+          <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B7B7C1" />
+          <SolidColorBrush x:Key="TextTertiaryBrush" Color="#90909B" />
+
+          <!-- Accent. AccentForegroundBrush on AccentBrush is 6.2:1; AccentTextBrush on
+               AccentSoftBrush is 8.9:1. -->
+          <SolidColorBrush x:Key="AccentBrush" Color="#9A86FF" />
+          <SolidColorBrush x:Key="AccentHoverBrush" Color="#AC9BFF" />
+          <SolidColorBrush x:Key="AccentForegroundBrush" Color="#17171B" />
+          <SolidColorBrush x:Key="AccentSoftBrush" Color="#269A86FF" />
+          <SolidColorBrush x:Key="AccentTextBrush" Color="#C1B5FF" />
+
+          <!-- The dark half of the status vocabulary. Not the light values reused: these are the
+               lighter variants and measure 4.8:1 or more on the canvas, the sidebar and
+               SubtleBrush (lowest case: StatusOfflineBrush at 4.8 on SubtleBrush). The Soft brushes
+               are 20 % alpha tints of the matching solid brush, so text on them uses that solid
+               brush. -->
+          <SolidColorBrush x:Key="StatusOkBrush" Color="#57CC88" />
+          <SolidColorBrush x:Key="StatusWarningBrush" Color="#F2B85A" />
+          <SolidColorBrush x:Key="StatusErrorBrush" Color="#F47C92" />
+          <SolidColorBrush x:Key="StatusSyncingBrush" Color="#7FB0FF" />
+          <SolidColorBrush x:Key="StatusOfflineBrush" Color="#90909B" />
+          <SolidColorBrush x:Key="StatusDegradedBrush" Color="#FFAE6B" />
+          <SolidColorBrush x:Key="StatusErrorSoftBrush" Color="#33F47C92" />
+          <SolidColorBrush x:Key="StatusWarningSoftBrush" Color="#33F2B85A" />
+          <SolidColorBrush x:Key="StatusOkSoftBrush" Color="#3357CC88" />
+          <SolidColorBrush x:Key="StatusInfoSoftBrush" Color="#337FB0FF" />
+
+          <!-- File kinds, lighter so they stay legible on the dark canvas. -->
+          <SolidColorBrush x:Key="KindFolderBrush" Color="#F0C060" />
+          <SolidColorBrush x:Key="KindFolderFillBrush" Color="#38F0C060" />
+          <SolidColorBrush x:Key="KindPdfBrush" Color="#F78C9E" />
+          <SolidColorBrush x:Key="KindImageBrush" Color="#F08BCB" />
+          <SolidColorBrush x:Key="KindSheetBrush" Color="#6CD597" />
+          <SolidColorBrush x:Key="KindSlidesBrush" Color="#FFAE6B" />
+          <SolidColorBrush x:Key="KindDocBrush" Color="#8DB9FF" />
+          <SolidColorBrush x:Key="KindArchiveBrush" Color="#D7B98F" />
+          <SolidColorBrush x:Key="KindMediaBrush" Color="#B9A9FF" />
+          <SolidColorBrush x:Key="KindCodeBrush" Color="#B7B7C1" />
+          <SolidColorBrush x:Key="KindOtherBrush" Color="#90909B" />
+
+          <!-- Elevation. Shadows need more opacity on a dark surface to read at all. -->
+          <BoxShadows x:Key="ShadowControl">0 1 2 0 #66000000</BoxShadows>
+          <BoxShadows x:Key="ShadowFlyout">0 8 24 0 #80000000</BoxShadows>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
     </ResourceDictionary>

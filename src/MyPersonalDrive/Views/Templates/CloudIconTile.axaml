@@ -55,7 +55,22 @@
                 Height="32"
                 Stretch="Uniform"
                 HorizontalAlignment="Center"
-                Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}" />
+                Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+            <!-- The kind colour (02-DESIGN-TOKENS §2.5), re-evaluated on a theme switch; a folder
+                 is also filled. Layout is unchanged from before the restyle. -->
+            <Path.Stroke>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Stroke>
+            <Path.Fill>
+              <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                <Binding Path="FileKind" />
+                <Binding Path="$self.ActualThemeVariant" />
+              </MultiBinding>
+            </Path.Fill>
+          </Path>
           <TextBlock Text="{Binding DisplayName}"
                      TextAlignment="Center"
                      TextWrapping="Wrap"

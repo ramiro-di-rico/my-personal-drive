@@ -7,6 +7,7 @@
         xmlns:providers="clr-namespace:MyPersonalDrive.Services.Providers"
         xmlns:loc="using:MyPersonalDrive.Services.Localization"
         xmlns:views="clr-namespace:MyPersonalDrive.Views"
+        xmlns:shell="clr-namespace:MyPersonalDrive.Views.Shell"
         x:Class="MyPersonalDrive.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Title="MyPersonalDrive"
@@ -24,26 +25,54 @@
     <StyleInclude Source="avares://MyPersonalDrive/Views/Styles/ExplorerStyles.axaml" />
   </Window.Styles>
   <Grid>
-  <views:CompactStrip IsVisible="{Binding IsCompactMode}" />
+    <views:CompactStrip IsVisible="{Binding IsCompactMode}" />
 
-  <Grid RowDefinitions="Auto,Auto,Auto,*" IsVisible="{Binding !IsCompactMode}">
-    <views:HeaderBar Grid.Row="0" />
+    <!-- The Workspace shell (docs/PLAN-UX-ROUND-6.md, task I1; pack 04 §1). Rows: the page, the drawer, the
+         status bar. The sidebar spans the first two, so the status bar is the only thing that runs the full
+         width. Both bottom rows are Auto: the drawer sizes itself from Console.CommandConsoleHeight, and
+         the status bar has its own height token. TabIndex is the window's tab order (pack 04 §6); it only
+         sorts siblings inside a container whose TabNavigation is Local, which is why the grids carry it. -->
+    <Grid ColumnDefinitions="Auto,*"
+          RowDefinitions="*,Auto,Auto"
+          KeyboardNavigation.TabNavigation="Local"
+          IsVisible="{Binding !IsCompactMode}">
+      <shell:Sidebar Grid.Column="0"
+                     Grid.Row="0"
+                     Grid.RowSpan="2"
+                     x:Name="SidebarHost"
+                     TabIndex="1"
+                     KeyboardNavigation.TabNavigation="Local"
+                     DataContext="{Binding Sidebar}" />
 
-    <views:ViewTabs Grid.Row="1" />
+      <!-- The main column. The alert strip sits under the explorer's top bar, so ExplorerView hosts its own;
+           for Sync and Settings, whose page headers belong to those views, it is this row, above the page. -->
+      <Grid Grid.Column="1" Grid.Row="0" RowDefinitions="Auto,*" TabIndex="2" KeyboardNavigation.TabNavigation="Local">
+        <views:AlertStrip Grid.Row="0" IsVisible="{Binding !IsExplorerView}" />
 
-    <views:AlertStrip Grid.Row="2" />
+        <views:ExplorerView Grid.Row="1" IsVisible="{Binding IsExplorerView}" x:Name="ExplorerViewHost" />
 
-    <views:ExplorerView Grid.Row="3" IsVisible="{Binding IsExplorerView}" x:Name="ExplorerViewHost" />
+        <views:SettingsView Grid.Row="1" IsVisible="{Binding IsSettingsView}" />
 
-    <views:SettingsView Grid.Row="3" IsVisible="{Binding IsSettingsView}" />
+        <!-- Sync, as a sibling of the explorer and the settings scroll rather than a section buried
+             inside the latter (docs/PLAN-UX-ROUND-2.md §5). The wrapper keeps the window's own
+             DataContext so IsSyncView resolves against MainWindowViewModel, while the view itself
+             gets the SyncPanelViewModel it is typed against. -->
+        <ContentControl Grid.Row="1" IsVisible="{Binding IsSyncView}">
+          <views:SyncPanelView DataContext="{Binding SyncPanel}" />
+        </ContentControl>
+      </Grid>
 
-    <!-- Sync, as a sibling of the explorer and the settings scroll rather than a section buried
-         inside the latter (docs/PLAN-UX-ROUND-2.md §5). The wrapper keeps the window's own
-         DataContext so IsSyncView resolves against MainWindowViewModel, while the view itself
-         gets the SyncPanelViewModel it is typed against. -->
-    <ContentControl Grid.Row="3" IsVisible="{Binding IsSyncView}">
-      <views:SyncPanelView DataContext="{Binding SyncPanel}" />
-    </ContentControl>
-  </Grid>
+      <shell:BottomDrawer Grid.Column="1"
+                          Grid.Row="1"
+                          TabIndex="3"
+                          KeyboardNavigation.TabNavigation="Local"
+                          IsVisible="{Binding Console.IsCommandConsoleVisible}" />
+
+      <shell:StatusBar Grid.Column="0"
+                       Grid.Row="2"
+                       Grid.ColumnSpan="2"
+                       TabIndex="4"
+                       KeyboardNavigation.TabNavigation="Local" />
+    </Grid>
   </Grid>
 </Window>

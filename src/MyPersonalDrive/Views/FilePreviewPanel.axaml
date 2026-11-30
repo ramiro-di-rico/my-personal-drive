@@ -8,13 +8,12 @@
     The text viewer, as a panel over the listing rather than a separate window: it can't get
     lost behind the main window, and closing it is a view-model flag instead of window plumbing
     in code-behind. Covers row 1 only, so the breadcrumbs above and the CLI activity log below
-    stay visible while a file is open.
+    stay visible while a file is open. It fills the whole row (no outer margin, opaque canvas) so no
+    listing edge, row separator or selection bar shows around it; the padding keeps the content off the edge.
   -->
   <Border
-          Margin="16,0,16,16"
           Padding="16"
-          CornerRadius="6"
-          Background="{DynamicResource PanelBackgroundBrush}">
+          Background="{DynamicResource CanvasBrush}">
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
         <StackPanel Spacing="2">
@@ -75,7 +74,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerText}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <SelectableTextBlock FontFamily="monospace"
@@ -94,7 +93,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerImage}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <LayoutTransformControl LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">
@@ -117,7 +116,7 @@
       <Border Grid.Row="3"
               Padding="12"
               CornerRadius="4"
-              Background="{DynamicResource ConsoleBackgroundBrush}"
+              Background="{DynamicResource SidebarBrush}"
               IsVisible="{Binding Preview.HasViewerPdf}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <LayoutTransformControl LayoutTransform="{Binding Preview.ViewerZoom, Converter={x:Static conv:DoubleToScaleTransformConverter.Instance}}">

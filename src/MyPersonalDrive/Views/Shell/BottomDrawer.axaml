@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
+             xmlns:views="clr-namespace:MyPersonalDrive.Views"
+             xmlns:conv="using:Avalonia.Data.Converters"
+             x:Class="MyPersonalDrive.Views.Shell.BottomDrawer"
+             x:DataType="vm:MainWindowViewModel">
+  <!-- The drawer above the status bar (docs/PLAN-UX-ROUND-6.md C6, 03 §2.8): a 36 px header with the
+       Transfers and CLI log tabs and the console controls, then the body of the active tab. Its height is
+       the header plus Console.CommandConsoleHeight, the same persisted number the old console body used,
+       dragged by the handle on its top edge (the old console body's resize logic).
+       Whether the drawer is shown at all is the host's call (Console.IsCommandConsoleVisible, wired in
+       I1); this control always renders, so it can be captured on its own. Not wired into MainWindow yet. -->
+  <UserControl.Styles>
+    <!-- Tabs: Button.subtle (no fill until pointed at) with an accent underline on the active one. -->
+    <Style Selector="Button.tab">
+      <Setter Property="Height" Value="36" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.tab TextBlock.tabLabel">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.tab.active TextBlock.tabLabel">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <!-- SelectableTextBlock derives from TextBlock but a type selector matches the exact type only, so the
+         mono class is restated for it with the same tokens as TextBlock.mono. -->
+    <Style Selector="SelectableTextBlock.mono">
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+
+    <Style Selector="Border#ConsoleResizeHandle:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+    <Style Selector="Border.vr">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Margin" Value="6,0" />
+      <Setter Property="Background" Value="{DynamicResource LineStrongBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <Border Background="{DynamicResource CanvasBrush}"
+            BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="0,1,0,0">
+      <StackPanel>
+        <!-- Header. -->
+        <Border Height="36"
+                Padding="4,0,8,0"
+                BorderBrush="{DynamicResource LineBrush}"
+                BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto" VerticalAlignment="Stretch">
+            <Button Grid.Column="0"
+                    Classes="subtle tab"
+                    Classes.active="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Transfers}}"
+                    Command="{Binding Console.ShowTransfersCommand}"
+                    AutomationProperties.Name="{Binding Loc[drawer.tab.transfers]}">
+              <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <TextBlock Classes="label tabLabel"
+                             VerticalAlignment="Center"
+                             Text="{Binding Loc[drawer.tab.transfers]}" />
+                  <Border Classes="badge"
+                          Background="{DynamicResource HoverBrush}"
+                          IsVisible="{Binding TransferQueue.HasItems}">
+                    <TextBlock Classes="tnum" Text="{Binding TransferQueue.Items.Count}" />
+                  </Border>
+                </StackPanel>
+                <Border Height="2"
+                        VerticalAlignment="Bottom"
+                        Background="{DynamicResource AccentBrush}"
+                        IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Transfers}}" />
+              </Panel>
+            </Button>
+            <Button Grid.Column="1"
+                    Classes="subtle tab"
+                    Classes.active="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}"
+                    Command="{Binding Console.ShowLogCommand}"
+                    AutomationProperties.Name="{Binding Loc[drawer.tab.log]}">
+              <Panel>
+                <TextBlock Classes="label tabLabel"
+                           VerticalAlignment="Center"
+                           Text="{Binding Loc[drawer.tab.log]}" />
+                <Border Height="2"
+                        VerticalAlignment="Bottom"
+                        Background="{DynamicResource AccentBrush}"
+                        IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}" />
+              </Panel>
+            </Button>
+
+            <!-- Console controls. The log-only ones (search, filter, download, clear) hide on the Transfers tab. -->
+            <StackPanel Grid.Column="3"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        VerticalAlignment="Center">
+              <TextBox Classes="field"
+                       Width="180"
+                       Height="26"
+                       MinHeight="26"
+                       FontSize="12"
+                       VerticalAlignment="Center"
+                       PlaceholderText="{Binding Loc[console.search.placeholder]}"
+                       AutomationProperties.Name="{Binding Loc[console.search.placeholder]}"
+                       Text="{Binding Console.LogSearchText, Mode=TwoWay}"
+                       IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">
+                <TextBox.InnerLeftContent>
+                  <Path Classes="icon" Data="{StaticResource IconSearch}" />
+                </TextBox.InnerLeftContent>
+              </TextBox>
+              <ToggleButton Classes="icon small"
+                            IsChecked="{Binding Console.ShowOnlyWarningsAndErrors, Mode=OneWay}"
+                            Command="{Binding Console.ToggleLogFilterCommand}"
+                            ToolTip.Tip="{Binding Loc[console.warningsonly.tooltip]}"
+                            AutomationProperties.Name="{Binding Loc[console.warningsonly.tooltip]}"
+                            IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">
+                <Path Classes="icon" Data="{StaticResource IconWarning}" />
+              </ToggleButton>
+              <Button Classes="subtle"
+                      Height="26"
+                      MinHeight="0"
+                      Padding="8,0"
+                      Command="{Binding Console.ShowOperationsCommand}"
+                      ToolTip.Tip="{Binding Loc[console.operations.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[console.operations.tooltip]}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="icon" Width="15" Height="15" Data="{StaticResource IconDatabase}" />
+                  <TextBlock Classes="secondary" VerticalAlignment="Center" Text="{Binding Console.ActiveOperationsText}" />
+                </StackPanel>
+              </Button>
+              <Button Classes="icon small"
+                      Command="{Binding Console.DownloadActivityCommand}"
+                      ToolTip.Tip="{Binding Loc[console.download.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[console.download.tooltip]}"
+                      IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">
+                <Path Classes="icon" Data="{StaticResource IconDownload}" />
+              </Button>
+              <Button Classes="icon small"
+                      Command="{Binding Console.ClearActivityCommand}"
+                      ToolTip.Tip="{Binding Loc[console.clear.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[console.clear.tooltip]}"
+                      IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">
+                <Path Classes="icon" Data="{StaticResource IconClear}" />
+              </Button>
+              <Border Classes="vr" />
+              <Button Classes="icon small"
+                      Command="{Binding Console.ToggleCommandConsoleCommand}"
+                      ToolTip.Tip="{Binding Loc[drawer.close.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[drawer.close.tooltip]}">
+                <Path Classes="icon" Data="{StaticResource IconChevronDown}" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- Body: one tab at a time, at the persisted height. -->
+        <Panel Height="{Binding Console.CommandConsoleHeight}">
+          <!-- NoWrap with horizontal scrolling is a deliberate performance choice (see git history for the
+               old console panel): wrapping made Avalonia re-shape the whole log on every update. -->
+          <ScrollViewer Background="{DynamicResource SubtleBrush}"
+                        HorizontalScrollBarVisibility="Auto"
+                        IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Log}}">
+            <SelectableTextBlock Classes="mono"
+                                 Margin="12,8"
+                                 TextWrapping="NoWrap"
+                                 Text="{Binding Console.CommandLogText}" />
+          </ScrollViewer>
+          <ScrollViewer IsVisible="{Binding Console.ActiveDrawerTab, Converter={x:Static conv:ObjectConverters.Equal}, ConverterParameter={x:Static vm:DrawerTab.Transfers}}">
+            <views:TransferQueuePanel />
+          </ScrollViewer>
+        </Panel>
+      </StackPanel>
+    </Border>
+
+    <!-- Drag handle on the top edge. Not a GridSplitter: the drawer is not in a resizable grid row, its
+         height is a view-model number, so the drag adjusts that number directly (docs/PLAN-UX-ROUND-3.md X7). -->
+    <Border x:Name="ConsoleResizeHandle"
+            Height="6"
+            VerticalAlignment="Top"
+            Background="Transparent"
+            Cursor="SizeNorthSouth"
+            ToolTip.Tip="{Binding Loc[console.resize.tooltip]}"
+            AutomationProperties.Name="{Binding Loc[console.resize.tooltip]}" />
+  </Panel>
+</UserControl>

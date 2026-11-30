@@ -50,8 +50,9 @@
               HorizontalAlignment="Stretch"
               VerticalAlignment="Stretch">
         <StackPanel Spacing="10" VerticalAlignment="Center">
-          <Border Background="{DynamicResource CardBackgroundBrush}"
-                  CornerRadius="6"
+          <!-- The preview well: SubtleBrush on a hairline, RadiusLarge (class tileWell). The
+               glyph takes its kind colour; the CLI exposes no thumbnails, so it is not an image. -->
+          <Border Classes="tileWell"
                   Height="96"
                   Padding="12">
             <Path Classes="icon"
@@ -60,7 +61,20 @@
                   Stretch="Uniform"
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center"
-                  Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}" />
+                  Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+              <Path.Stroke>
+                <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                  <Binding Path="FileKind" />
+                  <Binding Path="$self.ActualThemeVariant" />
+                </MultiBinding>
+              </Path.Stroke>
+              <Path.Fill>
+                <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                  <Binding Path="FileKind" />
+                  <Binding Path="$self.ActualThemeVariant" />
+                </MultiBinding>
+              </Path.Fill>
+            </Path>
           </Border>
           <TextBlock Text="{Binding DisplayName}"
                      TextAlignment="Center"

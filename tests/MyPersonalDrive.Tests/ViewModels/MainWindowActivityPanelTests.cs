@@ -56,6 +56,10 @@ public class MainWindowActivityPanelTests : IDisposable
     public async Task ConsoleVisibility_TogglesAndPersists_AndRestoresOnNextLaunch()
     {
         var sut = Build();
+        // A new install starts with the drawer closed (docs/PLAN-UX-ROUND-6.md D14): open it first,
+        // so the rest still collapses an open console and checks it persists.
+        Assert.False(sut.Console.IsCommandConsoleVisible);
+        await sut.Console.ToggleCommandConsoleCommand.ExecuteAsync();
         Assert.True(sut.Console.IsCommandConsoleVisible);
         Assert.Equal(180, sut.Console.CommandConsoleMaxHeight);
 

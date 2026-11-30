@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
              x:Class="MyPersonalDrive.Views.CloudListings"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Resources>
@@ -16,7 +17,7 @@
   <Grid>
     <!-- Unauthenticated / Expired Session Fallback Card -->
     <Border IsVisible="{Binding !IsAuthenticated}"
-            Background="{DynamicResource CardBackgroundBrush}"
+            Background="{DynamicResource SubtleBrush}"
             CornerRadius="8"
             Padding="28"
             HorizontalAlignment="Center"
@@ -33,9 +34,13 @@
       </StackPanel>
     </Border>
 
-    <!-- List mode: the original row, one per line, with the per-row actions inline. -->
+    <!-- List mode: the original row, one per line, with the per-row actions inline.
+         Track: the listing's own width decides which columns the header and the rows drop
+         (D21, Explorer/ListingColumns.cs); the header sits above this control and has to be
+         under the same Grid.IsSharedSizeScope to hear it. -->
     <ListBox x:Name="ListModeListing"
              Classes="driveListing"
+             explorer:ListingColumns.Track="True"
              ItemsSource="{Binding RootItems}"
              ItemTemplate="{StaticResource CloudListRow}"
              IsVisible="{Binding IsListView}"
@@ -89,31 +94,33 @@
          clicking the active chip also clears it, but nobody staring at an empty pane knows
          that. Shares this cell with the three view modes and the sign-in card; IsListingEmpty
          already requires a session and a finished load, so it cannot collide with either. -->
+    <!-- Restyled for docs/PLAN-UX-ROUND-6.md C3 (03-COMPONENTS §2.4): centred in the table area, a
+         40 px glyph in TextTertiary, the title in the title style, the detail in caption, and the
+         way out as a default Button; max width 360. -->
     <StackPanel IsVisible="{Binding IsListingEmpty}"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
-                MaxWidth="380"
-                Spacing="10">
+                MaxWidth="360"
+                Spacing="8">
       <Path Classes="icon"
             Data="{StaticResource IconFolder}"
-            Width="32"
-            Height="32"
-            Opacity="0.5"
+            Width="40"
+            Height="40"
+            Stroke="{DynamicResource TextTertiaryBrush}"
             HorizontalAlignment="Center" />
-      <TextBlock Text="{Binding ListingEmptyTitle}"
-                 FontSize="16"
-                 FontWeight="Bold"
+      <TextBlock Classes="title"
+                 Text="{Binding ListingEmptyTitle}"
                  TextAlignment="Center"
                  HorizontalAlignment="Center" />
-      <TextBlock Text="{Binding ListingEmptyDetail}"
+      <TextBlock Classes="caption"
+                 Text="{Binding ListingEmptyDetail}"
                  TextWrapping="Wrap"
-                 TextAlignment="Center"
-                 Opacity="0.7" />
-      <Button Content="{Binding Loc[explorer.empty.clearfilters]}"
+                 TextAlignment="Center" />
+      <Button Content="{Binding Loc[explorer.clearfilters]}"
               Command="{Binding ClearFiltersCommand}"
               IsVisible="{Binding IsListingFilteredToNothing}"
               HorizontalAlignment="Center"
-              Padding="12,6" />
+              Margin="0,6,0,0" />
     </StackPanel>
 
     <!-- Drop-target badge (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4) — shown only
@@ -132,7 +139,7 @@
             CornerRadius="6"
             BorderThickness="1"
             BorderBrush="{DynamicResource AccentBrush}"
-            Background="{DynamicResource AccentMutedBrush}">
+            Background="{DynamicResource AccentSoftBrush}">
       <StackPanel Orientation="Horizontal" Spacing="6">
         <Path Classes="icon" Data="{StaticResource IconUpload}" Width="14" Height="14" Stroke="{DynamicResource AccentBrush}" />
         <TextBlock x:Name="CloudDropOverlayText" Foreground="{DynamicResource AccentBrush}" FontWeight="Bold" />

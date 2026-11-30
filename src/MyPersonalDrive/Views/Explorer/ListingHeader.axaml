@@ -1,0 +1,193 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
+             x:Class="MyPersonalDrive.Views.Explorer.ListingHeader"
+             x:DataType="explorer:ListingHeader"
+             x:Name="HeaderRoot">
+  <!--
+    The sortable column header above a listing (docs/PLAN-UX-ROUND-6.md C3, 03-COMPONENTS §2.4,
+    decisions D7 and D8). Task I1 wires it into the cloud pane, task C11 into the local pane.
+
+    COLUMN CONTRACT. This header and every row in Templates/CloudListRow.axaml and
+    Templates/LocalListRow.axaml lay their cells out with the same columns, in this order, with the
+    same gap and the same side padding, so the cells line up to the pixel:
+
+        #  cell       width     SharedSizeGroup       header content / row content
+        0  Kind       24        ListingColKind        empty / the kind glyph, 18 px, in its kind colour
+        1  Name       *         (none: a star column cannot share)   Name, sortable / the name, trimmed
+        2  Sync       8 + 46    ListingColSync        "Sync", not sortable / the sync-state glyph
+        3  Modified   8 + 136   ListingColModified    Modified, sortable / ModifiedText
+        4  Size       8 + 76    ListingColSize        Size, sortable, right-aligned / the size, right-aligned
+        5  Actions    8 + 124   ListingColActions     empty / the hover actions (cloud rows only)
+
+    The gap of 8 is part of the column to its right (and of that cell's Margin="8,0,0,0"), not a
+    ColumnSpacing: a hidden column must take no space, and a zero-width column still costs a spacing.
+    The same goes for the Name cell, which starts 8 after Kind. Horizontal padding 16 on each side of
+    the cells (the cells' Grid has Margin="16,0"). Header height is TableHeaderHeight (34); a row is
+    RowHeight (38). The numbers live in ListingColumnPlan.cs; the ones written here are first-frame
+    defaults that ListingColumns overwrites.
+
+    NARROW LISTINGS (D21). Modified, Actions and Size are hidden, in that order, when the listing
+    cannot give Name its 160 px (ListingColumnPlan). The header and every row follow the same
+    ListingColumns.Hidden value (the Grid below and each row's cell Grid set ListingColumns.Follow),
+    which the listing's ListBox publishes on the shared-size scope from its own width
+    (ListingColumns.Track). That is why the header and the listing must be under ONE ancestor with
+    Grid.IsSharedSizeScope (point 1 below): it is also how the header hears which columns to drop.
+
+    What the caller does (I1 for the cloud pane, C11 for the local pane):
+      1. Put the header and the listing under ONE ancestor with Grid.IsSharedSizeScope="True". Every
+         width above except Name is fixed, so the shared groups are belt and braces: the cells line
+         up because the numbers are equal, and the groups keep them equal if one is ever edited.
+      2. Set ShowActions="False" on the local pane's header. Its rows have no Actions column, so the
+         header drops that column (and the gap before it) as well. Cloud rows leave it at True.
+      3. Reserve the listing's vertical scrollbar. The header sits OUTSIDE the ScrollViewer so it
+         stays put while the rows scroll, which means a classic scrollbar narrows the rows (and the
+         star Name column with them) but not the header. GutterWidth is the fix: set it to the width
+         the scrollbar takes, and the header gets that much right margin. It is a plain property so
+         the caller can bind it to whatever it measures; it defaults to 0, which is right for an
+         overlay scrollbar (the Fluent default, which takes no layout space).
+      4. Leave DataContext alone. The header takes its commands and sort state from the DataContext
+         when that is MainWindowViewModel (cloud pane) or LocalExplorerViewModel (local pane); the
+         same members have the same names on both. The sort properties below are also settable
+         and bindable directly, for a caller whose DataContext is something else.
+
+    Behaviour: clicking Name, Modified or Size runs that column's existing SortBy*Command (clicking
+    the sorted column again flips the direction: the command already toggles). Sync has no sort.
+    The sorted column is TextPrimary with an up or down arrow, from IsSortedBy* and SortDescending.
+    "Sort by type" is in the header's context menu, because Kind has no column of its own (D8); it is
+    checked while the listing is sorted by type. Each header's accessible name is "Name, sorted
+    ascending" / "... descending" / "..., click to sort" (explorer.column.* strings). All header texts are
+    set in code-behind: the localization gate forbids binding to Localizer.Instance as a static source, and
+    the DataContext here is one of two view model types, so there is no single Loc to bind.
+  -->
+  <UserControl.Styles>
+    <Style Selector="Button.sort">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Height" Value="{DynamicResource ControlHeightSmall}" />
+      <!-- Padding 6 with Margin -6: the label starts at the same x as the row's text beneath it,
+           and the hover fill still has room around the label. -->
+      <Setter Property="Padding" Value="6,0" />
+      <Setter Property="Margin" Value="-6,0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.sort /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+    </Style>
+    <Style Selector="Button.sort:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.sort:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.sort.sorted /template/ ContentPresenter#PART_ContentPresenter, Button.sort.sorted:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <!-- The arrow: one Path per header, only there on the sorted column, flipped by .desc.
+         Its IsVisible is ALSO bound on each Path below: with only the style, a window that carries
+         the listing styles (MainWindow does) measured the header's StackPanel while the arrow still
+         counted (13 px + 4 spacing) and never measured it again, so "Size" ended 17 px short of the
+         sizes under it. A bound value is there before the first measure. -->
+    <Style Selector="Button.sort Path.arrow">
+      <Setter Property="Width" Value="13" />
+      <Setter Property="Height" Value="13" />
+      <Setter Property="IsVisible" Value="False" />
+      <Setter Property="Data" Value="{DynamicResource IconArrowUp}" />
+      <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.sort.sorted Path.arrow">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Button.sort.sorted.desc Path.arrow">
+      <Setter Property="Data" Value="{DynamicResource IconArrowDown}" />
+    </Style>
+    <Style Selector="TextBlock.columnLabel">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource TextTertiaryBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Height="{DynamicResource TableHeaderHeight}"
+          Background="{DynamicResource CanvasBrush}"
+          BorderBrush="{DynamicResource LineBrush}"
+          BorderThickness="0,0,0,1">
+    <Border.ContextMenu>
+      <ContextMenu>
+        <!-- IsChecked follows the listing one way: a click toggles it, then the command sorts and
+             IsSortedByKind writes the real state back. -->
+        <MenuItem x:Name="SortByTypeItem"
+                  ToggleType="CheckBox"
+                  IsChecked="{Binding IsSortedByKind, ElementName=HeaderRoot, Mode=OneWay}"
+                  Command="{Binding SortByKindCommand, ElementName=HeaderRoot}" />
+      </ContextMenu>
+    </Border.ContextMenu>
+    <Grid ColumnDefinitions="*,Auto">
+      <!-- No ColumnSpacing: the 8 px gap in front of Sync, Modified, Size and Actions is part of
+           their column (and of the cell's Margin), so a hidden column takes no space at all. -->
+      <Grid x:Name="Columns" Grid.Column="0" Margin="16,0" explorer:ListingColumns.Follow="True">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="24" SharedSizeGroup="ListingColKind" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="54" SharedSizeGroup="ListingColSync" />
+          <ColumnDefinition Width="144" SharedSizeGroup="ListingColModified" />
+          <ColumnDefinition Width="84" SharedSizeGroup="ListingColSize" />
+          <ColumnDefinition Width="132" SharedSizeGroup="ListingColActions" />
+        </Grid.ColumnDefinitions>
+
+        <Button x:Name="NameHeader"
+                Grid.Column="1"
+                Classes="subtle sort"
+                Classes.sorted="{Binding IsSortedByName, ElementName=HeaderRoot}"
+                Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
+                Command="{Binding SortByNameCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
+                HorizontalContentAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock x:Name="NameLabel" VerticalAlignment="Center" />
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedByName, ElementName=HeaderRoot}" />
+          </StackPanel>
+        </Button>
+
+        <TextBlock x:Name="SyncLabel"
+                   Grid.Column="2"
+                   Classes="columnLabel"
+                   Margin="8,0,0,0"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+
+        <Button x:Name="ModifiedHeader"
+                Grid.Column="3"
+                Classes="subtle sort"
+                Classes.sorted="{Binding IsSortedByModified, ElementName=HeaderRoot}"
+                Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
+                Command="{Binding SortByModifiedCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
+                HorizontalContentAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <TextBlock x:Name="ModifiedLabel" VerticalAlignment="Center" />
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedByModified, ElementName=HeaderRoot}" />
+          </StackPanel>
+        </Button>
+
+        <Button x:Name="SizeHeader"
+                Grid.Column="4"
+                Classes="subtle sort"
+                Classes.sorted="{Binding IsSortedBySize, ElementName=HeaderRoot}"
+                Classes.desc="{Binding SortDescending, ElementName=HeaderRoot}"
+                Command="{Binding SortBySizeCommand, ElementName=HeaderRoot}"
+                Margin="2,0,-6,0"
+                HorizontalContentAlignment="Right">
+          <!-- Arrow first: the label stays right-aligned with the sizes beneath it. -->
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Path Classes="icon arrow" VerticalAlignment="Center" IsVisible="{Binding IsSortedBySize, ElementName=HeaderRoot}" />
+            <TextBlock x:Name="SizeLabel" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- The scrollbar gutter (see the contract, point 3). -->
+      <Border x:Name="Gutter" Grid.Column="1" Width="0" />
+    </Grid>
+  </Border>
+</UserControl>

@@ -181,65 +181,73 @@
                         <!-- Status: glyph and label, the pair's own status line as the detail, and a
                              meter while a run is in flight. Exactly one of the five headers shows. -->
                         <StackPanel Grid.Column="2" Spacing="4" VerticalAlignment="Center">
-                          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsBusy}">
-                            <Path Classes="icon tone-syncing" Data="{StaticResource IconStatusSyncing}" />
-                            <TextBlock Classes="section tone-syncing" VerticalAlignment="Center"
-                                       Text="{Binding Loc[sync.syncing]}" />
-                          </StackPanel>
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <StackPanel.IsVisible>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsBusy}">
+                            <Path Grid.Column="0" Classes="icon tone-syncing" Data="{StaticResource IconStatusSyncing}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-syncing" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[sync.syncing]}"
+                                       ToolTip.Tip="{Binding Loc[sync.syncing]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
                               <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!IsBusy" />
                                 <Binding Path="HasFailures" />
                               </MultiBinding>
-                            </StackPanel.IsVisible>
-                            <Path Classes="icon tone-error" Data="{StaticResource IconStatusFailed}" />
-                            <TextBlock Classes="section tone-error" VerticalAlignment="Center"
-                                       Text="{Binding Loc[syncstatus.failed]}" />
-                          </StackPanel>
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <StackPanel.IsVisible>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-error" Data="{StaticResource IconStatusFailed}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-error" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.failed]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.failed]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
                               <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!IsBusy" />
                                 <Binding Path="!HasFailures" />
                                 <Binding Path="HasConflicts" />
                               </MultiBinding>
-                            </StackPanel.IsVisible>
-                            <Path Classes="icon tone-warn" Data="{StaticResource IconStatusConflict}" />
-                            <TextBlock Classes="section tone-warn" VerticalAlignment="Center"
-                                       Text="{Binding Loc[syncstatus.partiallysynced]}" />
-                          </StackPanel>
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <StackPanel.IsVisible>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-warn" Data="{StaticResource IconStatusConflict}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-warn" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.partiallysynced]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.partiallysynced]}" />
+                          </Grid>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
                               <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!IsBusy" />
                                 <Binding Path="!HasFailures" />
                                 <Binding Path="!HasConflicts" />
                                 <Binding Path="IsPaused" />
                               </MultiBinding>
-                            </StackPanel.IsVisible>
-                            <Path Classes="icon tone-muted" Data="{StaticResource IconPause}" />
-                            <TextBlock Classes="section tone-muted" VerticalAlignment="Center"
-                                       Text="{Binding Loc[syncstatus.paused]}" />
-                          </StackPanel>
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-muted" Data="{StaticResource IconPause}" />
+                            <TextBlock Grid.Column="1" Classes="section tone-muted" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                       Text="{Binding Loc[syncstatus.paused]}"
+                                       ToolTip.Tip="{Binding Loc[syncstatus.paused]}" />
+                          </Grid>
                           <!-- Idle: the pair's own line is the label ("Up to date (time)", "Never
                                synced", ...). The ViewModel does not expose which of those it is, so
                                the glyph stays neutral rather than claiming a success. -->
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <StackPanel.IsVisible>
+                          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                            <Grid.IsVisible>
                               <MultiBinding Converter="{x:Static BoolConverters.And}">
                                 <Binding Path="!IsBusy" />
                                 <Binding Path="!HasFailures" />
                                 <Binding Path="!HasConflicts" />
                                 <Binding Path="!IsPaused" />
                               </MultiBinding>
-                            </StackPanel.IsVisible>
-                            <Path Classes="icon tone-muted" Data="{StaticResource IconSync}" />
-                            <TextBlock Classes="section" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis"
+                            </Grid.IsVisible>
+                            <Path Grid.Column="0" Classes="icon tone-muted" Data="{StaticResource IconSync}" />
+                            <TextBlock Grid.Column="1" Classes="section" VerticalAlignment="Center"
+                                       TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
                                        Text="{Binding StatusText}"
                                        ToolTip.Tip="{Binding StatusText}" />
-                          </StackPanel>
+                          </Grid>
 
                           <TextBlock Classes="caption" TextWrapping="Wrap" MaxLines="2"
                                      TextTrimming="CharacterEllipsis"

@@ -232,6 +232,11 @@ public static class StringKeys
         public const string NewFolderDone = "status.newfolder.done";
         public const string NewFolderProgress = "status.newfolder.progress";
         public const string NewFolderUnavailable = "status.newfolder.unavailable";
+        public const string NewTextFileDone = "status.newtextfile.done";
+        public const string NewTextFileFailed = "status.newtextfile.failed";
+        public const string NewTextFileNotText = "status.newtextfile.nottext";
+        public const string NewTextFileProgress = "status.newtextfile.progress";
+        public const string NewTextFileUnavailable = "status.newtextfile.unavailable";
         public const string PickCli = "status.pickcli";
         public const string PickCliInitial = "status.pickcli.initial";
         public const string ProviderNeedsAuth = "status.provider.needsauth";
@@ -279,6 +284,10 @@ public static class StringKeys
         public const string ViewerOpening = "status.viewer.opening";
         public const string ViewerPdfUnavailable = "status.viewer.pdf.unavailable";
         public const string ViewerReadFailed = "status.viewer.readfailed";
+        public const string ViewerSaveCancelled = "status.viewer.savecancelled";
+        public const string ViewerSaved = "status.viewer.saved";
+        public const string ViewerSaveFailed = "status.viewer.savefailed";
+        public const string ViewerSaving = "status.viewer.saving";
         public const string ViewerSelectFile = "status.viewer.selectfile";
         public const string ViewerShowing = "status.viewer.showing";
         public const string ViewerTextUnavailable = "status.viewer.text.unavailable";
@@ -400,6 +409,11 @@ public static class StringKeys
     public static class Viewer
     {
         public const string CloseTooltip = "viewer.close.tooltip";
+        public const string ConfirmDiscard = "viewer.confirm.discard";
+        public const string ConfirmOverwrite = "viewer.confirm.overwrite";
+        public const string ConfirmRecreate = "viewer.confirm.recreate";
+        public const string Edit = "viewer.edit";
+        public const string EditTooltip = "viewer.edit.tooltip";
         public const string Loading = "viewer.loading";
         public const string NotAText = "viewer.notatext";
         public const string NoteBytes = "viewer.note.bytes";
@@ -410,7 +424,12 @@ public static class StringKeys
         public const string NotePages = "viewer.note.pages";
         public const string NoteText = "viewer.note.text";
         public const string NoteTruncated = "viewer.note.truncated";
+        public const string Save = "viewer.save";
+        public const string SaveTooltip = "viewer.save.tooltip";
+        public const string StopEditing = "viewer.stopediting";
+        public const string StopEditingTooltip = "viewer.stopediting.tooltip";
         public const string Title = "viewer.title";
+        public const string Unsaved = "viewer.unsaved";
         public const string ZoomLabel = "viewer.zoom.label";
     }
 
@@ -614,6 +633,9 @@ public static class StringKeys
         public const string NewFolderPlaceholder = "dialog.newfolder.placeholder";
         public const string NewFolderPrompt = "dialog.newfolder.prompt";
         public const string NewFolderTitle = "dialog.newfolder.title";
+        public const string NewTextFileDefault = "dialog.newtextfile.default";
+        public const string NewTextFilePrompt = "dialog.newtextfile.prompt";
+        public const string NewTextFileTitle = "dialog.newtextfile.title";
         public const string PairAddTitle = "dialog.pair.add.title";
         public const string PairCreateSubfolder = "dialog.pair.createsubfolder";
         public const string PairDirectionDownload = "dialog.pair.direction.download";
@@ -786,6 +808,9 @@ public static class StringKeys
         public const string PreviewFolderHasNoImage = "error.preview.folderhasnoimage";
         public const string PreviewFolderHasNoPdf = "error.preview.folderhasnopdf";
         public const string PreviewFolderHasNoText = "error.preview.folderhasnotext";
+        public const string TextSaveNotLatin1 = "error.textsave.notlatin1";
+        public const string TextCreateExists = "error.textcreate.exists";
+        public const string TextCreateNotListed = "error.textcreate.notlisted";
         public const string ProviderNotImplemented = "error.provider.notimplemented";
         public const string SyncVanishedBeforeMove = "error.sync.vanishedbeforemove";
         public const string SyncVanishedBeforeUpload = "error.sync.vanishedbeforeupload";
@@ -879,6 +904,7 @@ public static class StringKeys
         public const string New = "shell.new";
         public const string NewTooltip = "shell.new.tooltip";
         public const string NewFolder = "shell.new.folder";
+        public const string NewTextFile = "shell.new.textfile";
         public const string NewUpload = "shell.new.upload";
         public const string Transfers = "shell.transfers";
         public const string TransfersTooltip = "shell.transfers.tooltip";

@@ -17,6 +17,29 @@ public interface ITextFilePreviewLoader
 }
 
 /// <summary>
+/// Writes edited text back over a remote file. A separate interface rather than a second method on
+/// <see cref="ITextFilePreviewLoader"/>: a loader that cannot save simply leaves the viewer
+/// read-only, and the many read-only test fakes don't have to grow a method they never use.
+/// </summary>
+public interface ITextFileSaver
+{
+    /// <param name="opened">The remote file as it was when the editor loaded it.</param>
+    /// <param name="text">The full edited text.</param>
+    /// <param name="encodingName">The encoding the file was read with (<see cref="TextFilePreview.EncodingName"/>); it is written back the same way.</param>
+    /// <param name="overwriteRemoteChanges">
+    /// False checks the remote file first and refuses with <see cref="TextFileSaveOutcome.ChangedRemotely"/>
+    /// when it is no longer the version that was opened. True skips that check: the user already chose.
+    /// </param>
+    Task<TextFileSaveResult> SaveAsync(DriveItem opened, string text, string encodingName, bool overwriteRemoteChanges, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates an empty file named <paramref name="name"/> in <paramref name="parentPath"/> and returns
+    /// it as listed. Refuses when anything of that name is already there, instead of replacing it.
+    /// </summary>
+    Task<DriveItem> CreateAsync(string parentPath, string name, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
 /// The real loader: the CLI has no "read a file" command, only <c>filesystem download</c>, so a
 /// preview is a download into a private temp folder, a bounded read, and a delete. Nothing is left
 /// under the user's own folders — a preview is not a download, and must not look like one on disk.
@@ -24,7 +47,7 @@ public interface ITextFilePreviewLoader
 /// This is a service and not view-model code precisely because it touches the filesystem
 /// (AGENTS.md: view models never do).
 /// </summary>
-public sealed class TextFilePreviewService : ITextFilePreviewLoader
+public sealed class TextFilePreviewService : ITextFilePreviewLoader, ITextFileSaver
 {
     private readonly IDriveOperations _operations;
     private readonly string _tempRoot;
@@ -76,6 +99,134 @@ public sealed class TextFilePreviewService : ITextFilePreviewLoader
             {
             }
         }
+    }
+
+    /// <summary>
+    /// Writes the text to a private temp file named like the remote one and uploads it over it, with
+    /// the same temp-folder discipline as <see cref="LoadAsync"/>. Unless told to overwrite, the
+    /// parent folder is listed first and the save refused if the file is no longer the version that
+    /// was opened: replacing it would silently drop whatever changed it. The folder is listed again
+    /// afterwards, so the next save compares against this upload and not against the original.
+    /// </summary>
+    public async Task<TextFileSaveResult> SaveAsync(DriveItem opened, string text, string encodingName, bool overwriteRemoteChanges, CancellationToken cancellationToken = default)
+    {
+        // Before any remote call: a text that can't be written back must not cost a listing first.
+        var bytes = Encode(text, encodingName);
+        var parent = ParentOf(opened.Path);
+
+        if (!overwriteRemoteChanges)
+        {
+            var current = await FindAsync(parent, opened.Name, cancellationToken);
+            if (current is null || !IsSameVersion(opened, current))
+            {
+                return new TextFileSaveResult(TextFileSaveOutcome.ChangedRemotely, current, 0);
+            }
+        }
+
+        var directory = Path.Combine(_tempRoot, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var localPath = Path.Combine(directory, opened.Name);
+            await File.WriteAllBytesAsync(localPath, bytes, cancellationToken);
+            await _operations.UploadFilesAsync([localPath], parent, UploadConflictStrategy.Replace, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+
+        var saved = await FindAsync(parent, opened.Name, cancellationToken);
+        return new TextFileSaveResult(TextFileSaveOutcome.Saved, saved, bytes.Length);
+    }
+
+    /// <summary>
+    /// An empty upload. The folder is listed first so an existing item is refused by name rather
+    /// than left to the upload: Skip is still the strategy, so a file that appears between the
+    /// listing and the upload is never overwritten. Compared ignoring case, because some providers
+    /// (OneDrive) treat names that way and would otherwise answer with the other file.
+    /// </summary>
+    public async Task<DriveItem> CreateAsync(string parentPath, string name, CancellationToken cancellationToken = default)
+    {
+        var existing = await _operations.ListFolderAsync(parentPath, cancellationToken);
+        if (existing.Any(item => string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new LocalizedInvalidOperationException(
+                $"There is already an item named '{name}' in {parentPath}.",
+                LocalizedText.Of(StringKeys.Error.TextCreateExists, name));
+        }
+
+        var directory = Path.Combine(_tempRoot, Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var localPath = Path.Combine(directory, name);
+            await File.WriteAllBytesAsync(localPath, [], cancellationToken);
+            await _operations.UploadFilesAsync([localPath], parentPath, UploadConflictStrategy.Skip, cancellationToken);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+
+        return await FindAsync(parentPath, name, cancellationToken)
+            ?? throw new LocalizedIOException(
+                $"'{name}' was uploaded but is not listed in {parentPath}.",
+                LocalizedText.Of(StringKeys.Error.TextCreateNotListed, name));
+    }
+
+    private async Task<DriveItem?> FindAsync(string parent, string name, CancellationToken cancellationToken)
+        => (await _operations.ListFolderAsync(parent, cancellationToken))
+            .FirstOrDefault(item => !item.IsFolder && string.Equals(item.Name, name, StringComparison.Ordinal));
+
+    /// <summary>
+    /// The content hash when both listings have one: it changes exactly when the content does.
+    /// Otherwise size and modification time, which every provider reports.
+    /// </summary>
+    internal static bool IsSameVersion(DriveItem opened, DriveItem current)
+        => opened.ContentHash is not null && current.ContentHash is not null
+            ? string.Equals(opened.ContentHash, current.ContentHash, StringComparison.OrdinalIgnoreCase)
+            : opened.Size == current.Size && opened.ModifiedAt == current.ModifiedAt;
+
+    /// <summary>
+    /// Back in the encoding it was read with (<see cref="Decode"/>), so saving never re-encodes a
+    /// file behind the user's back. A Latin-1 file can't hold a character past U+00FF; writing one
+    /// would replace it with '?', so that save is refused instead.
+    /// </summary>
+    internal static byte[] Encode(string text, string encodingName)
+    {
+        if (encodingName == "Latin-1")
+        {
+            var unencodable = text.FirstOrDefault(c => c > 'ÿ');
+            if (unencodable != default)
+            {
+                throw new LocalizedInvalidOperationException(
+                    $"'{unencodable}' cannot be stored in a Latin-1 file.",
+                    LocalizedText.Of(StringKeys.Error.TextSaveNotLatin1, unencodable.ToString()));
+            }
+
+            return Encoding.Latin1.GetBytes(text);
+        }
+
+        return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(text);
+    }
+
+    private static string ParentOf(string remotePath)
+    {
+        var slash = remotePath.LastIndexOf('/');
+        return slash <= 0 ? "/" : remotePath[..slash];
     }
 
     /// <summary>
@@ -207,7 +358,7 @@ public sealed class TextFilePreviewService : ITextFilePreviewLoader
         return (text[..(index - 1)], true);
     }
 
-    private static int CountLines(string text)
+    internal static int CountLines(string text)
     {
         if (text.Length == 0)
         {

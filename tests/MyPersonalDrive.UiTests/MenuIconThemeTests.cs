@@ -40,7 +40,7 @@ public class MenuIconThemeTests : UiTestBase
             var accentForeground = ((ISolidColorBrush)accent!).Color;
 
             var icons = ((MenuFlyout)newButton.Flyout).Items.OfType<MenuItem>().Select(item => item.Icon).OfType<Path>().ToList();
-            Assert.Equal(2, icons.Count);
+            Assert.Equal(3, icons.Count); // New folder, New text file, Upload files
             foreach (var icon in icons)
             {
                 var stroke = Assert.IsAssignableFrom<ISolidColorBrush>(icon.Stroke).Color;

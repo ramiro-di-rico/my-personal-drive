@@ -1,6 +1,8 @@
 using Microsoft.Data.Sqlite;
 using MyPersonalDrive.Models;
 using MyPersonalDrive.Services;
+using MyPersonalDrive.Services.Localization;
+using MyPersonalDrive.Services.Providers;
 using MyPersonalDrive.Services.Providers.Proton;
 using MyPersonalDrive.Services.Sync;
 using MyPersonalDrive.Tests.Fakes;
@@ -268,5 +270,333 @@ public class MainWindowTextViewerTests : IDisposable
         Assert.False(sut.Preview.IsViewerVisible);
         Assert.Null(sut.Preview.ViewerImageBytes);
         Assert.False(sut.Preview.HasViewerImage);
+    }
+
+    // ------------------------------------------------------------------ editing
+
+    /// <summary>A loader that can also save, the way TextFilePreviewService does.</summary>
+    private sealed class FakeEditableLoader : ITextFilePreviewLoader, ITextFileSaver
+    {
+        private readonly string _text;
+        private readonly bool _truncated;
+
+        public FakeEditableLoader(string text = "hola\nmundo\n", bool truncated = false)
+        {
+            _text = text;
+            _truncated = truncated;
+        }
+
+        public Queue<Func<TextFileSaveResult>> SaveResponses { get; } = new();
+        public List<(DriveItem Opened, string Text, string Encoding, bool Overwrite)> Saves { get; } = [];
+
+        public Task<TextFilePreview> LoadAsync(DriveItem item, CancellationToken cancellationToken = default)
+            => Task.FromResult(new TextFilePreview(item.Path, item.Name, _text, 2, _text.Length, _truncated, IsBinary: false, "UTF-8"));
+
+        public Task<TextFileSaveResult> SaveAsync(DriveItem opened, string text, string encodingName, bool overwriteRemoteChanges, CancellationToken cancellationToken = default)
+        {
+            Saves.Add((opened, text, encodingName, overwriteRemoteChanges));
+            return Task.FromResult(SaveResponses.Count > 0
+                ? SaveResponses.Dequeue()()
+                : new TextFileSaveResult(TextFileSaveOutcome.Saved, opened with { ContentHash = $"saved-{Saves.Count}" }, text.Length));
+        }
+
+        public List<(string Parent, string Name)> Creates { get; } = [];
+
+        public Func<string, string, DriveItem>? CreateResponse { get; set; }
+
+        public Task<DriveItem> CreateAsync(string parentPath, string name, CancellationToken cancellationToken = default)
+        {
+            Creates.Add((parentPath, name));
+            return Task.FromResult(CreateResponse?.Invoke(parentPath, name)
+                ?? new DriveItem($"{parentPath.TrimEnd('/')}/{name}", name, IsFolder: false, Size: 0, ContentHash: "empty"));
+        }
+    }
+
+    private (MainWindowViewModel Sut, List<string> Questions) BuildEditable(FakeEditableLoader loader, params bool[] answers)
+    {
+        var sut = Build(loader);
+        var questions = new List<string>();
+        var queue = new Queue<bool>(answers);
+        sut.RequestConfirmationAsync = question =>
+        {
+            questions.Add(question);
+            return Task.FromResult(queue.Count > 0 && queue.Dequeue());
+        };
+        return (sut, questions);
+    }
+
+    [Fact]
+    public async Task AFullyLoadedTextFile_CanBeEdited_AndSaved()
+    {
+        var loader = new FakeEditableLoader();
+        var (sut, questions) = BuildEditable(loader);
+        await sut.Preview.PreviewItemAsync(TextItem());
+
+        Assert.True(sut.Preview.CanEditViewerText);
+        await sut.Preview.EditCommand.ExecuteAsync();
+        Assert.True(sut.Preview.IsEditing);
+        Assert.Equal("hola\nmundo\n", sut.Preview.EditorText);
+        Assert.False(sut.Preview.HasUnsavedChanges);
+        Assert.False(sut.Preview.SaveCommand.CanExecute(null)); // nothing to save yet
+
+        sut.Preview.EditorText = "hola\nmundo editado\n";
+        Assert.True(sut.Preview.HasUnsavedChanges);
+        await sut.Preview.SaveCommand.ExecuteAsync();
+
+        var save = Assert.Single(loader.Saves);
+        Assert.Equal("/my-files/notes.txt", save.Opened.Path);
+        Assert.Equal("hola\nmundo editado\n", save.Text);
+        Assert.Equal("UTF-8", save.Encoding);
+        Assert.False(save.Overwrite);
+        Assert.Empty(questions);
+        Assert.True(sut.Preview.IsEditing); // still open, on the saved text
+        Assert.False(sut.Preview.HasUnsavedChanges);
+        Assert.Equal("hola\nmundo editado\n", sut.Preview.ViewerText);
+        Assert.False(sut.IsWarning);
+    }
+
+    [Fact]
+    public async Task ASecondSave_ComparesAgainstTheFirstSave_NotTheOriginal()
+    {
+        var loader = new FakeEditableLoader();
+        var (sut, _) = BuildEditable(loader);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+
+        sut.Preview.EditorText = "one";
+        await sut.Preview.SaveCommand.ExecuteAsync();
+        sut.Preview.EditorText = "two";
+        await sut.Preview.SaveCommand.ExecuteAsync();
+
+        Assert.Equal("saved-1", loader.Saves[1].Opened.ContentHash);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ATruncatedFile_OrALoaderThatCannotSave_IsReadOnly(bool truncated)
+    {
+        var sut = truncated
+            ? Build(new FakeEditableLoader(truncated: true))
+            : Build(new FakeLoader(item => Task.FromResult(
+                new TextFilePreview(item.Path, item.Name, "hola", 1, 4, IsTruncated: false, IsBinary: false, "UTF-8"))));
+
+        await sut.Preview.PreviewItemAsync(TextItem());
+
+        Assert.False(sut.Preview.CanEditViewerText);
+        Assert.False(sut.Preview.EditCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ARemoteChange_IsOnlyOverwrittenWhenTheUserSaysSo()
+    {
+        var loader = new FakeEditableLoader();
+        loader.SaveResponses.Enqueue(() => new TextFileSaveResult(TextFileSaveOutcome.ChangedRemotely, TextItem() with { ContentHash = "theirs" }, 0));
+        var (sut, questions) = BuildEditable(loader, false);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+        sut.Preview.EditorText = "mine";
+
+        await sut.Preview.SaveCommand.ExecuteAsync();
+
+        Assert.Single(questions);
+        Assert.Contains("notes.txt", questions[0]);
+        Assert.Single(loader.Saves); // declined: no forced save
+        Assert.True(sut.Preview.HasUnsavedChanges);
+
+        loader.SaveResponses.Enqueue(() => new TextFileSaveResult(TextFileSaveOutcome.ChangedRemotely, TextItem() with { ContentHash = "theirs" }, 0));
+        sut.RequestConfirmationAsync = _ => Task.FromResult(true);
+        await sut.Preview.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(3, loader.Saves.Count);
+        Assert.True(loader.Saves[2].Overwrite);
+        Assert.False(sut.Preview.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public async Task ASaveFailure_IsReported_AndTheEditsAreKept()
+    {
+        var loader = new FakeEditableLoader();
+        loader.SaveResponses.Enqueue(() => throw new DriveException("upload", 1, "", "network down", "network down", DriveErrorKind.Network));
+        var (sut, _) = BuildEditable(loader);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+        sut.Preview.EditorText = "mine";
+
+        await sut.Preview.SaveCommand.ExecuteAsync();
+
+        Assert.True(sut.IsWarning);
+        Assert.True(sut.Preview.IsEditing);
+        Assert.Equal("mine", sut.Preview.EditorText);
+        Assert.True(sut.Preview.HasUnsavedChanges);
+        Assert.False(sut.Preview.IsSaving);
+    }
+
+    [Fact]
+    public async Task ClosingWithUnsavedChanges_AsksFirst_AndKeepsTheEditorWhenDeclined()
+    {
+        var (sut, questions) = BuildEditable(new FakeEditableLoader(), false, true);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+        sut.Preview.EditorText = "mine";
+
+        await sut.Preview.CloseViewerCommand.ExecuteAsync();
+        Assert.Single(questions);
+        Assert.True(sut.Preview.IsViewerVisible);
+        Assert.Equal("mine", sut.Preview.EditorText);
+
+        await sut.Preview.CloseViewerCommand.ExecuteAsync();
+        Assert.Equal(2, questions.Count);
+        Assert.False(sut.Preview.IsViewerVisible);
+        Assert.False(sut.Preview.IsEditing);
+    }
+
+    [Fact]
+    public async Task OpeningAnotherFileWithUnsavedChanges_AsksFirst()
+    {
+        var loader = new FakeEditableLoader();
+        var (sut, questions) = BuildEditable(loader, false);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+        sut.Preview.EditorText = "mine";
+
+        await sut.Preview.PreviewItemAsync(TextItem("other.txt"));
+
+        Assert.Single(questions);
+        Assert.Equal("notes.txt", sut.Preview.ViewerTitle);
+        Assert.Equal("mine", sut.Preview.EditorText);
+    }
+
+    [Fact]
+    public async Task LeavingTheEditor_WithoutChanges_AsksNothing()
+    {
+        var (sut, questions) = BuildEditable(new FakeEditableLoader());
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+
+        await sut.Preview.StopEditingCommand.ExecuteAsync();
+
+        Assert.Empty(questions);
+        Assert.False(sut.Preview.IsEditing);
+        Assert.True(sut.Preview.ShowsReadOnlyText);
+        Assert.True(sut.Preview.CanEditViewerText);
+    }
+
+    [Theory]
+    [InlineData("a\r\nb\r\n", "\r\n")]
+    [InlineData("a\nb\n", "\n")]
+    public async Task EnterInsertsTheFilesOwnLineEnding(string text, string expected)
+    {
+        var sut = Build(new FakeEditableLoader(text));
+
+        await sut.Preview.PreviewItemAsync(TextItem());
+
+        Assert.Equal(expected, sut.Preview.EditorNewLine);
+    }
+
+    // ------------------------------------------------------------------ new text file
+
+    private (MainWindowViewModel Sut, FakeEditableLoader Loader) BuildSignedIn(ITextFilePreviewLoader? loader = null)
+    {
+        new AppSettingsService().Save(new AppSettings { CliPath = "/usr/bin/proton-drive", IsAuthenticated = true });
+        var editable = loader as FakeEditableLoader ?? new FakeEditableLoader();
+        return (Build(loader ?? editable), editable);
+    }
+
+    [Fact]
+    public async Task NewTextFile_IsCreatedInTheOpenFolder_AndOpensInTheEditor()
+    {
+        var (sut, loader) = BuildSignedIn();
+        sut.RequestCreateTextFileAsync = () => Task.FromResult<string?>(" ideas.md ");
+        await sut.ShowSyncCommand.ExecuteAsync(); // New is reachable from another page too
+
+        Assert.True(sut.CreateTextFileCommand.CanExecute(null));
+        await sut.CreateTextFileCommand.ExecuteAsync();
+
+        Assert.Equal([(sut.CurrentPath, "ideas.md")], loader.Creates);
+        Assert.Equal(MainView.Explorer, sut.ActiveView);
+        Assert.True(sut.Preview.IsViewerVisible);
+        Assert.True(sut.Preview.IsEditing);
+        Assert.Equal("ideas.md", sut.Preview.ViewerTitle);
+        Assert.Equal(string.Empty, sut.Preview.EditorText);
+
+        sut.Preview.EditorText = "first line\n";
+        await sut.Preview.SaveCommand.ExecuteAsync();
+        Assert.Equal("ideas.md", Assert.Single(loader.Saves).Opened.Name);
+        Assert.Equal("UTF-8", loader.Saves[0].Encoding);
+    }
+
+    [Fact]
+    public async Task NewTextFile_RefusesANameTheViewerCouldNotOpenAgain()
+    {
+        var (sut, loader) = BuildSignedIn();
+        sut.RequestCreateTextFileAsync = () => Task.FromResult<string?>("report.docx");
+
+        await sut.CreateTextFileCommand.ExecuteAsync();
+
+        Assert.Empty(loader.Creates);
+        Assert.True(sut.IsWarning);
+        Assert.Contains("report.docx", sut.StatusMessage);
+        Assert.False(sut.Preview.IsViewerVisible);
+    }
+
+    [Fact]
+    public async Task NewTextFile_WhenTheNameIsTaken_ReportsIt_AndOpensNothing()
+    {
+        var (sut, loader) = BuildSignedIn();
+        loader.CreateResponse = (_, name) => throw new LocalizedInvalidOperationException(
+            $"There is already an item named '{name}'.", LocalizedText.Of(StringKeys.Error.TextCreateExists, name));
+        sut.RequestCreateTextFileAsync = () => Task.FromResult<string?>("notes.txt");
+
+        await sut.CreateTextFileCommand.ExecuteAsync();
+
+        Assert.True(sut.IsWarning);
+        Assert.Contains("notes.txt", sut.StatusMessage);
+        Assert.False(sut.Preview.IsViewerVisible);
+    }
+
+    [Fact]
+    public void NewTextFile_IsUnavailable_WhenTheLoaderCannotWrite()
+    {
+        var (sut, _) = BuildSignedIn(new FakeLoader(item => Task.FromResult(
+            new TextFilePreview(item.Path, item.Name, "x", 1, 1, false, false, "UTF-8"))));
+
+        Assert.False(sut.CreateTextFileCommand.CanExecute(null));
+    }
+
+    // ------------------------------------------------------------------ leaving the viewer
+
+    [Fact]
+    public async Task GoingToAnotherPage_ClosesTheViewer_AndComingBackShowsTheListing()
+    {
+        var sut = Build(new FakeEditableLoader());
+        await sut.Preview.PreviewItemAsync(TextItem());
+
+        await sut.ShowSyncCommand.ExecuteAsync();
+        Assert.False(sut.Preview.IsViewerVisible);
+        Assert.Equal(MainView.Sync, sut.ActiveView);
+
+        await sut.ShowExplorerCommand.ExecuteAsync();
+        Assert.False(sut.Preview.IsViewerVisible);
+
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.ShowExplorerCommand.ExecuteAsync(); // Explorer clicked while a file is open: the listing
+        Assert.False(sut.Preview.IsViewerVisible);
+    }
+
+    [Fact]
+    public async Task UnsavedEdits_KeptByTheUser_KeepThemWhereTheyAre()
+    {
+        var (sut, questions) = BuildEditable(new FakeEditableLoader(), false);
+        await sut.Preview.PreviewItemAsync(TextItem());
+        await sut.Preview.EditCommand.ExecuteAsync();
+        sut.Preview.EditorText = "mine";
+
+        await sut.ShowSettingsCommand.ExecuteAsync();
+
+        Assert.Single(questions);
+        Assert.Equal(MainView.Explorer, sut.ActiveView);
+        Assert.True(sut.Preview.IsEditing);
+        Assert.Equal("mine", sut.Preview.EditorText);
     }
 }

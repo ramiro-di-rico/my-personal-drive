@@ -33,6 +33,7 @@ internal sealed class MainWindowDialogs
         viewModel.RequestRenameAsync = PromptForRenameAsync;
         viewModel.RequestCopyNameAsync = PromptForCopyNameAsync;
         viewModel.RequestCreateFolderAsync = PromptForNewFolderNameAsync;
+        viewModel.RequestCreateTextFileAsync = PromptForNewTextFileNameAsync;
         viewModel.RequestDownloadFolderAsync = PickDownloadFolderAsync;
         viewModel.Console.RequestSaveActivityAsync = PickSaveActivityAsync;
         viewModel.Console.RequestShowOperationsAsync = () => Dialogs.OperationsWindow.ShowAsync(_window, viewModel);
@@ -92,6 +93,15 @@ internal sealed class MainWindowDialogs
             initialText: currentName,
             placeholder: null,
             mustDifferFrom: currentName);
+
+    private Task<string?> PromptForNewTextFileNameAsync()
+        => Dialogs.NamePromptDialog.ShowAsync(
+            _window,
+            Loc.T(StringKeys.Dialog.NewTextFileTitle),
+            Loc.T(StringKeys.Dialog.NewTextFilePrompt),
+            Loc.T(StringKeys.Common.Create),
+            initialText: Loc.T(StringKeys.Dialog.NewTextFileDefault),
+            placeholder: Loc.T(StringKeys.Dialog.NewTextFileDefault));
 
     private Task<string?> PromptForNewFolderNameAsync()
         => Dialogs.NamePromptDialog.ShowAsync(

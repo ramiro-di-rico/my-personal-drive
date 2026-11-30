@@ -51,6 +51,7 @@ public sealed class SidebarViewModel : ObservableObject
         ToggleThemeCommand = shell.ToggleThemeCommand;
         ToggleCompactModeCommand = shell.ToggleCompactModeCommand;
         CreateFolderCommand = shell.CreateFolderCommand;
+        CreateTextFileCommand = shell.CreateTextFileCommand;
         UploadCommand = shell.UploadCommand;
         ShowTransfersCommand = new AsyncCommand(ShowTransfersAsync, onError: shell.ReportHandlerFailure);
 
@@ -153,6 +154,9 @@ public sealed class SidebarViewModel : ObservableObject
     /// <summary>The "New folder" entry of the New flyout.</summary>
     public AsyncCommand CreateFolderCommand { get; }
 
+    /// <summary>The "New text file" entry of the New flyout.</summary>
+    public AsyncCommand CreateTextFileCommand { get; }
+
     /// <summary>The "Upload files…" entry of the New flyout.</summary>
     public AsyncCommand UploadCommand { get; }
 
@@ -166,6 +170,13 @@ public sealed class SidebarViewModel : ObservableObject
     // provider (docs/PLAN-CLOUD-PROVIDERS.md P10 Appendix A2, decision D9).
     private async Task ActivateAsync(LocationItemViewModel location)
     {
+        // A location clicked means "show me that", and an open file viewer would cover it, even when
+        // it is the provider already on screen or the local pane. Kept unsaved edits stop here.
+        if (!await _shell.Preview.CloseAsync())
+        {
+            return;
+        }
+
         if (_shell.ActiveView != MainView.Explorer)
         {
             await _shell.ShowExplorerCommand.ExecuteAsync();

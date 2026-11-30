@@ -55,6 +55,14 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   without downloading them to disk — from a row action, a context menu entry, or the "Visor"
   menu button. PDF pages are rendered as images (up to the first 20 pages of a document); a zoom
   slider on the image/PDF viewer (default 50%) is remembered across restarts
+- Edit a cloud text file right in the viewer — Edit, then Save (Ctrl/Cmd+S) writes it back over the
+  cloud copy in the encoding and line endings it already had. If the file changed in the cloud since
+  you opened it, the app asks before replacing it; closing, opening another file or leaving the
+  editor (Escape) with unsaved changes asks first too. Only a file the viewer showed in full can be
+  edited, so a save never cuts a longer file short. New → New text file creates an empty one in the
+  open cloud folder and opens it straight in the editor (refusing a name already taken, or one the
+  viewer couldn't open again). Going anywhere else — another folder, provider, page or sidebar
+  location — closes the viewer, asking first if there are unsaved changes
 - Combine several files into one PDF, in either pane — select two or more PDFs **or images** and a
   "Combine into PDF" button appears in the batch bar. A dialog shows them in listing order, with
   buttons to reorder or drop one, and asks what to name the result. Each image becomes one page,

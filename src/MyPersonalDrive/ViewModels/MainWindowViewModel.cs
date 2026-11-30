@@ -411,7 +411,11 @@ public sealed class MainWindowViewModel : ObservableObject
             imagePreviewLoader,
             pdfPreviewLoader,
             (path, ex) => SetFailure(FormatDriveError(path, ex), ex),
-            HandleUnexpectedError);
+            HandleUnexpectedError,
+            // Read at call time: the view sets RequestConfirmationAsync after construction. With no
+            // way to ask (a test that never set it), the answer is yes, as everywhere else here.
+            message => RequestConfirmationAsync?.Invoke(message) ?? Task.FromResult(true),
+            RefreshIfShowingParentOfAsync);
         CliUpdate = new CliUpdateViewModel(
             () => _provider,
             releaseFeed,
@@ -492,6 +496,7 @@ public sealed class MainWindowViewModel : ObservableObject
         BackCommand = new AsyncCommand(GoBackAsync, CanGoBack, HandleUnexpectedError);
         UploadCommand = new AsyncCommand(UploadAsync, CanUpload, HandleUnexpectedError);
         CreateFolderCommand = new AsyncCommand(CreateFolderAsync, CanCreateFolder, HandleUnexpectedError);
+        CreateTextFileCommand = new AsyncCommand(CreateTextFileAsync, () => CanCreateFolder() && Preview.CanCreateTextFiles, HandleUnexpectedError);
         ToggleLocalExplorerPanelCommand = new AsyncCommand(ToggleLocalExplorerPanelAsync, onError: HandleUnexpectedError);
         ToggleCompactModeCommand = new AsyncCommand(ToggleCompactModeAsync, onError: HandleUnexpectedError);
         ShowExplorerCommand = new AsyncCommand(ShowExplorerAsync, onError: HandleUnexpectedError);
@@ -630,6 +635,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public AsyncCommand UploadCommand { get; }
 
     public AsyncCommand CreateFolderCommand { get; }
+
+    /// <summary>The New menu's "New text file": see <see cref="CreateTextFileAsync"/>.</summary>
+    public AsyncCommand CreateTextFileCommand { get; }
 
     public AsyncCommand ToggleLocalExplorerPanelCommand { get; }
 
@@ -1121,6 +1129,9 @@ public sealed class MainWindowViewModel : ObservableObject
     public Func<string, string, Task<string?>>? RequestMoveTargetAsync { get; set; }
 
     public Func<Task<string?>>? RequestCreateFolderAsync { get; set; }
+
+    /// <summary>Set by the code-behind to a name prompt for <see cref="CreateTextFileCommand"/>; null when cancelled.</summary>
+    public Func<Task<string?>>? RequestCreateTextFileAsync { get; set; }
 
     public Func<Task<string?>>? RequestDownloadFolderAsync { get; set; }
 
@@ -1877,6 +1888,13 @@ public sealed class MainWindowViewModel : ObservableObject
         _isSwitchingProvider = true;
         try
         {
+            // The viewer shows the previous account's file. Kept edits cancel the switch, and the
+            // finally below snaps the provider selector back to the account still on screen.
+            if (!await Preview.CloseAsync())
+            {
+                return;
+            }
+
             await SwitchBrowserAccountCoreAsync(id);
         }
         finally
@@ -1915,6 +1933,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _accountUsageStoreLoaded = _usageStore is null;
         _statsScanner = session.StatsScanner;
         Preview.SetLoaders(session.PreviewLoader, session.ImagePreviewLoader, session.PdfPreviewLoader);
+        CreateTextFileCommand.RaiseCanExecuteChanged(); // whether this account's loader can write
         _rootPath = _provider.Id == ProviderId.Proton ? "/my-files" : "/";
 
         // Both of these used to be wired once at startup and never revisited — harmless before
@@ -1998,7 +2017,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     private async Task GoBackAsync()
     {
-        if (_navigationHistory.Count == 0)
+        if (_navigationHistory.Count == 0 || !await Preview.CloseAsync())
         {
             return;
         }
@@ -2020,7 +2039,9 @@ public sealed class MainWindowViewModel : ObservableObject
 
     private async Task NavigateIntoAsync(string path)
     {
-        if (string.Equals(CurrentPath, path, StringComparison.Ordinal))
+        // Before the same-folder check: asking for the folder already open, with a file shown over
+        // it, still means "show me this folder's listing", and the viewer is what is in the way.
+        if (!await Preview.CloseAsync() || string.Equals(CurrentPath, path, StringComparison.Ordinal))
         {
             return;
         }
@@ -2049,6 +2070,23 @@ public sealed class MainWindowViewModel : ObservableObject
 
             SetFailure(FormatDriveError(path, ex), ex);
         }
+    }
+
+    /// <summary>
+    /// After the editor saves a file, the listing it sits in shows the old size and date until it is
+    /// read again. Only that folder: anywhere else, the next visit reads it anyway. In the
+    /// background, like every other post-action refresh here: the save is done when the upload is.
+    /// </summary>
+    private Task RefreshIfShowingParentOfAsync(string remotePath)
+    {
+        var slash = remotePath.LastIndexOf('/');
+        var parent = slash <= 0 ? "/" : remotePath[..slash];
+        if (string.Equals(parent.TrimEnd('/'), CurrentPath.TrimEnd('/'), StringComparison.Ordinal))
+        {
+            _ = RefreshAsync(); // Refresh in background
+        }
+
+        return Task.CompletedTask;
     }
 
     private async Task RefreshAsync()
@@ -2335,6 +2373,41 @@ public sealed class MainWindowViewModel : ObservableObject
         finally
         {
             IsLoading = false;
+        }
+    }
+
+    /// <summary>
+    /// The New menu's "New text file": an empty file in the open folder, opened in the editor so it
+    /// can be written straight away. The name must be one the viewer treats as text, or the file
+    /// could be created but never opened again.
+    /// </summary>
+    private async Task CreateTextFileAsync()
+    {
+        var requester = RequestCreateTextFileAsync;
+        if (requester is null)
+        {
+            SetStatus(StringKeys.Status.NewTextFileUnavailable);
+            return;
+        }
+
+        var name = (await requester())?.Trim();
+        if (string.IsNullOrEmpty(name))
+        {
+            return;
+        }
+
+        if (!TextPreviewPolicy.IsTextName(name))
+        {
+            SetStatus(StringKeys.Status.NewTextFileNotText, name);
+            IsWarning = true;
+            return;
+        }
+
+        if (await Preview.CreateAndEditAsync(CurrentPath, name))
+        {
+            // The editor lives on the Explorer page; New is reachable from Sync and Settings too.
+            ActiveView = MainView.Explorer;
+            _ = RefreshAsync(); // Refresh in background
         }
     }
 
@@ -4105,6 +4178,7 @@ public sealed class MainWindowViewModel : ObservableObject
         BackCommand.RaiseCanExecuteChanged();
         UploadCommand.RaiseCanExecuteChanged();
         CreateFolderCommand.RaiseCanExecuteChanged();
+        CreateTextFileCommand.RaiseCanExecuteChanged();
         CliUpdate.RaiseCommandStates();
         ViewSelectedFileCommand.RaiseCanExecuteChanged();
         SwitchToProtonCommand.RaiseCanExecuteChanged();
@@ -4213,21 +4287,32 @@ public sealed class MainWindowViewModel : ObservableObject
         await Task.CompletedTask;
     }
 
+    // The three page commands close the viewer first (FilePreviewViewModel.CloseAsync): a page
+    // change is going somewhere else, and Explorer clicked while a file is open means the listing.
     private async Task ShowExplorerAsync()
     {
-        ActiveView = MainView.Explorer;
-        await Task.CompletedTask;
+        if (await Preview.CloseAsync())
+        {
+            ActiveView = MainView.Explorer;
+        }
     }
 
     /// <summary>Switches to the sync pair list, now a top-level view (docs/PLAN-UX-ROUND-2.md §5).</summary>
     private async Task ShowSyncAsync()
     {
-        ActiveView = MainView.Sync;
-        await Task.CompletedTask;
+        if (await Preview.CloseAsync())
+        {
+            ActiveView = MainView.Sync;
+        }
     }
 
     private async Task ShowSettingsAsync()
     {
+        if (!await Preview.CloseAsync())
+        {
+            return;
+        }
+
         ActiveView = MainView.Settings;
 
         // Read it on the way in, so the settings view is never showing a stale or empty version,

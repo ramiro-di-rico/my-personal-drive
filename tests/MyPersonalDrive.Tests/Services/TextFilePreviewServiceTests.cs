@@ -1,6 +1,7 @@
 using System.Text;
 using MyPersonalDrive.Models;
 using MyPersonalDrive.Services;
+using MyPersonalDrive.Services.Localization;
 using MyPersonalDrive.Services.Providers;
 using Xunit;
 
@@ -215,5 +216,193 @@ public class TextFilePreviewServiceTests : IDisposable
         var path = Path.Combine(_tempRoot, name);
         File.WriteAllBytes(path, content);
         return path;
+    }
+
+    // ------------------------------------------------------------------ saving edits
+
+    /// <summary>
+    /// A remote folder for the save path: lists what it holds, and records each upload with the
+    /// bytes it carried (read during the call — the service deletes its temp file right after).
+    /// </summary>
+    private sealed class SavingOperations : IDriveOperations
+    {
+        public List<DriveItem> Listing { get; } = [];
+        public List<(string Name, byte[] Bytes, string Parent, UploadConflictStrategy Strategy)> Uploads { get; } = [];
+        public List<string> ListedFolders { get; } = [];
+
+        /// <summary>What the listing holds after an upload, standing in for the provider's new revision.</summary>
+        public DriveItem? AfterUpload { get; set; }
+
+        public Task<IReadOnlyList<DriveItem>> ListFolderAsync(string path, CancellationToken cancellationToken = default)
+        {
+            ListedFolders.Add(path);
+            return Task.FromResult<IReadOnlyList<DriveItem>>(Listing.ToList());
+        }
+
+        public Task UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
+        {
+            foreach (var localPath in localPaths)
+            {
+                Uploads.Add((Path.GetFileName(localPath), File.ReadAllBytes(localPath), parentPath, strategy));
+            }
+
+            if (AfterUpload is { } after)
+            {
+                Listing.RemoveAll(item => item.Name == after.Name);
+                Listing.Add(after);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task TrashItemAsync(string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task RenameItemAsync(string path, string newName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task CreateFolderAsync(string parentPath, string name, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task MoveItemsAsync(IReadOnlyList<string> paths, string targetParentPath, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task CopyItemAsync(string sourcePath, string targetParentPath, string? newName = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string> CreateShareLinkAsync(string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    private static DriveItem Remote(string name, string hash, long size = 11)
+        => new($"/my-files/Docs/{name}", name, IsFolder: false, Size: size, ContentHash: hash);
+
+    [Fact]
+    public async Task SaveAsync_ReplacesTheRemoteFile_AndLeavesNothingBehind()
+    {
+        var opened = Remote("notes.txt", "hash-1");
+        var operations = new SavingOperations { AfterUpload = Remote("notes.txt", "hash-2", size: 6) };
+        operations.Listing.Add(opened);
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var result = await service.SaveAsync(opened, "año\n", "UTF-8", overwriteRemoteChanges: false);
+
+        Assert.Equal(TextFileSaveOutcome.Saved, result.Outcome);
+        var upload = Assert.Single(operations.Uploads);
+        Assert.Equal("notes.txt", upload.Name);
+        Assert.Equal("/my-files/Docs", upload.Parent);
+        Assert.Equal(UploadConflictStrategy.Replace, upload.Strategy);
+        Assert.Equal(Encoding.UTF8.GetBytes("año\n"), upload.Bytes); // no BOM added
+        Assert.Equal(5, result.ByteCount);
+        Assert.Equal("hash-2", result.Current?.ContentHash); // the next save compares against this upload
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_tempRoot));
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhenTheRemoteFileChangedSinceItWasOpened_RefusesWithoutUploading()
+    {
+        var opened = Remote("notes.txt", "hash-1");
+        var operations = new SavingOperations();
+        operations.Listing.Add(Remote("notes.txt", "hash-from-another-device"));
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var result = await service.SaveAsync(opened, "mine", "UTF-8", overwriteRemoteChanges: false);
+
+        Assert.Equal(TextFileSaveOutcome.ChangedRemotely, result.Outcome);
+        Assert.Equal("hash-from-another-device", result.Current?.ContentHash);
+        Assert.Empty(operations.Uploads);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WhenTheRemoteFileIsGone_RefusesWithNoCurrentVersion()
+    {
+        var operations = new SavingOperations();
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var result = await service.SaveAsync(Remote("notes.txt", "hash-1"), "mine", "UTF-8", overwriteRemoteChanges: false);
+
+        Assert.Equal(TextFileSaveOutcome.ChangedRemotely, result.Outcome);
+        Assert.Null(result.Current);
+        Assert.Empty(operations.Uploads);
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithOverwrite_UploadsWithoutCheckingFirst()
+    {
+        var operations = new SavingOperations();
+        operations.Listing.Add(Remote("notes.txt", "hash-from-another-device"));
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var result = await service.SaveAsync(Remote("notes.txt", "hash-1"), "mine", "UTF-8", overwriteRemoteChanges: true);
+
+        Assert.Equal(TextFileSaveOutcome.Saved, result.Outcome);
+        Assert.Single(operations.Uploads);
+        Assert.Single(operations.ListedFolders); // only the listing after the upload
+    }
+
+    [Fact]
+    public async Task SaveAsync_WritesALatin1FileBackAsLatin1()
+    {
+        var opened = Remote("old.txt", "hash-1");
+        var operations = new SavingOperations();
+        operations.Listing.Add(opened);
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        await service.SaveAsync(opened, "señal", "Latin-1", overwriteRemoteChanges: false);
+
+        Assert.Equal(Encoding.Latin1.GetBytes("señal"), Assert.Single(operations.Uploads).Bytes);
+    }
+
+    [Fact]
+    public async Task SaveAsync_RefusesACharacterALatin1FileCannotHold_BeforeTouchingTheRemote()
+    {
+        var operations = new SavingOperations();
+        operations.Listing.Add(Remote("old.txt", "hash-1"));
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var ex = await Assert.ThrowsAsync<LocalizedInvalidOperationException>(
+            () => service.SaveAsync(Remote("old.txt", "hash-1"), "precio: 10 €", "Latin-1", overwriteRemoteChanges: false));
+
+        Assert.Contains("€", ex.Message);
+        Assert.Empty(operations.ListedFolders);
+        Assert.Empty(operations.Uploads);
+    }
+
+    [Theory]
+    [InlineData("h1", 10, "2026-01-01T00:00:00Z", "H1", 99, "2026-06-01T00:00:00Z", true)]   // hash decides, case-insensitively
+    [InlineData("h1", 10, "2026-01-01T00:00:00Z", "h2", 10, "2026-01-01T00:00:00Z", false)]
+    [InlineData(null, 10, "2026-01-01T00:00:00Z", null, 10, "2026-01-01T00:00:00Z", true)]   // no hash: size and date
+    [InlineData(null, 10, "2026-01-01T00:00:00Z", null, 10, "2026-01-02T00:00:00Z", false)]
+    [InlineData("h1", 10, "2026-01-01T00:00:00Z", null, 11, "2026-01-01T00:00:00Z", false)]
+    public void IsSameVersion_UsesTheHashWhenBothHaveOne(string? hashA, long sizeA, string dateA, string? hashB, long sizeB, string dateB, bool expected)
+    {
+        var a = new DriveItem("/a.txt", "a.txt", false, sizeA, DateTimeOffset.Parse(dateA, System.Globalization.CultureInfo.InvariantCulture), ContentHash: hashA);
+        var b = new DriveItem("/a.txt", "a.txt", false, sizeB, DateTimeOffset.Parse(dateB, System.Globalization.CultureInfo.InvariantCulture), ContentHash: hashB);
+
+        Assert.Equal(expected, TextFilePreviewService.IsSameVersion(a, b));
+    }
+
+    // ------------------------------------------------------------------ new text files
+
+    [Fact]
+    public async Task CreateAsync_UploadsAnEmptyFileWithoutReplacing_AndReturnsItAsListed()
+    {
+        var operations = new SavingOperations { AfterUpload = Remote("ideas.md", "empty", size: 0) };
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var created = await service.CreateAsync("/my-files/Docs", "ideas.md");
+
+        var upload = Assert.Single(operations.Uploads);
+        Assert.Equal("ideas.md", upload.Name);
+        Assert.Empty(upload.Bytes);
+        Assert.Equal("/my-files/Docs", upload.Parent);
+        Assert.Equal(UploadConflictStrategy.Skip, upload.Strategy); // never overwrites a file that appeared meanwhile
+        Assert.Equal("/my-files/Docs/ideas.md", created.Path);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_tempRoot));
+    }
+
+    [Theory]
+    [InlineData("ideas.md")]
+    [InlineData("IDEAS.MD")]
+    public async Task CreateAsync_RefusesANameAlreadyThere_WithoutUploading(string name)
+    {
+        var operations = new SavingOperations();
+        operations.Listing.Add(Remote("ideas.md", "hash-1"));
+        var service = new TextFilePreviewService(operations, _tempRoot);
+
+        var ex = await Assert.ThrowsAsync<LocalizedInvalidOperationException>(() => service.CreateAsync("/my-files/Docs", name));
+
+        Assert.Contains(name, ex.Message);
+        Assert.Empty(operations.Uploads);
     }
 }

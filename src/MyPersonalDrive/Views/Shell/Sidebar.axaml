@@ -121,6 +121,9 @@
             <MenuItem Header="{Binding Loc[shell.new.folder]}" Command="{Binding CreateFolderCommand}" InputGesture="Ctrl+Shift+N">
               <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconFolderPlus}" /></MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{Binding Loc[shell.new.textfile]}" Command="{Binding CreateTextFileCommand}">
+              <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconFilePlus}" /></MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{Binding Loc[shell.new.upload]}" Command="{Binding UploadCommand}">
               <MenuItem.Icon><Path Classes="icon" Data="{StaticResource IconUpload}" /></MenuItem.Icon>
             </MenuItem>

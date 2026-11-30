@@ -577,6 +577,24 @@ reachable from the inspector's Open button (`ViewSelectedFileCommand`; the old w
   spreadsheets, extensionless files; capped at 1 MB), and `Services.TextFilePreviewService`
   (behind `ITextFilePreviewLoader`) downloads, reads and decodes up to the policy's byte/line
   limits (UTF-8 first, Latin-1 fallback, binary sniffed by a NUL byte).
+  The same service implements `ITextFileSaver`, which makes the text editable
+  (`FilePreviewViewModel.EditCommand`/`SaveCommand`/`StopEditingCommand`, `EditorText`,
+  `HasUnsavedChanges`). Only a file shown in full (not truncated, not binary) is editable, and only
+  through a loader that also saves. `SaveAsync` re-encodes in the encoding it was read with
+  (refusing a character a Latin-1 file cannot hold), lists the parent folder and refuses with
+  `ChangedRemotely` when the file's hash (or size and date, without one) no longer matches what was
+  opened, then uploads with `UploadConflictStrategy.Replace` from a private temp folder and lists
+  again so the next save compares against its own upload. The view model asks through
+  `RequestConfirmationAsync` before overwriting a remote change and before discarding unsaved edits
+  (close, open another file, leave the editor). While the editor is open, `ExplorerShortcuts` hands
+  it the keyboard: only Ctrl+S (save) and Escape (leave the editor) are acted on.
+  `ITextFileSaver.CreateAsync` backs the New menu's "New text file" (`CreateTextFileCommand`): it
+  lists the folder and refuses a name already there (ignoring case), uploads an empty file with
+  `Skip`, and `FilePreviewViewModel.CreateAndEditAsync` opens the listed result in the editor
+  without a download. `FilePreviewViewModel.CloseAsync` is the one way the viewer closes — its own
+  button, and every way of going somewhere else (`NavigateIntoAsync`, `GoBackAsync`, a provider
+  switch, the three page commands, a sidebar location); a `false` from it (unsaved edits kept)
+  stops that navigation.
 - Images: `Services.ImagePreviewPolicy` narrows `FileKind.Image` down to formats
   `Avalonia.Media.Imaging.Bitmap` (SkiaSharp) actually decodes — png/jpg/jpeg/gif/bmp/webp/ico,
   excluding RAW formats, .psd and .svg despite those sharing the same `FileKind` — capped at 25 MB.

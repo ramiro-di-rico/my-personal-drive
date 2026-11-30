@@ -29,6 +29,26 @@ internal static class ExplorerShortcuts
 
         var control = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
 
+        // The text editor owns the keyboard while it is open. A TextBox doesn't claim every key it
+        // receives (Backspace at the very start of the text, F2), and those must not go back a
+        // folder or start renaming a row the user can't even see behind the editor.
+        if (viewModel.Preview.IsEditing)
+        {
+            switch (e.Key)
+            {
+                case Avalonia.Input.Key.S when control:
+                    Run(viewModel.Preview.SaveCommand);
+                    e.Handled = true; // even with nothing to save: Ctrl+S must never reach anything else
+                    break;
+
+                case Avalonia.Input.Key.Escape:
+                    Run(viewModel.Preview.StopEditingCommand);
+                    break;
+            }
+
+            return;
+        }
+
         switch (e.Key)
         {
             // Closes the viewer panel and nothing else: unguarded, Escape would also be the way out

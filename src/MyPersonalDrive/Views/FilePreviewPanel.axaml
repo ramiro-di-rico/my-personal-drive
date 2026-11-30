@@ -15,15 +15,53 @@
           Padding="16"
           Background="{DynamicResource CanvasBrush}">
     <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
         <StackPanel Spacing="2">
           <TextBlock FontSize="18" FontWeight="Bold" Text="{Binding Preview.ViewerTitle}" TextTrimming="CharacterEllipsis" />
           <TextBlock FontSize="12" Opacity="0.7" Text="{Binding Preview.ViewerPath}" TextTrimming="CharacterEllipsis" />
         </StackPanel>
 
+        <!-- Editing a text file: Edit while reading, then Save and Done while editing. Save is the
+             viewer's one primary action. The unsaved marker says it in words, not only through
+             the Save button being enabled. -->
+        <StackPanel Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Top">
+          <Button Command="{Binding Preview.EditCommand}"
+                  IsVisible="{Binding Preview.CanEditViewerText}"
+                  ToolTip.Tip="{Binding Loc[viewer.edit.tooltip]}"
+                  AutomationProperties.Name="{Binding Loc[viewer.edit.tooltip]}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="icon" Data="{StaticResource IconPencil}" VerticalAlignment="Center" />
+              <TextBlock VerticalAlignment="Center" Text="{Binding Loc[viewer.edit]}" />
+            </StackPanel>
+          </Button>
+          <TextBlock VerticalAlignment="Center"
+                     FontSize="12"
+                     Foreground="{DynamicResource TextSecondaryBrush}"
+                     Text="{Binding Loc[viewer.unsaved]}"
+                     IsVisible="{Binding Preview.HasUnsavedChanges}" />
+          <Button Classes="primary"
+                  Command="{Binding Preview.SaveCommand}"
+                  IsVisible="{Binding Preview.IsEditing}"
+                  ToolTip.Tip="{Binding Loc[viewer.save.tooltip]}"
+                  AutomationProperties.Name="{Binding Loc[viewer.save.tooltip]}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <Path Classes="icon" Data="{StaticResource IconSave}" VerticalAlignment="Center" />
+              <TextBlock VerticalAlignment="Center" Text="{Binding Loc[viewer.save]}" />
+            </StackPanel>
+          </Button>
+          <Button Command="{Binding Preview.StopEditingCommand}"
+                  IsVisible="{Binding Preview.IsEditing}"
+                  ToolTip.Tip="{Binding Loc[viewer.stopediting.tooltip]}"
+                  AutomationProperties.Name="{Binding Loc[viewer.stopediting.tooltip]}"
+                  Content="{Binding Loc[viewer.stopediting]}" />
+        </StackPanel>
+
         <!-- Only images and PDF pages can be too big for the panel — the text viewer sizes by
              font, not by a decoded bitmap, so it has nothing for this to scale. -->
-        <StackPanel Grid.Column="1"
+        <StackPanel Grid.Column="2"
                     Orientation="Horizontal"
                     Spacing="8"
                     VerticalAlignment="Center"
@@ -46,7 +84,7 @@
                      Text="{Binding Preview.ViewerZoom, StringFormat={}{0:P0}}" />
         </StackPanel>
 
-        <Button Grid.Column="2"
+        <Button Grid.Column="3"
                 VerticalAlignment="Top"
                 Command="{Binding Preview.CloseViewerCommand}"
                 ToolTip.Tip="{Binding Loc[viewer.close.tooltip]}"
@@ -75,7 +113,7 @@
               Padding="12"
               CornerRadius="4"
               Background="{DynamicResource SidebarBrush}"
-              IsVisible="{Binding Preview.HasViewerText}">
+              IsVisible="{Binding Preview.ShowsReadOnlyText}">
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
           <SelectableTextBlock FontFamily="monospace"
                                FontSize="13"
@@ -83,6 +121,26 @@
                                Text="{Binding Preview.ViewerText}" />
         </ScrollViewer>
       </Border>
+
+      <!-- The editor: the same monospace, unwrapped text, now editable. Enter inserts the file's own
+           line ending (EditorNewLine), and Tab types a tab instead of moving focus, as in any
+           text editor; Escape leaves the editor (ExplorerShortcuts). -->
+      <TextBox x:Name="ViewerEditor"
+               Grid.Row="3"
+               FontFamily="monospace"
+               FontSize="13"
+               TextWrapping="NoWrap"
+               AcceptsReturn="True"
+               AcceptsTab="True"
+               VerticalAlignment="Stretch"
+               VerticalContentAlignment="Top"
+               ScrollViewer.HorizontalScrollBarVisibility="Auto"
+               ScrollViewer.VerticalScrollBarVisibility="Auto"
+               NewLine="{Binding Preview.EditorNewLine}"
+               Text="{Binding Preview.EditorText, Mode=TwoWay}"
+               IsReadOnly="{Binding Preview.IsSaving}"
+               IsVisible="{Binding Preview.IsEditing}"
+               AutomationProperties.Name="{Binding Preview.ViewerTitle}" />
 
       <!-- The image counterpart: Stretch="Uniform" so a huge photo fits the panel instead of
            overflowing it, and the ScrollViewer stays available for the rare image bigger than

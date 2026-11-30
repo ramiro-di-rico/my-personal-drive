@@ -20,10 +20,13 @@ public partial class ExplorerView : UserControl
     /// <summary>
     /// D21 (docs/PLAN-UX-ROUND-6.md, pack 01): when showing the inspector would leave a listing pane
     /// narrower than this, the inspector column closes for layout only and comes back when there is room.
-    /// 260 is what the table needs to keep Kind, a 160 px Name and Sync once C3b has hidden Modified, Actions
-    /// and Size. It is a layout rule: it never writes <c>ShowStatusPanel</c>.
+    /// It is what the table needs to keep Kind, a 160 px Name and Sync once it has hidden Modified, Actions
+    /// and Size (<see cref="Explorer.ListingColumnPlan"/>, 278 px). It is a layout rule: it never writes
+    /// <c>ShowStatusPanel</c>.
     /// </summary>
-    internal const double MinimumListingWidth = 260;
+    internal static readonly double MinimumListingWidth = Explorer.ListingColumnPlan.RequiredWidth(
+        hasActions: true,
+        Explorer.HiddenColumns.Modified | Explorer.HiddenColumns.Actions | Explorer.HiddenColumns.Size);
 
     /// <summary>The width of each splitter's hit area (the 7 in ExplorerView.axaml).</summary>
     internal const double SplitterWidth = 7;

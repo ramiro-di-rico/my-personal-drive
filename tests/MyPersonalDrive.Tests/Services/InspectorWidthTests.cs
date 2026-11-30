@@ -109,5 +109,5 @@ public class InspectorWidthTests : IDisposable
 
     [Fact]
     public void TheMinimumListingWidth_IsTheD21Number()
-        => Assert.Equal(260, ExplorerView.MinimumListingWidth);
+        => Assert.Equal(278, ExplorerView.MinimumListingWidth);
 }

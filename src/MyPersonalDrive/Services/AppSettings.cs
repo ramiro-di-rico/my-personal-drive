@@ -123,8 +123,11 @@ public sealed class AppSettings
     /// <summary>Whether the local filesystem pane is expanded. Toggled from the header; the persisted value is also next launch's default.</summary>
     public bool ShowLocalExplorerPanel { get; set; } = true;
 
-    /// <summary>Whether the bottom CLI activity panel is expanded. See docs/INTERFACE_IMPROVEMENT_PLAN.md Task 4.</summary>
-    public bool ShowCommandConsole { get; set; } = true;
+    /// <summary>
+    /// Whether the bottom drawer is open. See docs/INTERFACE_IMPROVEMENT_PLAN.md Task 4. Closed for a fresh
+    /// install (docs/PLAN-UX-ROUND-6.md D14); the property is serialized, so an existing settings file keeps its value.
+    /// </summary>
+    public bool ShowCommandConsole { get; set; }
 
     /// <summary>
     /// Whether the window is collapsed to the compact strip (docs/PLAN-COMPACT-VIEW.md). Persisted

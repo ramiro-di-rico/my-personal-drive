@@ -43,6 +43,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     private int? _lastExitCode;
     private TimeSpan? _lastDuration;
     private bool? _lastSucceeded;
+    private DrawerTab _activeDrawerTab = DrawerTab.Log;
     private string? _lastCommand;
     private bool _commandLogFlushScheduled;
     private bool _isCommandConsoleVisible = true;
@@ -97,6 +98,32 @@ public sealed class ActivityConsoleViewModel : ObservableObject
         DownloadActivityCommand = new AsyncCommand(DownloadActivityAsync, CanDownloadActivity, onError);
         ClearActivityCommand = new AsyncCommand(ClearActivityAsync, CanClearActivity, onError);
         ShowOperationsCommand = new AsyncCommand(() => RequestShowOperationsAsync?.Invoke() ?? Task.CompletedTask, onError: onError);
+        ShowTransfersCommand = new AsyncCommand(() => ShowDrawerTabAsync(DrawerTab.Transfers), onError: onError);
+        ShowLogCommand = new AsyncCommand(() => ShowDrawerTabAsync(DrawerTab.Log), onError: onError);
+    }
+
+    /// <summary>
+    /// The drawer tab on show, and the one last used: <see cref="ToggleCommandConsoleCommand"/>
+    /// (Ctrl+`) reopens the drawer on it. In memory only; a new launch starts on the log
+    /// (docs/PLAN-UX-ROUND-6.md D14, 04 §3.2). Closing the drawer leaves it as it was.
+    /// </summary>
+    public DrawerTab ActiveDrawerTab
+    {
+        get => _activeDrawerTab;
+        private set => SetProperty(ref _activeDrawerTab, value);
+    }
+
+    /// <summary>Opens the drawer on the Transfers tab (the sidebar's Transfers item), or switches to it when already open.</summary>
+    public AsyncCommand ShowTransfersCommand { get; }
+
+    /// <summary>Opens the drawer on the CLI log tab, or switches to it when already open.</summary>
+    public AsyncCommand ShowLogCommand { get; }
+
+    private Task ShowDrawerTabAsync(DrawerTab tab)
+    {
+        ActiveDrawerTab = tab;
+        IsCommandConsoleVisible = true;
+        return Task.CompletedTask;
     }
 
     /// <summary>Opens the operations window; null when the view has not wired one.</summary>

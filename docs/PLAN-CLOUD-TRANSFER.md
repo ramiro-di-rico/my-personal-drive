@@ -45,8 +45,11 @@
     real hashers and name rules), `ProtonDriveServiceBatchTests` (Appendix A #18's output shapes),
     `DriveBatchTests`, `RelayStagingTests`. Live: `RealRelayTests` relays Proton → OneDrive and back,
     including a 5 MiB file and a name OneDrive rejects, and passed against the real accounts.
-- [x] **T2 — "Copy to another drive" (one-time)** — done 2026-12-01, pending a manual click-through
-  (synthetic input doesn't reach the app on the dev machine, PLAN-LOCAL-SYNC.md B8).
+- [x] **T2 — "Copy to another drive" (one-time)** — done 2026-12-01. **Click-through started the
+  same day:** a real copy into Proton moved 273 of 274 files; the one that failed had `[859]` in its
+  name, which the Proton CLI reads as a glob. That led to PLAN-LOCAL-SYNC.md Appendix A #19 and its
+  fixes (upload paths escaped, brace patterns refused per file, download names restored), which
+  also affected local sync.
   - `Services/Transfer/DriveCopier` walks the selection folder by folder (depth first, not
     `RemoteTreeWalker`: each level needs the destination folder its parent produced). A destination
     folder of the same name is reused, so a re-run continues instead of creating a second tree

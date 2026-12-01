@@ -82,6 +82,9 @@ public sealed class RealRelayTests : IDisposable
         Directory.CreateDirectory(seed);
         File.WriteAllText(Path.Combine(seed, "a.txt"), "alpha");
         File.WriteAllText(Path.Combine(seed, "b.txt"), "bravo");
+        // Brackets read as a glob class by `filesystem upload` (PLAN-LOCAL-SYNC.md Appendix A #19):
+        // the name a real "Copy to another drive" failed on.
+        File.WriteAllText(Path.Combine(seed, "brackets[859].txt"), "brackets");
         File.WriteAllBytes(Path.Combine(seed, "large.bin"), Enumerable.Range(0, 5 * 1024 * 1024).Select(i => (byte)(i % 251)).ToArray());
         File.WriteAllText(Path.Combine(seed, "odd:name.txt"), "colon");
         foreach (var file in Directory.EnumerateFiles(seed))
@@ -108,7 +111,7 @@ public sealed class RealRelayTests : IDisposable
             Assert.All(there.Where(r => r.Source.Name != "odd:name.txt"), r => Assert.Equal(RelayOutcome.Relayed, r.Outcome));
 
             var oneDriveFiles = await oneDrive.Operations.ListFolderAsync(oneDriveFolder);
-            Assert.Equal(["a.txt", "b.txt", "large.bin"], oneDriveFiles.Select(i => i.Name).Order().ToArray());
+            Assert.Equal(["a.txt", "b.txt", "brackets[859].txt", "large.bin"], oneDriveFiles.Select(i => i.Name).Order(StringComparer.Ordinal).ToArray());
             foreach (var item in oneDriveFiles)
             {
                 Assert.Equal(Stamped, item.ModifiedAt!.Value.UtcDateTime);

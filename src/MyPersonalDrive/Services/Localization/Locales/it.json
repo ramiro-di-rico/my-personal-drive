@@ -196,6 +196,7 @@
   "error.auth.tokenunparsable": "L'endpoint dei token ha restituito una risposta illeggibile.",
   "error.cli.cannotstart": "Non è stato possibile avviare la CLI di Proton Drive.",
   "error.cli.downloadmissing": "La CLI avrebbe dovuto scaricare '{0}' nella cartella temporanea, ma non c'era.",
+  "error.cli.braceexpansion": "Non caricato: lo strumento a riga di comando di Proton Drive interpreta '{0}' come un modello ({{a,b}} o {{1..2}} nel nome) e caricherebbe altri file. Rinominalo per caricarlo.",
   "error.cli.expectedjson": "Ci si aspettava output JSON per '{0}' ma è arrivato testo non JSON. Prima riga: {1}",
   "error.cli.nosharelinkcommand": "La CLI di Proton Drive non ha un comando per generare un link di condivisione.",
   "error.cli.nothingdownloaded": "La CLI ha riportato un successo ma non ha scaricato niente per '{0}'.",

@@ -196,6 +196,7 @@
   "error.auth.tokenunparsable": "The token endpoint returned a response that could not be read.",
   "error.cli.cannotstart": "The Proton Drive CLI could not be started.",
   "error.cli.downloadmissing": "The CLI was expected to download '{0}' into the temporary folder, but it was not there.",
+  "error.cli.braceexpansion": "Not uploaded: Proton Drive's command-line tool reads '{0}' as a pattern ({{a,b}} or {{1..2}} in the name) and would upload other files instead. Rename it to upload it.",
   "error.cli.expectedjson": "JSON output was expected for '{0}' but non-JSON text arrived. First line: {1}",
   "error.cli.nosharelinkcommand": "The Proton Drive CLI has no command for generating a sharing link.",
   "error.cli.nothingdownloaded": "The CLI reported success but downloaded nothing for '{0}'.",

@@ -114,18 +114,27 @@ public sealed class ProtonDriveService
     public Task<IReadOnlyList<DriveItem>> GetChildrenAsync(string path, CancellationToken cancellationToken = default)
         => LoadFolderAsync(path, cancellationToken);
 
-    public Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default)
-        => _executor.ExecuteAsync(["filesystem", "download", path, localFolder], cancellationToken);
+    public async Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default)
+    {
+        await _executor.ExecuteAsync(["filesystem", "download", path, localFolder], cancellationToken);
+        RestoreDownloadedName(path, localFolder);
+    }
 
     /// <summary>
     /// One `filesystem download --json` for every path. See <see cref="RunBatchAsync"/> for how its
     /// outcome is read; the failure names it reports are node names, so a path is matched by its
     /// last segment, unescaped.
     /// </summary>
-    public Task<IReadOnlyList<FileTransferResult>> DownloadBatchAsync(IReadOnlyList<string> paths, string localFolder, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<FileTransferResult>> DownloadBatchAsync(IReadOnlyList<string> paths, string localFolder, CancellationToken cancellationToken = default)
     {
         List<string> arguments = ["filesystem", "download", "--json", .. paths, localFolder];
-        return RunBatchAsync(arguments, paths, NodeNameOf, path => DownloadFileAsync(path, localFolder, cancellationToken), cancellationToken);
+        var results = await RunBatchAsync(arguments, paths, NodeNameOf, path => DownloadFileAsync(path, localFolder, cancellationToken), cancellationToken);
+        foreach (var result in results.Where(r => r.Succeeded))
+        {
+            RestoreDownloadedName(result.Path, localFolder);
+        }
+
+        return results;
     }
 
     public Task TrashItemAsync(string path, CancellationToken cancellationToken = default)
@@ -174,16 +183,36 @@ public sealed class ProtonDriveService
     }
 
     public Task UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
-        => _executor.ExecuteAsync(UploadArguments(localPaths, parentPath, strategy, json: false), cancellationToken);
+    {
+        if (localPaths.FirstOrDefault(HasBraceExpansion) is { } unsafePath)
+        {
+            throw BraceExpansionError(unsafePath);
+        }
 
-    /// <summary>One `filesystem upload --json` for every file. See <see cref="RunBatchAsync"/>.</summary>
-    public Task<IReadOnlyList<FileTransferResult>> UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
-        => RunBatchAsync(
-            UploadArguments(localPaths, parentPath, strategy, json: true),
-            localPaths,
-            Path.GetFileName,
-            path => UploadFilesAsync([path], parentPath, strategy, cancellationToken),
-            cancellationToken);
+        return _executor.ExecuteAsync(UploadArguments(localPaths, parentPath, strategy, json: false), cancellationToken);
+    }
+
+    /// <summary>
+    /// One `filesystem upload --json` for every file. See <see cref="RunBatchAsync"/>. A path the CLI
+    /// would brace-expand (see <see cref="HasBraceExpansion"/>) fails on its own and stays out of the call.
+    /// </summary>
+    public async Task<IReadOnlyList<FileTransferResult>> UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
+    {
+        var uploadable = localPaths.Where(path => !HasBraceExpansion(path)).ToList();
+        var uploaded = uploadable.Count == 0
+            ? []
+            : await RunBatchAsync(
+                UploadArguments(uploadable, parentPath, strategy, json: true),
+                uploadable,
+                Path.GetFileName,
+                path => UploadFilesAsync([path], parentPath, strategy, cancellationToken),
+                cancellationToken);
+
+        var byPath = uploaded.ToDictionary(result => result.Path, StringComparer.Ordinal);
+        return localPaths
+            .Select(path => byPath.TryGetValue(path, out var result) ? result : new FileTransferResult(path, BraceExpansionError(path).Message))
+            .ToList();
+    }
 
     private static List<string> UploadArguments(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, bool json)
     {
@@ -219,9 +248,126 @@ public sealed class ProtonDriveService
             arguments.Add(strategyValue);
         }
 
-        arguments.AddRange(localPaths);
+        arguments.AddRange(localPaths.Select(EscapeLocalPathForGlob));
         arguments.Add(parentPath);
         return arguments;
+    }
+
+    /// <summary>
+    /// `filesystem upload` reads each local path as a glob pattern (docs/PLAN-LOCAL-SYNC.md
+    /// Appendix A #19): <c>a[859].txt</c> matches nothing and fails, and <c>w*.txt</c> uploads every
+    /// sibling it matches as well as itself. Wrapping each metacharacter in a one-character class
+    /// makes it literal — the one escape that works; a backslash does not. A lone <c>]</c>,
+    /// <c>!</c> and parentheses are already literal and left alone.
+    /// </summary>
+    internal static string EscapeLocalPathForGlob(string localPath)
+    {
+        if (localPath.IndexOfAny(['[', '*', '?']) < 0)
+        {
+            return localPath;
+        }
+
+        var escaped = new System.Text.StringBuilder(localPath.Length + 8);
+        foreach (var c in localPath)
+        {
+            _ = c switch
+            {
+                '[' => escaped.Append("[[]"),
+                '*' => escaped.Append("[*]"),
+                '?' => escaped.Append("[?]"),
+                _ => escaped.Append(c),
+            };
+        }
+
+        return escaped.ToString();
+    }
+
+    /// <summary>
+    /// True for a local path the CLI would brace-expand: a <c>{…}</c> holding a comma or <c>..</c>
+    /// (<c>{a,b}</c>, <c>{1..2}</c>). No escape stops it (Appendix A #19), and the expansion can match
+    /// a different file, which then gets uploaded under its own name — so such a file is refused
+    /// rather than sent. Braces without a comma or range, like <c>{draft}</c>, are literal and fine.
+    /// </summary>
+    internal static bool HasBraceExpansion(string localPath)
+    {
+        var open = -1;
+        for (var i = 0; i < localPath.Length; i++)
+        {
+            if (localPath[i] == '{')
+            {
+                open = i;
+            }
+            else if (localPath[i] == '}' && open >= 0)
+            {
+                var inside = localPath.AsSpan(open + 1, i - open - 1);
+                if (inside.Contains(',') || inside.Contains("..", StringComparison.Ordinal))
+                {
+                    return true;
+                }
+
+                open = -1;
+            }
+        }
+
+        return false;
+    }
+
+    private static DriveException BraceExpansionError(string localPath)
+    {
+        var name = Path.GetFileName(localPath);
+        return new DriveException("filesystem upload", 0, string.Empty, string.Empty,
+            $"The Proton Drive CLI reads '{name}' as a pattern ({{a,b}} or {{1..2}}) and would upload other files instead, so it was not uploaded.",
+            DriveErrorKind.InvalidArgument)
+        {
+            Detail = LocalizedText.Of(StringKeys.Error.CliBraceExpansion, name),
+        };
+    }
+
+    /// <summary>
+    /// `filesystem download` writes a node whose name has <c>* ? : &lt; &gt; | " \</c> under a local name with
+    /// each of them replaced by <c>_</c> (Appendix A #19), though Linux allows them all. Every caller
+    /// expects the file under its real name, so it is moved back. Skipped when the real name is
+    /// already taken locally, and on Windows, where those characters really are not allowed.
+    /// </summary>
+    private static void RestoreDownloadedName(string remotePath, string localFolder)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var name = NodeNameOf(remotePath);
+        var written = NameAsDownloaded(name);
+        if (written == name)
+        {
+            return;
+        }
+
+        var from = Path.Combine(localFolder, written);
+        var to = Path.Combine(localFolder, name);
+        if (File.Exists(from) && !File.Exists(to) && !Directory.Exists(to))
+        {
+            File.Move(from, to);
+        }
+        else if (Directory.Exists(from) && !Directory.Exists(to) && !File.Exists(to))
+        {
+            Directory.Move(from, to);
+        }
+    }
+
+    /// <summary>The local name `filesystem download` gives a node (Appendix A #19).</summary>
+    internal static string NameAsDownloaded(string nodeName)
+    {
+        var chars = nodeName.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            if (chars[i] is '*' or '?' or ':' or '<' or '>' or '|' or '"' or '\\')
+            {
+                chars[i] = '_';
+            }
+        }
+
+        return new string(chars);
     }
 
     /// <summary>

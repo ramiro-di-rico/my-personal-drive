@@ -1815,7 +1815,42 @@ than one path per call, so this matters for the relay's batching, not for sync a
   "failedItems":1,"failures":[{"name":"locked.txt","error":"Error: EACCES: …"}]}`. Failures are
   named; skipped files are only counted (the text output names them).
 
----
+### #19 — Upload reads local paths as globs; download renames Windows-forbidden characters (new finding, 2026-12-01)
+
+Found when a real "Copy to another drive" into Proton failed on one file of 274,
+`casabeatest1°2020RAMIRO[859].docx`, with `No paths matched: …/relay-staging/<batch>/casabeatest1°2020RAMIRO[859].docx`.
+Then probed against cli-drive 0.9.0 in a throwaway folder (trashed and permanently deleted).
+
+**`filesystem upload` treats every local path as a glob pattern:**
+
+| local path given | result |
+|---|---|
+| `plain[859].txt` | exit 1, `No paths matched` — `[859]` is a character class |
+| `bs\[859\].txt`, `star\*q\?.txt` | exit 1, `No paths matched` — backslash escapes do **not** work |
+| `cls[[]859].txt` | uploads `cls[859].txt` — a one-character class is the escape that works |
+| `w*.txt`, with `wX.txt` beside it | uploads **both** |
+| `w[*].txt`, `q[?].txt` | uploads exactly `w*.txt`, `q?.txt` |
+| `br{a,b}.txt`, with `bra.txt` beside it | uploads `bra.txt` **instead** — brace expansion |
+| `br[{]a,b[}].txt`, `cc\{x,y\}.txt`, `dd{x[,]y}.txt` | still expands, or matches nothing: no escape for braces |
+| `rng{1..2}.txt`, with `rng1.txt` beside it | uploads `rng1.txt` instead — ranges expand too |
+| `single{one}.txt`, `close]br.txt`, `ex!(x).txt`, `paren(1).txt` | literal, uploaded as named |
+
+**Remote paths are literal**: `download …/w*.txt` and `trash …/w*.txt` touched only `w*.txt`, with
+`wX.txt` beside it left alone.
+
+**`filesystem download` replaces `* ? : < > | " \` with `_` in the local name** (`q?.txt` → `q_.txt`,
+`colon:a.txt` → `colon_a.txt`, `back\slash.txt` → `back_slash.txt`), on Linux where all of them are
+allowed. `[ ] { } ! ( )` and a trailing `.` are kept.
+
+**Consequences, all fixed in `ProtonDriveService`:** an upload of a name with `[` failed, and one
+with `*` or `?` could upload unrelated siblings — in the relay's staging folder or a sync pair's
+local folder alike. A download of a name with one of the replaced characters arrived under a
+different name, so sync reported `CliDownloadMissing` and the relay "no file arrived".
+`EscapeLocalPathForGlob` now wraps `[`, `*`, `?` in classes; a path with a `{…,…}` or `{…..…}`
+group is refused per file with `error.cli.braceexpansion` rather than risk uploading another file;
+`RestoreDownloadedName` moves a downloaded `_` name back to the node's real name. Covered by
+`ProtonDriveServiceGlobTests`, and live by `RealRelayTests` with `brackets[859].txt`.
+
 
 ### Net effect on the design
 

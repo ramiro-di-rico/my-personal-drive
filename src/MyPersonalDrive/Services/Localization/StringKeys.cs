@@ -794,6 +794,7 @@ public static class StringKeys
         public const string AuthTokenUnparsable = "error.auth.tokenunparsable";
         public const string CliCannotStart = "error.cli.cannotstart";
         public const string CliDownloadMissing = "error.cli.downloadmissing";
+        public const string CliBraceExpansion = "error.cli.braceexpansion";
         public const string CliExpectedJson = "error.cli.expectedjson";
         public const string CliNoShareLinkCommand = "error.cli.nosharelinkcommand";
         public const string CliNotLocated = "error.cli.notlocated";

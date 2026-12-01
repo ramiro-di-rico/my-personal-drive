@@ -72,7 +72,7 @@
     copy really happens), two `TransferQueueViewModelTests`, and `CopyToDriveDialogTests` in the UI
     project (nothing past the dialog's edge in en/es/it; Copy and Cancel return the right thing).
     The AOT build starts against the real configuration.
-- [ ] **T3 — Persistent drive-to-drive pairs, one-way** — in progress, split in three:
+- [x] **T3 — Persistent drive-to-drive pairs, one-way** — done 2026-12-01, pending a manual click-through of the UI, in three parts:
   - [x] **T3a — state and decisions** (2026-12-01). `Models/RelayPair.cs` (the pair, the per-side
     `RelayBaselineEntry`, `RelayPlan` with `RelayAction`s and `RelayConflict`s);
     `Services/Transfer/RelayReconciler` (pure, §4.3's table as built below); migration 11
@@ -97,8 +97,26 @@
     `RelayPairSchedulerTests`, `PathMapperTests`. Live: `RealRelayTests` runs a Proton → OneDrive
     pair four times (copy 2, then 0 with nothing changed, 1 after an edit, 1 trashed after a
     delete) and passed.
-  - [ ] **T3c — UI**: create from "Copy to another drive" with a "keep in sync" choice, list pairs
-    on the Sync page with status, pause, run now and remove, and show conflicts.
+  - [x] **T3c — UI** (2026-12-01). "Keep in sync" (with "also remove there what is removed here")
+    in the "Copy to another drive" dialog, offered only for a single folder; after a copy that ran
+    to the end, `MainWindowViewModel` creates the pair from that folder to its copy, and the pair's
+    first run adopts the copy instead of copying again. `ViewModels/Sync/RelayPairsViewModel` is the
+    Sync page's "Drive to drive" section (shown once a pair exists): source over destination, a
+    status line (not run yet / copying / up to date / some items not copied / failed / paused /
+    waiting for an account's sign-in) and Run now, Pause/Resume, Remove (asks first). After each run
+    every item not copied, left alone as a conflict, or failed goes to the CLI log, one line each.
+    The app builds one `CloudFileRelay` shared by copies and pairs, a `RelayStateStore`, a
+    `RelayPairScheduler` started at launch and stopped with the sync schedulers on exit (its loop
+    runs on the pool so the shutdown wait can't deadlock on the UI thread). `RelayMessages` is the
+    shared wording for why a file wasn't copied.
+    **Not done, on purpose:** conflicts are reported (status line and CLI log), not resolved from
+    the UI — the user deals with the destination file and the next run settles it; a sign-in made
+    while the Sync page is open shows up in the status only on the next refresh (a run, or an
+    action on the section); the interval is a fixed 30 minutes.
+    Tests: four keep-in-sync cases in `MainWindowCopyToDriveTests` (offered only for one folder; the
+    pair and its adopting first run; the same pair twice; none after a failed copy),
+    `RelayPairsViewModelTests`, `RelayPairsSectionTests` and two new `CopyToDriveDialogTests` in the
+    UI project. The AOT build starts against the real configuration and applies migration 11.
   Started before T2 had been used on real data, at the user's request.
 - [ ] **T4 — Streaming relay for HTTP providers** — not started; optional, needs T1.
 - [ ] **T5 — Headless runner** — not started; needs T3.

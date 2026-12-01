@@ -135,6 +135,8 @@ src/MyPersonalDrive/
       RelayStateStore.cs           # RelayPairs / RelayState tables in cache.db (migration 11)
       RelayPairRunner.cs           # one run of a pair: scan both, reconcile, execute, record (T3b)
       RelayPairScheduler.cs        # due pairs every 30 min while both accounts are signed in (T3b)
+  ViewModels/Sync/RelayPairsViewModel.cs  # the Sync page's "Drive to drive" section (T3c)
+  ViewModels/RelayMessages.cs     # how the UI words a file a drive-to-drive copy did not copy
     DriveCacheService.cs           # SQLite cache of listings
     AppSettings.cs / AppSettingsService.cs / AppJsonContext.cs
     LocalFileSystemService.cs      # local pane's only filesystem access (read-only browsing)

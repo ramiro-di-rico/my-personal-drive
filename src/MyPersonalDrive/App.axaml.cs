@@ -62,6 +62,10 @@ public partial class App : Application
                 syncPanelViewModel.AddAccount(other.StateStore, other.Executor, new SyncCrashRecovery(other.StateStore), other.Scheduler, other.DisplayName);
             }
 
+            // One relay for both the one-time "Copy to another drive" and the drive-to-drive pairs, so
+            // they share one staging folder and its free-space check (docs/PLAN-CLOUD-TRANSFER.md).
+            var cloudFileRelay = new CloudFileRelay(relayStaging);
+
             var mainWindowViewModel = new MainWindowViewModel(
                 primary.Provider, primary.CacheService, settings, syncPanelViewModel, releaseFeed: new CliReleaseFeed(),
                 metricsStore: primary.MetricsStore,
@@ -71,7 +75,7 @@ public partial class App : Application
                 previewLoader: new TextFilePreviewService(primary.Provider.Operations),
                 imagePreviewLoader: new ImageFilePreviewService(primary.Provider.Operations),
                 pdfPreviewLoader: new PdfFilePreviewService(primary.Provider.Operations),
-                driveCopier: new DriveCopier(new CloudFileRelay(relayStaging)));
+                driveCopier: new DriveCopier(cloudFileRelay));
 
             // The console shows every active account's activity regardless of which is browsed —
             // background sync on an account you're not currently looking at is still something
@@ -90,6 +94,24 @@ public partial class App : Application
                     imagePreviewLoader: new ImageFilePreviewService(other.Provider.Operations),
                     pdfPreviewLoader: new PdfFilePreviewService(other.Provider.Operations));
             }
+
+            // Drive-to-drive pairs (T3c): one store and one scheduler for every account, since a pair
+            // spans two. Each run reaches its accounts through the sessions built above, and only
+            // while settings say both are signed in.
+            var relayStore = new RelayStateStore(Path.Combine(settings.BaseFolder, "cache.db"));
+            var relayScheduler = new RelayPairScheduler(
+                relayStore,
+                new RelayPairRunner(relayStore, cloudFileRelay),
+                id => contexts.FirstOrDefault(context => context.Provider.Id == id)?.Provider,
+                id => settings.Load().IsProviderAuthenticated(id));
+            var relayPairs = new RelayPairsViewModel(
+                relayStore,
+                relayScheduler,
+                id => contexts.FirstOrDefault(context => context.Provider.Id == id)?.DisplayName ?? id.ToString(),
+                mainWindowViewModel.Console.Append);
+            syncPanelViewModel.RelayPairs = relayPairs;
+            _ = relayPairs.RefreshAsync();
+            relayScheduler.Start();
 
             desktop.MainWindow = new MainWindow
             {
@@ -117,7 +139,7 @@ public partial class App : Application
                 // Task.Run so the wait happens on a pool thread: SyncScheduler.StopAsync is careful
                 // not to capture this context, and this is the second half of that — nothing in the
                 // stop path should need the very thread the line below is blocking.
-                var stopping = Task.Run(() => Task.WhenAll(contexts.Select(context => context.Scheduler.StopAsync())));
+                var stopping = Task.Run(() => Task.WhenAll(contexts.Select(context => context.Scheduler.StopAsync()).Append(relayScheduler.StopAsync())));
                 if (!stopping.Wait(TimeSpan.FromSeconds(10)))
                 {
                     var stillRunning = contexts.Where(context => context.Scheduler.IsRunning).Select(context => context.DisplayName);

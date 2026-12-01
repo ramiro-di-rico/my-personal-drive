@@ -184,6 +184,8 @@ public static class StringKeys
     /// <summary>Every StatusMessage sentence. Stored as a LocalizedText, so these follow a language change (docs/PLAN-I18N.md §6.3).</summary>
     public static class Status
     {
+        public const string CopyToDriveKeptInSync = "status.copytodrive.keptinsync";
+        public const string CopyToDriveAlreadyPaired = "status.copytodrive.alreadypaired";
         public const string ActionReconnect = "status.action.reconnect";
         public const string ActionRetry = "status.action.retry";
         public const string ActionTooltip = "status.action.tooltip";
@@ -621,6 +623,9 @@ public static class StringKeys
     /// <summary>The dialogs built in MainWindow.axaml.cs rather than in markup.</summary>
     public static class Dialog
     {
+        public const string CopyToDriveKeepInSync = "dialog.copytodrive.keepinsync";
+        public const string CopyToDriveMirror = "dialog.copytodrive.mirror";
+        public const string CopyToDriveKeepInSyncOneFolder = "dialog.copytodrive.keepinsync.onefolder";
         public const string AlertTitle = "dialog.alert.title";
         public const string ConfirmTitle = "dialog.confirm.title";
         public const string ConflictsChoiceKeepBoth = "dialog.conflicts.choice.keepboth";
@@ -1027,5 +1032,29 @@ public static class StringKeys
         public const string CliDesc = "settingspage.cli.desc";
         public const string AccountConnected = "settingspage.account.connected";
         public const string AccountNotConnected = "settingspage.account.notconnected";
+    }
+
+    public static class RelayPairs
+    {
+        public const string Heading = "relaypairs.heading";
+        public const string Description = "relaypairs.description";
+        public const string StatusNever = "relaypairs.status.never";
+        public const string StatusRunning = "relaypairs.status.running";
+        public const string StatusOk = "relaypairs.status.ok";
+        public const string StatusPartial = "relaypairs.status.partial";
+        public const string StatusError = "relaypairs.status.error";
+        public const string StatusPaused = "relaypairs.status.paused";
+        public const string StatusSignIn = "relaypairs.status.signin";
+        public const string RunNow = "relaypairs.runnow";
+        public const string Pause = "relaypairs.pause";
+        public const string Resume = "relaypairs.resume";
+        public const string Remove = "relaypairs.remove";
+        public const string RemoveConfirm = "relaypairs.remove.confirm";
+        public const string LogNotCopied = "relaypairs.log.notcopied";
+        public const string LogConflict = "relaypairs.log.conflict";
+        public const string LogFailure = "relaypairs.log.failure";
+        public const string ConflictDestinationChanged = "relaypairs.conflict.destinationchanged";
+        public const string ConflictForeign = "relaypairs.conflict.foreign";
+        public const string ConflictForeignContent = "relaypairs.conflict.foreigncontent";
     }
 }

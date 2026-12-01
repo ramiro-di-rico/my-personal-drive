@@ -46,7 +46,7 @@ internal sealed class MainWindowDialogs
             viewModel.ListRemoteFolderAsync,
             Loc.F(StringKeys.Dialog.MoveTargetPrompt, what),
             startPath);
-        viewModel.RequestCopyToDriveAsync = (what, destinations) => Dialogs.CopyToDriveDialog.ShowAsync(_window, what, destinations);
+        viewModel.RequestCopyToDriveAsync = (what, destinations, canKeepInSync) => Dialogs.CopyToDriveDialog.ShowAsync(_window, what, destinations, canKeepInSync);
 
         viewModel.LocalExplorer.RequestConfirmationAsync = question => Dialogs.ConfirmDialog.ShowAsync(_window, question);
         viewModel.LocalExplorer.RequestRenameAsync = PromptForRenameAsync;
@@ -59,6 +59,10 @@ internal sealed class MainWindowDialogs
         viewModel.SyncPanel.RequestConflictResolutionsAsync = conflicts => Dialogs.SyncConflictsDialog.ShowAsync(_window, conflicts);
         viewModel.SyncPanel.RequestFailureReviewAsync = failures => Dialogs.SyncFailuresDialog.ShowAsync(_window, failures);
         viewModel.SyncPanel.RequestConfirmationAsync = question => Dialogs.ConfirmDialog.ShowAsync(_window, question);
+        if (viewModel.SyncPanel.RelayPairs is { } relayPairs)
+        {
+            relayPairs.RequestConfirmationAsync = question => Dialogs.ConfirmDialog.ShowAsync(_window, question);
+        }
         viewModel.SyncPanel.RequestEditPairAsync = pair => Dialogs.SyncPairDialog.ShowEditAsync(_window, pair);
         viewModel.SyncPanel.RequestAlertAsync = message => Dialogs.AlertDialog.ShowAsync(_window, message);
     }

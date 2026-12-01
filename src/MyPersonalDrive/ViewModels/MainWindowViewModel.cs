@@ -1146,7 +1146,8 @@ public sealed class MainWindowViewModel : ObservableObject
     /// returns the chosen account, folder and conflict choice, or null if the user cancelled.
     /// Left null disables "Copy to another drive" the way every other Request* delegate degrades.
     /// </summary>
-    public Func<string, IReadOnlyList<CopyDestination>, Task<CopyToDriveRequest?>>? RequestCopyToDriveAsync { get; set; }
+    /// <remarks>The bool says whether "Keep in sync" can be offered: the selection is a single folder.</remarks>
+    public Func<string, IReadOnlyList<CopyDestination>, bool, Task<CopyToDriveRequest?>>? RequestCopyToDriveAsync { get; set; }
 
     public Func<Task<string?>>? RequestCreateFolderAsync { get; set; }
 
@@ -2730,7 +2731,8 @@ public sealed class MainWindowViewModel : ObservableObject
         }
 
         var what = items.Count == 1 ? items[0].Name : Loc.Plural(StringKeys.Status.BatchItems, items.Count);
-        if (await ask(what, destinations) is not { } request)
+        var canKeepInSync = items.Count == 1 && items[0].IsFolder && SyncPanel.RelayPairs is not null;
+        if (await ask(what, destinations, canKeepInSync) is not { } request)
         {
             return;
         }
@@ -2748,6 +2750,27 @@ public sealed class MainWindowViewModel : ObservableObject
         });
 
         ReportCopyToDrive(settled, results, target);
+
+        // Only after a copy that ran to the end: the pair's first run then adopts what was just
+        // copied instead of copying it again (docs/PLAN-CLOUD-TRANSFER.md T3c).
+        if (request.KeepInSync && canKeepInSync && settled.Status == TransferStatus.Done && SyncPanel.RelayPairs is { } relayPairs)
+        {
+            var folder = items[0];
+            var pair = new RelayPair(0, source.Id, folder.Path, destination.Id, destination.Paths.Combine(request.Path, folder.Name), request.MirrorDeletes);
+            var from = $"{source.DisplayName}: {folder.Path}";
+            var to = $"{destination.DisplayName}: {pair.DestinationPath}";
+            if (await relayPairs.AddAsync(pair))
+            {
+                // Appended to the copy's own report rather than replacing it, so a partial copy's
+                // warning about what was not copied stays visible.
+                SetStatus(LocalizedText.Verbatim($"{StatusMessage} {Loc.F(StringKeys.Status.CopyToDriveKeptInSync, from, to)}"));
+            }
+            else
+            {
+                SetStatus(StringKeys.Status.CopyToDriveAlreadyPaired, from, to);
+                IsWarning = true;
+            }
+        }
     }
 
     private void ReportCopyToDrive(TransferItemViewModel settled, IReadOnlyList<RelayFileResult> results, string target)
@@ -2777,11 +2800,11 @@ public sealed class MainWindowViewModel : ObservableObject
         // The banner names a few; the CLI log keeps every one, so nothing is lost to the cut.
         foreach (var result in notCopied)
         {
-            Console.Append(Loc.F(StringKeys.Status.CopyToDriveConsoleLine, target, result.Source.Path, WhyNotCopied(result)));
+            Console.Append(Loc.F(StringKeys.Status.CopyToDriveConsoleLine, target, result.Source.Path, RelayMessages.WhyNotCopied(result)));
         }
 
         const int Named = 5;
-        var listed = string.Join("; ", notCopied.Take(Named).Select(r => Loc.F(StringKeys.Status.CopyToDriveItem, r.Source.Name, WhyNotCopied(r))));
+        var listed = string.Join("; ", notCopied.Take(Named).Select(r => Loc.F(StringKeys.Status.CopyToDriveItem, r.Source.Name, RelayMessages.WhyNotCopied(r))));
         if (notCopied.Count > Named)
         {
             listed += " " + Loc.F(StringKeys.Status.CopyToDriveMore, notCopied.Count - Named);
@@ -2790,16 +2813,6 @@ public sealed class MainWindowViewModel : ObservableObject
         SetStatus(LocalizedText.Of(StringKeys.Status.CopyToDrivePartial, copied, files, target, listed));
         IsWarning = true;
     }
-
-    private static string WhyNotCopied(RelayFileResult result) => result.Outcome == RelayOutcome.Failed
-        ? result.Error.Render()
-        : Localizer.Instance.T(result.SkipReason switch
-        {
-            RelaySkipReason.RemoteOnlyDocument => StringKeys.Status.CopyToDriveReasonRemoteOnlyDocument,
-            RelaySkipReason.NameNotAllowed => StringKeys.Status.CopyToDriveReasonNameNotAllowed,
-            RelaySkipReason.NameCollision => StringKeys.Status.CopyToDriveReasonNameCollision,
-            _ => StringKeys.Status.CopyToDriveReasonAlreadyExists,
-        });
 
     /// <summary>Asks for the destination folder, starting the browse at this account's root — null when there is no picker wired, or the user cancelled.</summary>
     private async Task<string?> PickMoveTargetAsync(string what)

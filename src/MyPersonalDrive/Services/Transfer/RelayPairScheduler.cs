@@ -59,9 +59,10 @@ public sealed class RelayPairScheduler
     public event EventHandler<RelayPairRunCompleted>? RunCompleted;
 
     /// <summary>Whether both of the pair's accounts are signed in and available to run it.</summary>
-    public bool CanReach(RelayPair pair)
-        => _isSignedIn(pair.Source) && _isSignedIn(pair.Destination)
-           && _providerFor(pair.Source) is not null && _providerFor(pair.Destination) is not null;
+    public bool CanReach(RelayPair pair) => CanReach(pair.Source) && CanReach(pair.Destination);
+
+    /// <summary>Whether this account is signed in and has a session in the app.</summary>
+    public bool CanReach(ProviderId account) => _isSignedIn(account) && _providerFor(account) is not null;
 
     public void Start()
     {
@@ -71,7 +72,11 @@ public sealed class RelayPairScheduler
         }
 
         _loopCts = new CancellationTokenSource();
-        _loop = LoopAsync(_loopCts.Token);
+        // On the pool, not on the caller's context: the app calls Start from the UI thread and, at
+        // shutdown, blocks that same thread waiting for StopAsync. A loop whose continuations need
+        // the UI thread could then never observe the cancellation and finish.
+        var token = _loopCts.Token;
+        _loop = Task.Run(() => LoopAsync(token), CancellationToken.None);
     }
 
     public async Task StopAsync()
@@ -81,10 +86,12 @@ public sealed class RelayPairScheduler
             return;
         }
 
-        await _loopCts.CancelAsync();
+        // ConfigureAwait(false) for the same reason as Sync.SyncScheduler.StopAsync: the caller may be
+        // blocking the UI thread on this.
+        await _loopCts.CancelAsync().ConfigureAwait(false);
         try
         {
-            await _loop;
+            await _loop.ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

@@ -107,6 +107,11 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   right away; each file's content is checked against the original's hash and keeps its modified
   time. The copy runs as one item in the transfer queue with its own progress, and anything not
   copied (Docs/Sheets documents, names the other drive does not allow) is listed afterwards
+- Keep a folder in sync with another drive: tick "Keep in sync" when copying a single folder, and the
+  copy becomes a drive-to-drive pair that copies new and changed files every 30 minutes while the
+  app is open, optionally moving what you remove at the source to the other drive's trash. A file
+  someone changed at the destination is never overwritten; it is reported instead. Pairs are listed
+  on the Sync page under "Drive to drive" with their status, Run now, Pause and Remove
 - Copy a share link for a cloud item to the clipboard (OneDrive and Google Drive — Proton Drive's
   CLI has no such command, so the menu entry stays disabled there, with a tooltip explaining why)
 - Live console with realtime output from the CLI (Proton) and HTTP requests (OneDrive, Google

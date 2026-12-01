@@ -18,7 +18,8 @@ public static class CopyToDriveDialog
 {
     private static Localizer Loc => Localizer.Instance;
 
-    public static async Task<CopyToDriveRequest?> ShowAsync(Window owner, string what, IReadOnlyList<CopyDestination> destinations)
+    /// <param name="canKeepInSync">Whether "Keep in sync" can be offered: the selection is a single folder.</param>
+    public static async Task<CopyToDriveRequest?> ShowAsync(Window owner, string what, IReadOnlyList<CopyDestination> destinations, bool canKeepInSync = false)
     {
         var chosenPaths = destinations.Select(destination => destination.RootPath).ToArray();
 
@@ -44,6 +45,16 @@ public static class CopyToDriveDialog
         var replace = new RadioButton { Content = Loc.T(StringKeys.Dialog.CopyToDriveReplace), GroupName = "copy-if-exists" };
         var keepBoth = new RadioButton { Content = Loc.T(StringKeys.Dialog.CopyToDriveKeepBoth), GroupName = "copy-if-exists" };
 
+        var keepInSync = new CheckBox { Content = Loc.T(StringKeys.Dialog.CopyToDriveKeepInSync), IsEnabled = canKeepInSync };
+        if (!canKeepInSync)
+        {
+            ToolTip.SetTip(keepInSync, Loc.T(StringKeys.Dialog.CopyToDriveKeepInSyncOneFolder));
+            ToolTip.SetShowOnDisabled(keepInSync, true);
+        }
+
+        var mirror = new CheckBox { Content = Loc.T(StringKeys.Dialog.CopyToDriveMirror), IsChecked = true, IsVisible = false, Margin = new Avalonia.Thickness(24, 0, 0, 0) };
+        keepInSync.IsCheckedChanged += (_, _) => mirror.IsVisible = keepInSync.IsChecked == true;
+
         var copyButton = DialogParts.Primary(DialogParts.Button(Loc.T(StringKeys.Dialog.CopyToDriveCopy), 120));
         copyButton.IsDefault = true;
         var cancelButton = DialogParts.Button(Loc.T(StringKeys.Common.Cancel), 90);
@@ -64,6 +75,8 @@ public static class CopyToDriveDialog
                 skip,
                 replace,
                 keepBoth,
+                keepInSync,
+                mirror,
                 DialogParts.Text(Loc.T(StringKeys.Dialog.CopyToDriveNote), "secondary"),
                 DialogParts.Buttons(cancelButton, copyButton)));
 
@@ -99,7 +112,7 @@ public static class CopyToDriveDialog
             var strategy = replace.IsChecked == true ? UploadConflictStrategy.Replace
                 : keepBoth.IsChecked == true ? UploadConflictStrategy.KeepBoth
                 : UploadConflictStrategy.Skip;
-            result = new CopyToDriveRequest(destinations[index].Id, chosenPaths[index], strategy);
+            result = new CopyToDriveRequest(destinations[index].Id, chosenPaths[index], strategy, keepInSync.IsChecked == true, mirror.IsChecked == true);
             dialog.Close();
         };
         cancelButton.Click += (_, _) => dialog.Close();

@@ -49,8 +49,10 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         }
     }
 
+    private RelayPairScheduler? _relayScheduler;
+
     /// <summary>Google Drive is the account being browsed; OneDrive is the other one, signed in unless told otherwise.</summary>
-    private MainWindowViewModel Build(bool oneDriveSignedIn = true)
+    private MainWindowViewModel Build(bool oneDriveSignedIn = true, bool withRelayPairs = false)
     {
         var settings = new AppSettingsService();
         settings.Update(s =>
@@ -64,6 +66,17 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         var copier = new DriveCopier(new CloudFileRelay(new RelayStaging(_tempAppData, _ => null)));
         var viewModel = new MainWindowViewModel(_google, new DriveCacheService(Path.Combine(_tempAppData, "cache.db")), settings, panel, driveCopier: copier);
         viewModel.AddBrowsableAccount(_oneDrive, new DriveCacheService(Path.Combine(_tempAppData, "onedrive-cache.db")));
+        if (withRelayPairs)
+        {
+            var relayStore = new RelayStateStore(Path.Combine(_tempAppData, "relay.db"));
+            _relayScheduler = new RelayPairScheduler(
+                relayStore,
+                new RelayPairRunner(relayStore, new CloudFileRelay(new RelayStaging(_tempAppData, _ => null))),
+                id => id switch { ProviderId.GoogleDrive => _google, ProviderId.OneDrive => _oneDrive, _ => null },
+                _ => true);
+            panel.RelayPairs = new RelayPairsViewModel(relayStore, _relayScheduler, id => id.ToString());
+        }
+
         return viewModel;
     }
 
@@ -75,7 +88,7 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         _google.Put("/Photos/beach.jpg", "beach");
         _google.Put("/notes.txt", "notes");
         var viewModel = Build();
-        viewModel.RequestCopyToDriveAsync = (_, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
 
         await viewModel.CopyItemsToDriveAsync([await Item("Photos"), await Item("notes.txt")]);
 
@@ -95,7 +108,7 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         var viewModel = Build();
         string? what = null;
         IReadOnlyList<CopyDestination>? offered = null;
-        viewModel.RequestCopyToDriveAsync = (w, destinations) =>
+        viewModel.RequestCopyToDriveAsync = (w, destinations, _) =>
         {
             what = w;
             offered = destinations;
@@ -116,7 +129,7 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         _google.Put("/notes.txt", "notes");
         var viewModel = Build(oneDriveSignedIn: false);
         var asked = false;
-        viewModel.RequestCopyToDriveAsync = (_, _) => { asked = true; return Task.FromResult<CopyToDriveRequest?>(null); };
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => { asked = true; return Task.FromResult<CopyToDriveRequest?>(null); };
 
         await viewModel.CopyItemsToDriveAsync([await Item("notes.txt")]);
 
@@ -130,7 +143,7 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
     {
         _google.Put("/notes.txt", "notes");
         var viewModel = Build();
-        viewModel.RequestCopyToDriveAsync = (_, _) => Task.FromResult<CopyToDriveRequest?>(null);
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(null);
 
         await viewModel.CopyItemsToDriveAsync([await Item("notes.txt")]);
 
@@ -144,7 +157,7 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         _google.Put("/Docs/ok.txt", "fine");
         _google.Put("/Docs/q?.txt", "question");
         var viewModel = Build();
-        viewModel.RequestCopyToDriveAsync = (_, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
 
         await viewModel.CopyItemsToDriveAsync([await Item("Docs")]);
 
@@ -161,11 +174,82 @@ public sealed class MainWindowCopyToDriveTests : IDisposable
         var viewModel = Build();
         var notes = await Item("notes.txt");
         _oneDrive.SignedOut = true;
-        viewModel.RequestCopyToDriveAsync = (_, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip));
 
         await viewModel.CopyItemsToDriveAsync([notes]);
 
         Assert.Equal(TransferStatus.Failed, Assert.Single(viewModel.TransferQueue.Items).Status);
         Assert.StartsWith(Localizer.Instance.F(StringKeys.Status.CopyToDriveFailed, "OneDrive: /Backup", string.Empty).TrimEnd(), viewModel.StatusMessage);
+    }
+
+    [Fact]
+    public async Task KeepInSync_IsOffered_OnlyForASingleFolder()
+    {
+        _google.Put("/Photos/a.jpg", "a");
+        _google.Put("/Docs/b.txt", "b");
+        _google.Put("/notes.txt", "notes");
+        var viewModel = Build(withRelayPairs: true);
+        var offered = new List<bool>();
+        viewModel.RequestCopyToDriveAsync = (_, _, canKeepInSync) => { offered.Add(canKeepInSync); return Task.FromResult<CopyToDriveRequest?>(null); };
+
+        await viewModel.CopyItemsToDriveAsync([await Item("Photos")]);
+        await viewModel.CopyItemsToDriveAsync([await Item("notes.txt")]);
+        await viewModel.CopyItemsToDriveAsync([await Item("Photos"), await Item("Docs")]);
+
+        Assert.Equal([true, false, false], offered);
+    }
+
+    [Fact]
+    public async Task KeepInSync_CreatesAPair_FromTheFolderToItsCopy_WhoseFirstRunAdoptsInsteadOfCopyingAgain()
+    {
+        _google.Put("/Photos/a.jpg", "a");
+        _google.Put("/Photos/2024/b.jpg", "b");
+        var viewModel = Build(withRelayPairs: true);
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(
+            new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip, KeepInSync: true, MirrorDeletes: false));
+
+        await viewModel.CopyItemsToDriveAsync([await Item("Photos")]);
+
+        var pair = Assert.Single(viewModel.SyncPanel.RelayPairs!.Pairs).Pair;
+        Assert.Equal((ProviderId.GoogleDrive, "/Photos", ProviderId.OneDrive, "/Backup/Photos", false),
+            (pair.Source, pair.SourcePath, pair.Destination, pair.DestinationPath, pair.MirrorDeletes));
+        Assert.Contains(Localizer.Instance.F(StringKeys.Status.CopyToDriveKeptInSync, "GoogleDrive: /Photos", "OneDrive: /Backup/Photos"), viewModel.StatusMessage);
+
+        var downloadsBefore = _google.DownloadBatchCalls;
+        var firstRun = await _relayScheduler!.RunNowAsync(pair.Id);
+        Assert.Equal((SyncPairStatus.Ok, 0, 3), (firstRun!.Status, firstRun.Relayed, firstRun.Adopted));
+        Assert.Equal(downloadsBefore, _google.DownloadBatchCalls);
+    }
+
+    [Fact]
+    public async Task KeepInSync_TheSamePairTwice_SaysItIsAlreadyKeptInSync()
+    {
+        _google.Put("/Photos/a.jpg", "a");
+        var viewModel = Build(withRelayPairs: true);
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(
+            new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip, KeepInSync: true));
+        var photos = await Item("Photos");
+
+        await viewModel.CopyItemsToDriveAsync([photos]);
+        await viewModel.CopyItemsToDriveAsync([photos]);
+
+        Assert.Single(viewModel.SyncPanel.RelayPairs!.Pairs);
+        Assert.Equal(Localizer.Instance.F(StringKeys.Status.CopyToDriveAlreadyPaired, "GoogleDrive: /Photos", "OneDrive: /Backup/Photos"), viewModel.StatusMessage);
+        Assert.True(viewModel.IsWarning);
+    }
+
+    [Fact]
+    public async Task KeepInSync_AfterAFailedCopy_CreatesNoPair()
+    {
+        _google.Put("/Photos/a.jpg", "a");
+        var viewModel = Build(withRelayPairs: true);
+        var photos = await Item("Photos");
+        _oneDrive.SignedOut = true;
+        viewModel.RequestCopyToDriveAsync = (_, _, _) => Task.FromResult<CopyToDriveRequest?>(
+            new CopyToDriveRequest(ProviderId.OneDrive, "/Backup", UploadConflictStrategy.Skip, KeepInSync: true));
+
+        await viewModel.CopyItemsToDriveAsync([photos]);
+
+        Assert.Empty(viewModel.SyncPanel.RelayPairs!.Pairs);
     }
 }

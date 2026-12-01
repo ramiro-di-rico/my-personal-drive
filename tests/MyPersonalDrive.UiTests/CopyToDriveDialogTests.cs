@@ -26,10 +26,10 @@ public class CopyToDriveDialogTests : UiTestBase
         new(ProviderId.Proton, "Proton Drive", "/my-files", (_, _) => Task.FromResult<IReadOnlyList<DriveItem>>([])),
     ];
 
-    private (Window Dialog, Task<CopyToDriveRequest?> Result) Open()
+    private (Window Dialog, Task<CopyToDriveRequest?> Result) Open(bool canKeepInSync = false)
     {
         var (window, _) = ShowReady();
-        var result = CopyToDriveDialog.ShowAsync(window, "Photos", Destinations);
+        var result = CopyToDriveDialog.ShowAsync(window, "Photos", Destinations, canKeepInSync);
         Dispatcher.UIThread.RunJobs();
         var dialog = window.OwnedWindows.Single();
         dialog.Measure(new Size(dialog.Width, double.PositiveInfinity));
@@ -89,5 +89,38 @@ public class CopyToDriveDialogTests : UiTestBase
         Dispatcher.UIThread.RunJobs();
 
         Assert.Null(await result);
+    }
+
+    [AvaloniaFact]
+    public async Task KeepInSync_IsDisabled_ForASelectionThatIsNotOneFolder()
+    {
+        var (dialog, result) = Open(canKeepInSync: false);
+
+        var keep = dialog.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, Localizer.Instance.T(StringKeys.Dialog.CopyToDriveKeepInSync)));
+        Assert.False(keep.IsEnabled);
+
+        ButtonLabelled(dialog, StringKeys.Common.Cancel).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        await result;
+    }
+
+    [AvaloniaFact]
+    public async Task KeepInSync_RevealsTheMirrorChoice_AndAsksForAPair()
+    {
+        var (dialog, result) = Open(canKeepInSync: true);
+        var boxes = dialog.GetVisualDescendants().OfType<CheckBox>().ToList();
+        var keep = boxes.Single(box => Equals(box.Content, Localizer.Instance.T(StringKeys.Dialog.CopyToDriveKeepInSync)));
+        var mirror = boxes.Single(box => Equals(box.Content, Localizer.Instance.T(StringKeys.Dialog.CopyToDriveMirror)));
+        Assert.False(mirror.IsVisible);
+
+        keep.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(mirror.IsVisible);
+        mirror.IsChecked = false;
+
+        ButtonLabelled(dialog, StringKeys.Dialog.CopyToDriveCopy).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(new CopyToDriveRequest(ProviderId.OneDrive, "/", UploadConflictStrategy.Skip, KeepInSync: true, MirrorDeletes: false), await result);
     }
 }

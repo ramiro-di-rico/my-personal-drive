@@ -280,6 +280,18 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// </summary>
     public Func<string, Task<bool>>? RequestConfirmationAsync { get; set; }
 
+    private RelayPairsViewModel? _relayPairs;
+
+    /// <summary>
+    /// The "Drive to drive" section (docs/PLAN-CLOUD-TRANSFER.md T3c). Set by the composition root;
+    /// null leaves the section out, as in tests that don't build a relay.
+    /// </summary>
+    public RelayPairsViewModel? RelayPairs
+    {
+        get => _relayPairs;
+        set => SetProperty(ref _relayPairs, value);
+    }
+
     /// <summary>
     /// A blocking, must-be-dismissed notice — for a rejection the user needs to actually notice,
     /// not just <see cref="StatusMessage"/> quietly changing underneath a dialog that already

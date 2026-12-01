@@ -14,7 +14,8 @@
 
 ## Status
 
-- [x] **T0 — Verification.** Done 2026-11-30 against `cli-drive@0.9.0+75612299` on the real
+- [x] **T0 — Verification.** The last open question for T1, how a Proton batch reports one bad
+  file, was answered 2026-12-01 (A9). Done 2026-11-30 against `cli-drive@0.9.0+75612299` on the real
   account, plus a code reading of the OneDrive and Google upload paths. Findings are in Appendix A
   below and in [PLAN-LOCAL-SYNC.md Appendix A #17](PLAN-LOCAL-SYNC.md#17--relay-relevant-behavior-of-cli-drive-090-new-finding-2026-11-30).
   They changed T1 (stamping the modified time and skipping documents become required steps), T3
@@ -100,12 +101,10 @@ The questions and their answers. Evidence is in Appendix A.
 | A6 | How expensive is a Proton call? | Upload of 13 B: 4.1 s; download of 13 B: 6.5 s, cold start dominated (PLAN-LOCAL-SYNC #11a). Per-process `XDG_CACHE_HOME` isolation already lets 8 run safely (#16) | Batch by folder; relay concurrency follows `MaxRecommendedConcurrency` |
 | A7 | What happens to Proton Docs/Sheets? | Listed as `type: file`, `mediaType: application/vnd.proton.sheet` (or `.doc`), with an `activeRevision` that carries **no size, no modified time and no hash**. `download` skips them with **exit 0** and `Skipped: 1 items` | They must be flagged `IsRemoteOnlyDocument` like Google-native files, otherwise a relay "succeeds" at downloading nothing and then fails to upload. Nothing flagged them, and existing sync pairs failed on them every run. **Fixed** as PLAN-LOCAL-SYNC.md B11 |
 | A8 | Which names cross providers safely? | Proton accepts `: ? * < > \| " \` and a trailing `.` (all uploaded fine). OneDrive rejects all of those, leading/trailing spaces, `~$…` and reserved names, and is case-insensitive (`OneDrivePathSyntax`). Google accepts anything but `/` and **allows duplicate names in one folder** (`GoogleDrivePathSyntax`) | Destination name check up front, with skip-and-report (§2.5) |
+| A9 | How does a multi-file Proton `upload`/`download` report one bad file? (checked 2026-12-01) | **Two different ways.** A path that can't be resolved before transfer starts (a local file that doesn't exist for `upload`, a remote node that doesn't exist for `download`) **aborts the whole call**: exit 1, nothing transferred. A file that fails *during* transfer (an unreadable local file) **fails alone**: the others go through, exit is still 1, and the failure is named. `--json` (after the subcommand) gives `{transferredItems, transferredBytes, skippedItems, failedItems, failures: [{name, error}]}`; skipped files are counted, not named | §2.3: batch only paths just confirmed, read per-file failures from `--json`, and fall back to one call per file when a batch aborts. `IDriveOperations` returns nothing per file today, so T1 needs a batch result on the seam |
 
 Still **not verified** (carried into the phases that need them):
 
-- How a multi-file Proton `upload`/`download` reports a partial failure, i.e. one bad file in a
-  batch. Needed by T1's batching. Test with a deliberately bad file before relying on per-file
-  outcomes from a batch.
 - Size, rate and quota limits (PLAN-LOCAL-SYNC #13) under a sustained relay, on all three
   providers.
 - Parseable per-file progress from the Proton CLI (PLAN-LOCAL-SYNC #12). Not blocking, since
@@ -145,6 +144,22 @@ Proton is the bottleneck (A6), and both `download` and `upload` take several pat
 Batch by source folder, up to a byte cap and a count cap, so one CLI start covers many files. For
 OneDrive/Google the batch is just a loop. Batches run concurrently up to the lower of the two
 providers' `MaxRecommendedConcurrency`.
+
+How a Proton batch fails decides the rest (A9):
+
+- **One unresolvable path aborts the whole call.** So a batch holds only paths that were just
+  confirmed: staged files the relay itself wrote, and remote paths from a fresh listing. Proton's
+  listing can still be stale (PLAN-LOCAL-SYNC #16), so a batch that exits 1 having transferred
+  nothing falls back to **one call per file** for that batch. One bad file then costs one batch's
+  retry, not the job.
+- **Per-file failures arrive in `--json`'s `failures[]`, by name**, and exit 1 means "at least one
+  failed", not "all failed". The batch's successes are its names minus the failures. A skip into
+  Proton only happens for identical content (A4), so a skip counts as success and needs no name.
+- **The seam has to change for this.** `IDriveOperations.UploadFilesAsync`/`DownloadFileAsync`
+  return nothing per file, and `ProtonDriveService` turns a non-zero exit into one
+  `DriveException` for the whole call. T1 needs a batch method that returns per-file outcomes;
+  OneDrive and Google can implement it as their existing loop with a try/catch per file. Its
+  shape is T1's first design decision.
 
 ### 2.4 Staging folder and disk use
 
@@ -361,6 +376,23 @@ only the wrapped `{ ok, value }` form and reported the revision as absent.) `fil
 `Downloaded: 0 items (0 B)`, `Skipped: 1 items - <name> (<uid>)`, exit 0, and wrote nothing. At the
 time, the app had no reference to `vnd.proton` and never set `IsRemoteOnlyDocument` for Proton
 nodes; B11 fixed that.
+
+**A9 — partial failures in a Proton batch** (cli-drive 0.9.0, throwaway folder
+`/my-files/mpd-batch-probe-20261201`, then trashed and permanently deleted). Paths below are
+shortened; full output in PLAN-LOCAL-SYNC.md Appendix A #18.
+
+- `upload a.txt missing.txt b.txt <folder>` → exit 1, `Uploaded: 0 items (0 B)`, then an
+  `ENOENT … lstat '…/missing.txt'` crash dump from `enqueueLocalPath` on stdout and the
+  `=====` banner on stderr. Neither good file uploaded.
+- `upload d.txt locked.txt e.txt <folder>` (`locked.txt` mode 000) → exit 1, stdout
+  `Uploaded: 2 items (14 B)`, `Failed: 1 items`, `- locked.txt: Error: EACCES: permission denied,
+  open '…'`; stderr `1 item(s) failed to upload`.
+- `upload --json d.txt locked.txt <folder>` → exit 1, stdout
+  `{"transferredItems":0,"transferredBytes":0,"skippedItems":1,"failedItems":1,"failures":[{"name":"locked.txt","error":"Error: EACCES: …"}]}`
+  (`d.txt` was skipped as identical, A4). `--json` before the command group is rejected
+  (`Command not found: --json filesystem`).
+- `download d.txt nope.txt e.txt <localFolder>`, with and without `--json` → exit 1, nothing
+  downloaded, stderr `Node not found: nope.txt`.
 
 **A8 — names.** Eight local files named `a:b.txt`, `q?.txt`, `star*.txt`, `lt<gt>.txt`,
 `pipe|.txt`, `quote".txt`, `trail.`, `back\slash.txt` were uploaded as a folder; all came back from

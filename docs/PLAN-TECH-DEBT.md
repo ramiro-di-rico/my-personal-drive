@@ -43,6 +43,10 @@
       "3 elementos seleccionados"), so an English or Italian interface shows Spanish in the folder
       metrics, the local pane's selection summary and the transfer queue. Found during
       [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) review; see §8.
+- [ ] **B6.9** — a manual upload of several files to Proton is one queue item and one CLI call, so
+      one unreadable file shows the whole batch as Failed although the rest uploaded, and one file
+      deleted before its turn uploads none of them. Found while verifying
+      [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) A9; see §8.
 - [x] **B6.5** — done. `ILocalizedError` lets an exception carry an English `Message` for the
       console and crash log *and* a translatable `Detail` for the screen; every one of the 62
       Spanish literals left in `Services/` is gone. See §8.
@@ -792,6 +796,32 @@ which would reopen the string table after round 6 froze it (L1). The fix is mech
 pair for the other three. Do it in one change after round 6 merges.
 
 **Blocks.** Nothing. It is a visible defect in every non-Spanish locale, not a crash.
+
+### B6.9 — A multi-file upload to Proton reports one result for files that fared differently
+
+**Where.** `ViewModels/TransferQueueViewModel.cs:170`, `EnqueueUpload`: every picked or dropped
+file becomes one `TransferItemViewModel` and one `IDriveOperations.UploadFilesAsync` call, which on
+Proton is one `filesystem upload a b c … parent` process (`ProtonDriveService.UploadFilesAsync`).
+
+**What goes wrong.** Verified against cli-drive 0.9.0 (PLAN-LOCAL-SYNC.md Appendix A #18):
+
+- Upload three files where one is unreadable. Two upload, the CLI exits 1 naming only the bad one,
+  and the queue marks the whole item **Failed**. The user retries all three, or concludes none
+  arrived.
+- Upload three files and delete one of them before the transfer starts. The CLI aborts before
+  transferring anything, exit 1. Here "Failed" is accurate, but the two good files were never
+  tried.
+
+OneDrive and Google loop per file inside `UploadFilesAsync`, so a failure there stops the rest of
+the loop but leaves the earlier files uploaded: the same "one result for many outcomes" problem,
+from a different cause.
+
+**Why it wasn't fixed here.** The fix needs `UploadFilesAsync` to return per-file outcomes, which is
+the same seam change [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) §2.3 makes for the relay
+(Proton's `--json` gives `failures[]` by name). Doing it once, there, and then having the queue
+show "2 of 3 uploaded, locked.txt failed: permission denied" is cheaper than designing it twice.
+
+**Blocks.** Nothing. Do it right after T1 lands the per-file result type.
 
 ## 9. Out of scope here: TD-10, TD-11, TD-12
 

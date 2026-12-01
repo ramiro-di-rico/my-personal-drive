@@ -1794,6 +1794,27 @@ trashed and permanently deleted. Full evidence is in that plan's Appendix A.
 - **Names Windows forbids are accepted:** `a:b.txt`, `q?.txt`, `star*.txt`, `lt<gt>.txt`,
   `pipe|.txt`, `quote".txt`, `trail.` and `back\slash.txt` all uploaded and listed back unchanged.
 
+### #18 — How one bad file fails a multi-path `upload`/`download` (new finding, 2026-12-01)
+
+Captured for [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) A9 against cli-drive 0.9.0, in a
+throwaway folder that was then trashed and permanently deleted. Today's sync never sends more
+than one path per call, so this matters for the relay's batching, not for sync as built.
+
+- **A path that can't be resolved aborts the whole call before any transfer.** A missing local
+  file in an `upload` list: exit 1, `Uploaded: 0 items (0 B)`, then the `ENOENT … lstat` crash dump
+  (from `enqueueLocalPath`) on **stdout** and the `=====` banner on stderr, the same split
+  `CliErrorClassifier` already reads both streams for. A missing remote node in a `download` list:
+  exit 1, nothing downloaded, stderr `Node not found: <name>`.
+- **A file that fails during transfer fails alone.** One unreadable file (mode 000) among three:
+  the other two upload, exit is still **1**, stdout ends `Failed: 1 items` /
+  `- locked.txt: Error: EACCES: permission denied, open '…'`, stderr
+  `1 item(s) failed to upload`.
+- **`--json` works on `upload` and `download`, after the subcommand** (`filesystem upload --json
+  …`; before the command group it is rejected as `Command not found: --json filesystem`). It
+  prints one object: `{"transferredItems":0,"transferredBytes":0,"skippedItems":1,
+  "failedItems":1,"failures":[{"name":"locked.txt","error":"Error: EACCES: …"}]}`. Failures are
+  named; skipped files are only counted (the text output names them).
+
 ---
 
 ### Net effect on the design

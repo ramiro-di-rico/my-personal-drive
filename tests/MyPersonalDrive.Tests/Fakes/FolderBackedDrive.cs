@@ -7,13 +7,17 @@ namespace MyPersonalDrive.Tests.Fakes;
 /// A cloud drive that is really a temp folder: files are stored on disk, listed with real sizes and
 /// modified times, and hashed with the same <see cref="ContentHashers"/> the app uses, so a relay
 /// between two of these checks hashes exactly as it would between two real providers. The batch
-/// methods use the interface's per-file defaults, and each batch call is counted.
+/// methods use the interface's per-file defaults, and each batch call is counted, as is how many
+/// were running at once.
 /// </summary>
 public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, IDisposable
 {
     private readonly HashSet<string> _remoteOnlyNames = new(StringComparer.Ordinal);
 
-    public FolderBackedDrive(ProviderId id, RemoteHashAlgorithm hash, IProviderPathSyntax paths, int maxConcurrency = 4)
+    private int _callsInFlight;
+
+    /// <param name="batchesTransfers">Declares <see cref="ProviderCapabilities.BatchesTransfers"/>, as Proton does.</param>
+    public FolderBackedDrive(ProviderId id, RemoteHashAlgorithm hash, IProviderPathSyntax paths, int maxConcurrency = 4, bool batchesTransfers = false)
     {
         Id = id;
         Paths = paths;
@@ -21,7 +25,7 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
             RemoteHash: hash, SupportsServerSideMove: true, SupportsServerSideCopy: true, CopyIsAsynchronous: false,
             SupportsBatchMove: false, SupportsDelta: false, RequiresRemoteViewInvalidation: false,
             MaxSingleShotUploadBytes: null, UploadChunkSizeBytes: null, MaxRecommendedConcurrency: maxConcurrency,
-            UploadKeepsModificationTime: true, SupportsShareLinks: false);
+            UploadKeepsModificationTime: true, SupportsShareLinks: false, BatchesTransfers: batchesTransfers);
     }
 
     public string Root { get; } = Directory.CreateTempSubdirectory("MyPersonalDrive.Tests.FolderBackedDrive").FullName;
@@ -29,8 +33,17 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
     public int DownloadBatchCalls;
     public int UploadBatchCalls;
 
+    /// <summary>The most batch calls (download or upload) this drive had running at once.</summary>
+    public int MaxCallsInFlight;
+
+    /// <summary>How long each batch call takes, so calls that run side by side overlap visibly.</summary>
+    public TimeSpan CallDelay { get; set; }
+
     /// <summary>A file name whose upload fails with this message, as a per-file permission error.</summary>
     public Func<string, string?> FailUploadOf { get; set; } = _ => null;
+
+    /// <summary>A file name whose upload fails with this kind, as a quota or network failure would.</summary>
+    public Func<string, DriveErrorKind?> FailUploadWith { get; set; } = _ => null;
 
     /// <summary>Names whose download writes different bytes than the stored file, as a corrupted transfer would.</summary>
     public HashSet<string> CorruptDownloads { get; } = new(StringComparer.Ordinal);
@@ -139,6 +152,11 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
                 throw new DriveException($"upload {name}", 1, string.Empty, string.Empty, error, DriveErrorKind.PermissionDenied);
             }
 
+            if (FailUploadWith(name) is { } kind)
+            {
+                throw new DriveException($"upload {name}", 1, string.Empty, string.Empty, $"{kind} on {name}", kind);
+            }
+
             var target = LocalPathOf(Paths.Combine(parentPath, name));
             if (File.Exists(target))
             {
@@ -164,13 +182,36 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
     public Task<IReadOnlyList<FileTransferResult>> UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref UploadBatchCalls);
-        return DriveBatch.PerFileAsync(localPaths, path => UploadFilesAsync([path], parentPath, strategy, cancellationToken), cancellationToken);
+        return TrackCallAsync(() => DriveBatch.PerFileAsync(localPaths, path => UploadFilesAsync([path], parentPath, strategy, cancellationToken), cancellationToken), cancellationToken);
     }
 
     public Task<IReadOnlyList<FileTransferResult>> DownloadBatchAsync(IReadOnlyList<string> paths, string localFolder, CancellationToken cancellationToken = default)
     {
         Interlocked.Increment(ref DownloadBatchCalls);
-        return DriveBatch.PerFileAsync(paths, path => DownloadFileAsync(path, localFolder, cancellationToken), cancellationToken);
+        return TrackCallAsync(() => DriveBatch.PerFileAsync(paths, path => DownloadFileAsync(path, localFolder, cancellationToken), cancellationToken), cancellationToken);
+    }
+
+    private async Task<T> TrackCallAsync<T>(Func<Task<T>> call, CancellationToken cancellationToken)
+    {
+        var inFlight = Interlocked.Increment(ref _callsInFlight);
+        try
+        {
+            int max;
+            while (inFlight > (max = Volatile.Read(ref MaxCallsInFlight)) && Interlocked.CompareExchange(ref MaxCallsInFlight, inFlight, max) != max)
+            {
+            }
+
+            if (CallDelay > TimeSpan.Zero)
+            {
+                await Task.Delay(CallDelay, cancellationToken);
+            }
+
+            return await call();
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _callsInFlight);
+        }
     }
 
     public Task CreateFolderAsync(string parentPath, string name, CancellationToken cancellationToken = default)

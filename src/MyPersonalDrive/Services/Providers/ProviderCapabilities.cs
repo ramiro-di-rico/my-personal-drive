@@ -13,6 +13,12 @@ namespace MyPersonalDrive.Services.Providers;
 /// transfer relies on it to carry a file's modified time across, by stamping the staged copy
 /// before uploading it (docs/PLAN-CLOUD-TRANSFER.md A2/A5).
 /// </param>
+/// <param name="BatchesTransfers">
+/// True when one call that moves many files costs about the same as one that moves a single file:
+/// Proton's, where each call is a CLI process start (docs/PLAN-LOCAL-SYNC.md Appendix A #11a). A
+/// drive-to-drive transfer hands such a provider a whole batch at once, and any other provider one
+/// call per file, several side by side (docs/PLAN-CLOUD-TRANSFER.md §2.3).
+/// </param>
 public sealed record ProviderCapabilities(
     RemoteHashAlgorithm RemoteHash,
     bool SupportsServerSideMove,
@@ -25,4 +31,5 @@ public sealed record ProviderCapabilities(
     long? UploadChunkSizeBytes,
     int MaxRecommendedConcurrency,
     bool UploadKeepsModificationTime,
-    bool SupportsShareLinks);
+    bool SupportsShareLinks,
+    bool BatchesTransfers = false);

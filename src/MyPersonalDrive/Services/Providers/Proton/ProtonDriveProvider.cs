@@ -37,7 +37,8 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     /// <c>SupportsDelta</c> is false because `filesystem list` has no recursive/delta mode (#4);
     /// <c>RequiresRemoteViewInvalidation</c> is true because of the stale-cache behavior in #16;
     /// <c>UploadKeepsModificationTime</c> is true because the CLI records the local file's own
-    /// modified time as <c>claimedModificationTime</c> (Appendix A #7, re-verified on 0.9.0 in #17).
+    /// modified time as <c>claimedModificationTime</c> (Appendix A #7, re-verified on 0.9.0 in #17);
+    /// <c>BatchesTransfers</c> is true because a call's cost is the process start (#11a), not the files.
     /// </summary>
     public ProviderCapabilities Capabilities { get; } = new(
         RemoteHash: RemoteHashAlgorithm.Sha1,
@@ -51,7 +52,8 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
         UploadChunkSizeBytes: null,
         MaxRecommendedConcurrency: 8,
         UploadKeepsModificationTime: true,
-        SupportsShareLinks: false);
+        SupportsShareLinks: false,
+        BatchesTransfers: true);
 
     public IDriveOperations Operations => this;
 

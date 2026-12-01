@@ -128,9 +128,10 @@ src/MyPersonalDrive/
         CliCommandEventArgs.cs     # Started / Output / Finished — Proton-internal, CLI-shaped
         CliErrorClassifier.cs, CliReleaseFeed.cs, CliUpdateInstaller.cs, CliPlatformKey.cs, CliVersionComparer.cs
     Transfer/                      # drive-to-drive relay, PLAN-CLOUD-TRANSFER.md T1 (no UI yet)
-      CloudFileRelay.cs            # download -> verify hash -> stamp mtime -> upload -> confirm, in batches
+      CloudFileRelay.cs            # download -> verify hash -> stamp mtime -> upload -> confirm, in batches;
+                                   # RelayJob runs many folders side by side under shared limits (T2b)
       RelayStaging.cs              # <app folder>/relay-staging; free-space check; startup cleanup
-      DriveCopier.cs               # "Copy to another drive": folders top-down, files via the relay (T2)
+      DriveCopier.cs               # "Copy to another drive": folders top-down, files via one RelayJob (T2)
       RelayReconciler.cs           # drive-to-drive pair decisions, each side vs its own baseline (T3a, pure)
       RelayStateStore.cs           # RelayPairs / RelayState tables in cache.db (migration 11)
       RelayPairRunner.cs           # one run of a pair: scan both, reconcile, execute, record (T3b)
@@ -262,13 +263,16 @@ effect immediately.
 - **Exit code ≠ 0 ⇒ throws `InvalidOperationException`** with the stderr text (or stdout if
   stderr is empty). This is the error contract for the whole app: almost every `catch` block
   above specifically catches `InvalidOperationException`.
+- Concurrency is controlled here, not by callers: `list`, `info` and `download` run N-wide, and
+  `upload` and `create-folder` run in shared slots too, each process with its own `XDG_CACHE_HOME`; every other
+  command runs alone. Each slot discards its own cache when a mutation made it stale
+  (PLAN-LOCAL-SYNC.md Appendix A #16, #20).
 
 Known limitations of this layer:
 
 - No timeout.
 - `ReadStreamAsync` checks the token between lines, but `ReadLineAsync()` itself is not
   cancelable (it unblocks because the process gets killed).
-- No controlled concurrency: two simultaneous commands are two simultaneous processes.
 
 ### 5.3 `ProtonDriveService`
 

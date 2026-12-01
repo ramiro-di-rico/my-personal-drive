@@ -102,17 +102,25 @@ public sealed class RelayPairRunner
             record.Add(new RelayBaselineEntry(action.RelativePath, true, sourceNodes[action.RelativePath], null));
         }
 
-        // Folder by folder, because that is how CloudFileRelay batches and confirms. New files go
-        // with Skip and changed ones with Replace: a file that appeared at the destination after the
-        // scan is reported as already there rather than overwritten.
+        // One relay per destination folder, because that is how CloudFileRelay batches and confirms;
+        // all of them through one job, so they run side by side. New files go with Skip and changed
+        // ones with Replace: a file that appeared at the destination after the scan is reported as
+        // already there rather than overwritten.
         var relays = plan.Actions
             .Where(a => a.Operation == RelayOperation.Relay && !IsUnderAny(a.RelativePath, failedFolders))
-            .GroupBy(a => (Parent: ParentOf(a.RelativePath), a.ReplacesDestination));
-        foreach (var group in relays)
+            .GroupBy(a => (Parent: ParentOf(a.RelativePath), a.ReplacesDestination))
+            .ToList();
+        IReadOnlyList<RelayFileResult>[] relayResults;
+        using (var job = _relay.StartJob(source, destination, cancellationToken))
         {
-            var files = group.Select(a => ToDriveItem(sourceNodes[a.RelativePath], sourceMapper)).ToList();
-            var strategy = group.Key.ReplacesDestination ? UploadConflictStrategy.Replace : UploadConflictStrategy.Skip;
-            var results = await _relay.RelayAsync(source, files, destination, destinationMapper.ToRemoteAbsolute(group.Key.Parent), strategy, cancellationToken);
+            relayResults = await Task.WhenAll(relays.Select(group => job.RelayAsync(
+                group.Select(a => ToDriveItem(sourceNodes[a.RelativePath], sourceMapper)).ToList(),
+                destinationMapper.ToRemoteAbsolute(group.Key.Parent),
+                group.Key.ReplacesDestination ? UploadConflictStrategy.Replace : UploadConflictStrategy.Skip)));
+        }
+
+        foreach (var (group, results) in relays.Zip(relayResults))
+        {
             foreach (var (action, outcome) in group.Zip(results))
             {
                 if (outcome.Outcome == RelayOutcome.Relayed)

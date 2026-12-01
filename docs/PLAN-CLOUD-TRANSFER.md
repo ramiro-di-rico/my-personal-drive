@@ -121,6 +121,35 @@
     `RelayPairsViewModelTests`, `RelayPairsSectionTests` and two new `CopyToDriveDialogTests` in the
     UI project. The AOT build starts against the real configuration and applies migration 11.
   Started before T2 had been used on real data, at the user's request.
+- [x] **T2b — Copies side by side** — done 2026-12-01, after the click-through showed a copy
+  moving one file at a time. Three things serialized it: `DriveCopier` relayed one folder after
+  another, and a folder of small files is a single batch; OneDrive's and Google's batch was a loop,
+  one file after the other; and Proton's executor ran every command but `list`/`info` alone, so
+  every Proton transfer in the app queued behind the last one.
+  - `CloudFileRelay.StartJob` returns a `RelayJob` whose `RelayAsync` calls overlap. One job covers
+    a whole copy (`DriveCopier` starts each folder's relay and keeps walking, then returns the
+    results in walk order) or a whole pair run (`RelayPairRunner` starts every folder at once).
+    Its limits are shared by every folder in it: the lower `MaxRecommendedConcurrency` of the two
+    providers for batches staged at once, and each provider's own for its calls at once. A failure
+    that would hit everything cancels the whole job and is the one thrown; the folders still in
+    flight stop and leave nothing staged.
+  - `ProviderCapabilities.BatchesTransfers` (true for Proton only): a batching provider gets a
+    batch in one call, the others one call per file, side by side.
+  - `ProtonDriveCliExecutor`: `download` runs as a read, and `upload` and `create-folder` run in
+    shared slots, each process with its own cache, after PLAN-LOCAL-SYNC.md Appendix A #20's probes
+    (0 failures in 44 concurrent calls). Cache staleness became per slot, discarded only by the
+    slot's own next command; `ResetRemoteCacheAsync` marks instead of draining every slot.
+  - Measured live by `RealRelayTests.ATreeOfSmallFolders_CopiesFasterSideBySide_ThanOneAtATime`
+    (6 folders × 3 files of 256 KiB, each copy checked complete): OneDrive → Proton 177.7 s one
+    at a time, 93.8 s side by side (**1.9×**); Proton → OneDrive 149.5 s and 70.9 s (**2.1×**). A
+    first run with `create-folder` still exclusive gained only 1.24× towards Proton: per-command
+    timings showed each new folder waiting for the upload in flight and holding up the next.
+  - Tests: `CloudFileRelayTests` (a batching provider gets one call per batch; another gets one
+    call per file, several at once; a concurrency of one means one call at a time),
+    `DriveCopierTests` (folders overlap and results keep walk order; a quota failure in one folder
+    stops the rest and leaves nothing staged), `ProtonDriveCliExecutorTests` (four new cases).
+  - **Not done:** the walk itself is still one folder at a time, so a tree of many tiny folders is
+    bounded by listing and creating them; Proton's ~3–6 s per command is the floor for each.
 - [ ] **T4 — Streaming relay for HTTP providers** — **not built, by measurement** (2026-12-01).
   §5's own gate ("only if profiling shows staging is the bottleneck") was checked on a 256 MiB file,
   the batch cap: staging write 129 ms, read for upload 21 ms, SHA-1 and SHA-256 about 180 ms each,
@@ -243,9 +272,12 @@ sides, so it stays provider-neutral.
 ### 2.3 Batching
 
 Proton is the bottleneck (A6), and both `download` and `upload` take several paths in one call.
-Batch by source folder, up to a byte cap and a count cap, so one CLI start covers many files. For
-OneDrive/Google the batch is just a loop. Batches run concurrently up to the lower of the two
-providers' `MaxRecommendedConcurrency`.
+Batch by source folder, up to a byte cap and a count cap, so one CLI start covers many files.
+OneDrive and Google gain nothing from that, so a batch is handed to them one call per file, several
+at once (`ProviderCapabilities.BatchesTransfers` tells the two apart). One `RelayJob` covers a whole
+copy or pair run: every folder's batches go through it side by side, at most the lower of the two
+providers' `MaxRecommendedConcurrency` batches staged at once, and each provider never given more
+than its own `MaxRecommendedConcurrency` calls at once (T2b).
 
 How a Proton batch fails decides the rest (A9):
 
@@ -276,8 +308,9 @@ How a Proton batch fails decides the rest (A9):
 - Under the app's own data directory (next to `cache.db`), **not `/tmp`**, which is often tmpfs,
   i.e. RAM. One subfolder per batch, so two batches never collide on a name.
 - Peak disk use ≈ batch byte cap × concurrency, or the largest single file if that's bigger.
-  Before a job starts, check free space against that figure and refuse with a clear message rather
-  than failing halfway.
+  Before a folder's first download, check free space against its own share of that figure and
+  refuse with a clear message rather than failing halfway; each batch checks its own bytes again
+  as it starts, since other folders of the same job stage at the same time.
 - At startup, delete anything left in the staging root. A leftover can only be from a crash, and
   every staged file can be downloaded again. Same spirit as `SyncCrashRecovery`.
 

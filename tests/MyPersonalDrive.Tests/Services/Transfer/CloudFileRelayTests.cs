@@ -170,31 +170,69 @@ public sealed class CloudFileRelayTests : IDisposable
     }
 
     [Fact]
-    public async Task FilesAreGroupedIntoBatches_ByCount()
+    public async Task ABatchingProvider_GetsEachBatchInOneCall_GroupedByCount()
     {
+        using var source = new FolderBackedDrive(ProviderId.GoogleDrive, RemoteHashAlgorithm.Sha256, new GoogleDrivePathSyntax(), batchesTransfers: true);
+        using var destination = new FolderBackedDrive(ProviderId.OneDrive, RemoteHashAlgorithm.QuickXor, new OneDrivePathSyntax(), batchesTransfers: true);
+        Directory.CreateDirectory(destination.LocalPathOf("/Docs"));
         foreach (var name in new[] { "a", "b", "c", "d", "e" })
+        {
+            source.Put($"/Docs/{name}.txt", name);
+        }
+
+        var results = await Relay(new RelayOptions(MaxFilesPerBatch: 2)).RelayAsync(source, await source.ListFolderAsync("/Docs"), destination, "/Docs");
+
+        Assert.All(results, result => Assert.Equal(RelayOutcome.Relayed, result.Outcome));
+        Assert.Equal(3, source.DownloadBatchCalls);
+        Assert.Equal(3, destination.UploadBatchCalls);
+    }
+
+    [Fact]
+    public async Task ABatchingProvider_GetsBatchesGroupedByBytes_AndAFileLargerThanTheCapGetsItsOwn()
+    {
+        using var source = new FolderBackedDrive(ProviderId.GoogleDrive, RemoteHashAlgorithm.Sha256, new GoogleDrivePathSyntax(), batchesTransfers: true);
+        source.Put("/Docs/big.txt", new string('x', 100));
+        source.Put("/Docs/s1.txt", "1");
+        source.Put("/Docs/s2.txt", "2");
+
+        await Relay(new RelayOptions(MaxBytesPerBatch: 10)).RelayAsync(source, await source.ListFolderAsync("/Docs"), _oneDrive, "/Docs");
+
+        // big.txt alone (over the cap), then s1 + s2 together.
+        Assert.Equal(2, source.DownloadBatchCalls);
+    }
+
+    [Fact]
+    public async Task AProviderThatDoesNotBatch_GetsOneCallPerFile_SeveralAtOnce()
+    {
+        foreach (var name in new[] { "a", "b", "c", "d", "e", "f" })
         {
             _google.Put($"/Docs/{name}.txt", name);
         }
 
-        var results = await Relay(new RelayOptions(MaxFilesPerBatch: 2)).RelayAsync(_google, await SourceFiles(), _oneDrive, "/Docs");
+        _google.CallDelay = TimeSpan.FromMilliseconds(50);
+        _oneDrive.CallDelay = TimeSpan.FromMilliseconds(50);
+
+        var results = await Relay().RelayAsync(_google, await SourceFiles(), _oneDrive, "/Docs");
 
         Assert.All(results, result => Assert.Equal(RelayOutcome.Relayed, result.Outcome));
-        Assert.Equal(3, _google.DownloadBatchCalls);
-        Assert.Equal(3, _oneDrive.UploadBatchCalls);
+        Assert.Equal((6, 6), (_google.DownloadBatchCalls, _oneDrive.UploadBatchCalls));
+        Assert.InRange(_google.MaxCallsInFlight, 2, _google.Capabilities.MaxRecommendedConcurrency);
+        Assert.InRange(_oneDrive.MaxCallsInFlight, 2, _oneDrive.Capabilities.MaxRecommendedConcurrency);
     }
 
     [Fact]
-    public async Task FilesAreGroupedIntoBatches_ByBytes_AndAFileLargerThanTheCapGetsItsOwn()
+    public async Task AConcurrencyOfOne_GivesEachProviderOneCallAtATime()
     {
-        _google.Put("/Docs/big.txt", new string('x', 100));
-        _google.Put("/Docs/s1.txt", "1");
-        _google.Put("/Docs/s2.txt", "2");
+        foreach (var name in new[] { "a", "b", "c", "d" })
+        {
+            _google.Put($"/Docs/{name}.txt", name);
+        }
 
-        await Relay(new RelayOptions(MaxBytesPerBatch: 10)).RelayAsync(_google, await SourceFiles(), _oneDrive, "/Docs");
+        _google.CallDelay = TimeSpan.FromMilliseconds(20);
 
-        // big.txt alone (over the cap), then s1 + s2 together.
-        Assert.Equal(2, _google.DownloadBatchCalls);
+        await Relay(new RelayOptions(MaxFilesPerBatch: 1, MaxConcurrency: 1)).RelayAsync(_google, await SourceFiles(), _oneDrive, "/Docs");
+
+        Assert.Equal((1, 1), (_google.MaxCallsInFlight, _oneDrive.MaxCallsInFlight));
     }
 
     [Fact]

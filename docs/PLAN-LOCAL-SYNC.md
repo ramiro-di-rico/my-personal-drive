@@ -1730,7 +1730,8 @@ the mechanism points at loss, and no amount of engine correctness helps when the
 **Product consequences, implemented:**
 - `ProtonDriveCliExecutor` is now a reader/writer gate, not a mutex. `filesystem list`/`info` run
   N-wide (N = cores, capped at 8), each process with a private `XDG_CACHE_HOME` under the app's own
-  cache root; everything else stays exclusive. The read set is an **allow-list**, so an
+  cache root; everything else stays exclusive (since #20, `download` reads and `upload` and `create-folder` run in a
+  shared slot too). The read set is an **allow-list**, so an
   unrecognised command falls through to the exclusive path — wrong in the direction that only costs
   time.
 - `IProtonDriveCliExecutor.ResetRemoteCacheAsync`, called by `RemoteScanner` **once per scan** —
@@ -1851,6 +1852,59 @@ group is refused per file with `error.cli.braceexpansion` rather than risk uploa
 `RestoreDownloadedName` moves a downloaded `_` name back to the node's real name. Covered by
 `ProtonDriveServiceGlobTests`, and live by `RealRelayTests` with `brackets[859].txt`.
 
+### #20 — Uploads, downloads and new folders run side by side with a private cache each (new finding, 2026-12-01)
+
+Asked after a real "Copy to another drive" visibly moved one file at a time. Part of the reason
+was the executor: since #11, everything but `list`/`info` ran alone, so every Proton transfer in
+the app queued behind the previous one. #16 had shown that the crashes were the shared cache, not
+concurrency as such, but only `list` had been tried.
+
+Probed against cli-drive 0.9.0 in a throwaway folder (trashed and permanently deleted), each
+process with its own `XDG_CACHE_HOME`, 3 × 256 KiB per call:
+
+| calls | one at a time | four at once |
+|---|---|---|
+| 4 uploads, one folder each | 44.2 s | 14.4 s, 11.2 s, 12.8 s (three rounds) |
+| 4 uploads into the same folder, distinct names | — | 12.9 s |
+| 4 downloads | 47.4 s | 13.0 s |
+
+**0 failures in 20 concurrent calls**, no `SQLITE_BUSY`, every download byte-identical to what was
+uploaded, and a cold-cache listing afterwards found all 48 uploaded files: about 3.5× faster.
+
+A first live copy with only those two in parallel gained just 1.24× going *to* Proton, and per-command
+timings showed why: every `create-folder` of the copy's walk, still exclusive, waited for the upload
+in flight and held up the next one, so never more than two commands overlapped. So a second probe,
+same conditions: 4 `create-folder` one at a time took 16.4 s; four at once 5.9 s, 6.2 s and 5.8 s
+over three rounds, and 6.5 s for four nested ones. Four uploads into just-created folders from slots
+whose caches predated those folders (kept warm on purpose) all succeeded, as did two
+`create-folder` and two uploads at once. **0 failures in 24 calls**; a cold listing found every
+folder and every upload.
+
+**Consequences, in `ProtonDriveCliExecutor`:**
+- `download` joins `list`/`info` as a read (it changes nothing remote). `upload` and
+  `create-folder` also run in a shared slot, as mutations: when one finishes, every slot's cache is
+  stale for reads and every *other* slot's for writes. The rest (`rename`, `move`, `copy`, `trash`,
+  `delete`, …) stays exclusive, in slot 0, as before.
+- Staleness is now per slot, and only the process holding a slot discards that slot's cache, just
+  before it runs. The old global flag had the first reader after a write delete *every* slot's
+  cache, which was safe only while nothing else could run during a write; with uploads in other
+  slots it would delete a cache from under a running process. A run of writes in one slot still
+  builds on that slot's cache, as slot 0's always did.
+- `ResetRemoteCacheAsync` marks every slot stale instead of draining all slots and deleting at once.
+  The next command in each slot pays for it; nothing waits for commands already running. The relay
+  calls it after every batch it uploads, so the old draining version would have lined its parallel
+  uploads back up.
+- The sync engine and the transfer queue still send one command at a time, and a lone command
+  always gets slot 0, so what they do is unchanged. One cost moves: a download right after a
+  mutation now starts from a fresh cache (as a write, it used to reuse slot 0's), one cold start
+  (~3 s, #16). Only a drive-to-drive copy sends several commands at once
+  (docs/PLAN-CLOUD-TRANSFER.md T2b).
+
+Covered by `ProtonDriveCliExecutorTests` (uploads and downloads overlap in distinct caches; an upload
+leaves every slot stale for reads and its own current for the next upload; an exclusive write after
+an upload in another slot starts from a fresh cache; a reset doesn't wait for a running command).
+
+---
 
 ### Net effect on the design
 

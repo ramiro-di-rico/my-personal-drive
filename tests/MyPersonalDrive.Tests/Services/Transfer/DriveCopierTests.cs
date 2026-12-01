@@ -115,8 +115,48 @@ public sealed class DriveCopierTests : IDisposable
 
         await _copier.CopyAsync(_google, [await SourceItem("/", "Photos")], _oneDrive, "/Backup", progress: new SynchronousProgress(reports.Add));
 
+        // The walk doesn't wait for a folder's files, so how far "done" has got when the second
+        // file is found depends on timing; what holds is that both are found and both settle.
         Assert.Equal(new DriveCopyProgress(2, 2), reports[^1]);
-        Assert.Contains(new DriveCopyProgress(1, 1), reports);
+        Assert.Equal([1, 2], reports.Select(report => report.FilesFound).Distinct());
+        Assert.All(reports, report => Assert.True(report.FilesDone <= report.FilesFound));
+    }
+
+    [Fact]
+    public async Task Folders_AreCopiedSideBySide_AndResultsComeBackInWalkOrder()
+    {
+        foreach (var name in new[] { "A", "B", "C", "D" })
+        {
+            _google.Put($"/Photos/{name}/{name.ToLowerInvariant()}.jpg", name);
+        }
+
+        _google.CallDelay = TimeSpan.FromMilliseconds(100);
+
+        var results = await _copier.CopyAsync(_google, [await SourceItem("/", "Photos")], _oneDrive, "/Backup");
+
+        Assert.Equal(["/Photos/A/a.jpg", "/Photos/B/b.jpg", "/Photos/C/c.jpg", "/Photos/D/d.jpg"], results.Select(result => result.Source.Path));
+        Assert.All(results, result => Assert.Equal(RelayOutcome.Relayed, result.Outcome));
+        Assert.True(_google.MaxCallsInFlight > 1, "Each folder's download waited for the one before it.");
+    }
+
+    [Fact]
+    public async Task AFailureInOneFolderThatWouldHitEverything_StopsTheOthers_AndIsTheOneThrown()
+    {
+        foreach (var name in new[] { "A", "B", "C", "D" })
+        {
+            _google.Put($"/Photos/{name}/{name.ToLowerInvariant()}.jpg", name);
+        }
+
+        _google.CallDelay = TimeSpan.FromMilliseconds(50);
+        _oneDrive.FailUploadWith = name => name == "a.jpg" ? DriveErrorKind.Quota : null;
+
+        var photos = await SourceItem("/", "Photos");
+
+        var ex = await Assert.ThrowsAsync<DriveException>(() => _copier.CopyAsync(_google, [photos], _oneDrive, "/Backup"));
+
+        Assert.Equal(DriveErrorKind.Quota, ex.Kind);
+        var staging = Path.Combine(_appFolder, RelayStaging.FolderName);
+        Assert.True(!Directory.Exists(staging) || !Directory.EnumerateFileSystemEntries(staging).Any());
     }
 
     [Fact]

@@ -22,8 +22,9 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
     /// What *did* change is the reason for it: the contention is entirely over one shared cache
     /// file, and giving each concurrent process its own <c>XDG_CACHE_HOME</c> removes it — 64 of 64
     /// calls clean under the same eight-way load (Appendix A #16). So read-only commands now run
-    /// <see cref="_readSlots"/>-wide, one private cache each, while everything else keeps the old
-    /// exclusive behaviour.
+    /// <see cref="_readSlots"/>-wide, one private cache each, and so do uploads and folder creation
+    /// (0 failures in 20 four-way calls of each on cli-drive@0.9.0, Appendix A #20), while every
+    /// other mutation keeps the old exclusive behaviour.
     ///
     /// Permits are held per *invocation* (~3.5s), never per sync cycle, so an interactive click
     /// waits behind at most one command instead of a whole scan.
@@ -40,11 +41,21 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
 
     private readonly int _readSlots;
     private readonly string _cacheRoot;
-    private readonly SemaphoreSlim _cacheResetGate = new(1, 1);
     private readonly int[] _slotInUse;
 
-    /// <summary>0/1 rather than a bool so it can be read and written through <see cref="Volatile"/>.</summary>
-    private int _readCachesDirty;
+    /// <summary>
+    /// Per slot, 1 when its cache may predate a mutation and must be discarded before the slot's
+    /// next read. Only the process holding a slot discards that slot's cache, so no cache is ever
+    /// deleted from under a running process. 0/1 rather than bool for <see cref="Interlocked"/>.
+    /// </summary>
+    private readonly int[] _staleForReads;
+
+    /// <summary>
+    /// The same for the slot's next mutation. A mutation leaves its own slot's cache current for the
+    /// next mutation there (a run of writes builds on one view, as before), but stale for reads,
+    /// since a listing must come from the server (Appendix A #15/#16).
+    /// </summary>
+    private readonly int[] _staleForWrites;
 
     /// <param name="maxReadConcurrency">
     /// How many read-only CLI processes may run at once. Zero derives it from the CPU count, which
@@ -64,6 +75,8 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
             : Math.Clamp(Environment.ProcessorCount, 1, 8);
         _slots = new SemaphoreSlim(_readSlots, _readSlots);
         _slotInUse = new int[_readSlots];
+        _staleForReads = new int[_readSlots];
+        _staleForWrites = new int[_readSlots];
         _cacheRoot = cacheRoot ?? Path.Combine(DefaultCacheHome(), "MyPersonalDrive", "cli-cache");
     }
 
@@ -73,23 +86,36 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
 
     public async Task<string> ExecuteAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken = default, TimeSpan? timeout = null)
     {
-        return IsReadOnly(arguments)
-            ? await ExecuteAsReaderAsync(arguments, cancellationToken, timeout)
-            : await ExecuteAsWriterAsync(arguments, cancellationToken, timeout);
+        return KindOf(arguments) switch
+        {
+            CommandKind.Read => await ExecuteInSharedSlotAsync(arguments, mutates: false, cancellationToken, timeout),
+            CommandKind.SharedMutation => await ExecuteInSharedSlotAsync(arguments, mutates: true, cancellationToken, timeout),
+            _ => await ExecuteAsWriterAsync(arguments, cancellationToken, timeout),
+        };
+    }
+
+    private enum CommandKind
+    {
+        Read,
+        SharedMutation,
+        ExclusiveMutation,
     }
 
     /// <summary>
     /// Which commands may run alongside each other. Deliberately a short allow-list rather than a
     /// deny-list of mutations: an unrecognised command — a new one, or a typo — must fall through to
     /// the exclusive path, because being wrong in that direction only costs time, while being wrong
-    /// the other way corrupts.
+    /// the other way corrupts. <c>download</c> changes nothing remote, so it reads; <c>upload</c> and
+    /// <c>create-folder</c> run alongside others too (Appendix A #20) but mark every other slot
+    /// stale when they're done.
     /// </summary>
-    private static bool IsReadOnly(IReadOnlyList<string> arguments)
-        => arguments.Count >= 2
-            && arguments[0] == "filesystem"
-            && arguments[1] is "list" or "info";
+    private static CommandKind KindOf(IReadOnlyList<string> arguments)
+        => arguments.Count < 2 || arguments[0] != "filesystem" ? CommandKind.ExclusiveMutation
+            : arguments[1] is "list" or "info" or "download" ? CommandKind.Read
+            : arguments[1] is "upload" or "create-folder" ? CommandKind.SharedMutation
+            : CommandKind.ExclusiveMutation;
 
-    private async Task<string> ExecuteAsReaderAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken, TimeSpan? timeout)
+    private async Task<string> ExecuteInSharedSlotAsync(IReadOnlyList<string> arguments, bool mutates, CancellationToken cancellationToken, TimeSpan? timeout)
     {
         // Touch the writer gate without holding it: this is what stops a steady stream of readers
         // from starving a writer that is part-way through draining the slots.
@@ -100,11 +126,17 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
         var slot = TakeSlot();
         try
         {
-            await DiscardReadCachesIfDirtyAsync(cancellationToken);
+            await DiscardIfStaleAsync(slot, mutates ? _staleForWrites : _staleForReads);
             return await ExecuteInSlotAsync(arguments, slot, cancellationToken, timeout);
         }
         finally
         {
+            if (mutates)
+            {
+                // Even if it threw: the mutation may have landed.
+                MarkStale(slot);
+            }
+
             ReturnSlot(slot);
             _slots.Release();
         }
@@ -122,106 +154,90 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
             }
 
             // Writers always use slot 0's cache, so a run of mutations builds on one coherent view
-            // instead of scattering half-updated caches across slots.
+            // instead of scattering half-updated caches across slots. An upload or a new folder from
+            // another slot since then makes it stale, and it is discarded first.
+            await DiscardIfStaleAsync(0, _staleForWrites);
             return await ExecuteInSlotAsync(arguments, 0, cancellationToken, timeout);
         }
         finally
         {
             // The mutation may have landed even if this threw, so mark regardless: a read slot that
             // never saw the write would otherwise answer from a cache that predates it.
-            Volatile.Write(ref _readCachesDirty, 1);
+            MarkStale(0);
             if (acquired > 0)
             {
                 _slots.Release(acquired);
             }
 
             _writerGate.Release();
-        }
-    }
-
-    public async Task ResetRemoteCacheAsync(CancellationToken cancellationToken = default)
-    {
-        // Exclusive: wiping a cache directory out from under a running process is the SQLITE_BUSY
-        // failure by another route.
-        await _writerGate.WaitAsync(cancellationToken);
-        var acquired = 0;
-        try
-        {
-            for (; acquired < _readSlots; acquired++)
-            {
-                await _slots.WaitAsync(cancellationToken);
-            }
-
-            await DiscardAllCachesAsync();
-            Volatile.Write(ref _readCachesDirty, 0);
-        }
-        finally
-        {
-            if (acquired > 0)
-            {
-                _slots.Release(acquired);
-            }
-
-            _writerGate.Release();
-        }
-    }
-
-    private async Task DiscardReadCachesIfDirtyAsync(CancellationToken cancellationToken)
-    {
-        if (Volatile.Read(ref _readCachesDirty) == 0)
-        {
-            return;
-        }
-
-        // Only one reader does the work; the rest of the wave sees a clean flag and moves on. This
-        // fires once per write→read transition, not once per action, so a long run of uploads costs
-        // one discard rather than one each.
-        await _cacheResetGate.WaitAsync(cancellationToken);
-        try
-        {
-            if (Volatile.Read(ref _readCachesDirty) == 0)
-            {
-                return;
-            }
-
-            await DiscardAllCachesAsync();
-            Volatile.Write(ref _readCachesDirty, 0);
-        }
-        finally
-        {
-            _cacheResetGate.Release();
         }
     }
 
     /// <summary>
-    /// Off the calling thread: recursively deleting the slot directories is synchronous file I/O, and
-    /// the browse path reaches this from the UI thread, where a slow disk would show up as the window
-    /// freezing. Same reason the SQLite stores hop off-thread — see <see cref="SqliteOffThread"/>.
+    /// Marks every slot's cache stale; each is discarded by the next command to use it, so a cache
+    /// is never wiped out from under a running process, which would be the SQLITE_BUSY failure by
+    /// another route. Nothing has to wait for the commands already running.
     /// </summary>
-    private Task DiscardAllCachesAsync() => Task.Run(DiscardAllCaches);
+    public Task ResetRemoteCacheAsync(CancellationToken cancellationToken = default)
+    {
+        MarkStale(writerSlot: -1);
+        return Task.CompletedTask;
+    }
 
-    private void DiscardAllCaches()
+    /// <summary>After a mutation in <paramref name="writerSlot"/> (or -1 for none): every slot is stale for reads, every other one for writes too.</summary>
+    private void MarkStale(int writerSlot)
     {
         for (var slot = 0; slot < _readSlots; slot++)
         {
-            var path = SlotCachePath(slot);
-            try
+            Volatile.Write(ref _staleForReads[slot], 1);
+            if (slot != writerSlot)
             {
-                if (Directory.Exists(path))
-                {
-                    Directory.Delete(path, recursive: true);
-                }
-            }
-            catch (IOException)
-            {
-                // A cache we can't clear is a slow next scan, never a wrong one — the CLI rebuilds
-                // whatever it can't read. Failing the sync over it would be the worse trade.
-            }
-            catch (UnauthorizedAccessException)
-            {
+                Volatile.Write(ref _staleForWrites[slot], 1);
             }
         }
     }
+
+    /// <summary>
+    /// Called by the holder of <paramref name="slot"/> only. The flags are cleared before the
+    /// delete, so a mutation that marks the slot meanwhile is either covered by this delete or
+    /// leaves the flag set for the next command.
+    /// </summary>
+    private async Task DiscardIfStaleAsync(int slot, int[] staleFlags)
+    {
+        if (Interlocked.Exchange(ref staleFlags[slot], 0) == 0)
+        {
+            return;
+        }
+
+        Volatile.Write(ref _staleForReads[slot], 0);
+        Volatile.Write(ref _staleForWrites[slot], 0);
+        await DiscardSlotCacheAsync(slot);
+    }
+
+    /// <summary>
+    /// Off the calling thread: recursively deleting the slot directory is synchronous file I/O, and
+    /// the browse path reaches this from the UI thread, where a slow disk would show up as the window
+    /// freezing. Same reason the SQLite stores hop off-thread — see <see cref="SqliteOffThread"/>.
+    /// </summary>
+    private Task DiscardSlotCacheAsync(int slot) => Task.Run(() =>
+    {
+        var path = SlotCachePath(slot);
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // A cache we can't clear is a slow next scan, never a wrong one — the CLI rebuilds
+            // whatever it can't read. Failing the sync over it would be the worse trade.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    });
 
     private string SlotCachePath(int slot) => Path.Combine(_cacheRoot, $"slot-{slot}");
 

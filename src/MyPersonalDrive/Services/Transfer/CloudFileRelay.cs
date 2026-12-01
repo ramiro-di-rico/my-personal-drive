@@ -7,7 +7,10 @@ namespace MyPersonalDrive.Services.Transfer;
 /// <summary>Batch limits for <see cref="CloudFileRelay"/>. See docs/PLAN-CLOUD-TRANSFER.md §2.3/§2.4.</summary>
 /// <param name="MaxFilesPerBatch">How many files share one download and one upload call.</param>
 /// <param name="MaxBytesPerBatch">How many bytes one batch may stage; a single larger file still gets a batch of its own.</param>
-/// <param name="MaxConcurrency">Batches in flight at once; null means the lower of the two providers' <see cref="ProviderCapabilities.MaxRecommendedConcurrency"/>.</param>
+/// <param name="MaxConcurrency">
+/// Batches in flight at once, and calls each provider is given at once. Null means each provider's
+/// own <see cref="ProviderCapabilities.MaxRecommendedConcurrency"/>, and the lower of the two for batches.
+/// </param>
 public sealed record RelayOptions(int MaxFilesPerBatch = 32, long MaxBytesPerBatch = 256L * 1024 * 1024, int? MaxConcurrency = null);
 
 /// <summary>
@@ -30,12 +33,13 @@ public sealed class CloudFileRelay
     }
 
     /// <summary>
-    /// Relays <paramref name="files"/> into <paramref name="destinationParentPath"/>. Returns one
-    /// result per file, in the same order. A failure that would hit every file (signed out,
-    /// offline, out of quota) is thrown instead, as is not having the disk space to stage.
+    /// Starts a job between two providers. Folders relayed through one job run side by side under
+    /// its shared limits, so a tree of small folders isn't copied one folder at a time.
     /// </summary>
-    /// <param name="files">Files only, as listed by <paramref name="source"/>. Folders are the caller's to create.</param>
-    /// <param name="strategy">What to do when the destination already has the name. Skip (the default) makes a re-run a cheap resume.</param>
+    public RelayJob StartJob(ICloudDriveProvider source, ICloudDriveProvider destination, CancellationToken cancellationToken = default)
+        => new(_staging, _options, source, destination, cancellationToken);
+
+    /// <summary>A job of one folder; see <see cref="RelayJob.RelayAsync"/>.</summary>
     public async Task<IReadOnlyList<RelayFileResult>> RelayAsync(
         ICloudDriveProvider source,
         IReadOnlyList<DriveItem> files,
@@ -44,43 +48,118 @@ public sealed class CloudFileRelay
         UploadConflictStrategy strategy = UploadConflictStrategy.Skip,
         CancellationToken cancellationToken = default)
     {
+        using var job = StartJob(source, destination, cancellationToken);
+        return await job.RelayAsync(files, destinationParentPath, strategy);
+    }
+}
+
+/// <summary>
+/// One run of <see cref="CloudFileRelay"/> from a source to a destination (docs/PLAN-CLOUD-TRANSFER.md
+/// §2.3). Its <see cref="RelayAsync"/> calls may overlap, one per destination folder, and share the
+/// job's limits: how many batches are staged at once, which bounds disk use, and how many calls
+/// each provider is given at once. A failure that would hit every file cancels the whole job, so
+/// the other folders stop instead of repeating it.
+/// </summary>
+public sealed class RelayJob : IDisposable
+{
+    private readonly RelayStaging _staging;
+    private readonly RelayOptions _options;
+    private readonly ICloudDriveProvider _source;
+    private readonly ICloudDriveProvider _destination;
+    private readonly CancellationTokenSource _cancel;
+    private readonly int _batchConcurrency;
+    private readonly SemaphoreSlim _batches;
+    private readonly SemaphoreSlim _sourceCalls;
+    private readonly SemaphoreSlim _destinationCalls;
+
+    internal RelayJob(RelayStaging staging, RelayOptions options, ICloudDriveProvider source, ICloudDriveProvider destination, CancellationToken cancellationToken)
+    {
+        _staging = staging;
+        _options = options;
+        _source = source;
+        _destination = destination;
+        _cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        _batchConcurrency = Math.Max(1, options.MaxConcurrency
+            ?? Math.Min(source.Capabilities.MaxRecommendedConcurrency, destination.Capabilities.MaxRecommendedConcurrency));
+        _batches = new SemaphoreSlim(_batchConcurrency);
+        _sourceCalls = new SemaphoreSlim(Math.Max(1, options.MaxConcurrency ?? source.Capabilities.MaxRecommendedConcurrency));
+        _destinationCalls = new SemaphoreSlim(Math.Max(1, options.MaxConcurrency ?? destination.Capabilities.MaxRecommendedConcurrency));
+    }
+
+    /// <summary>Cancelled when the caller cancels or any folder of the job hits a failure that stops it.</summary>
+    public CancellationToken CancellationToken => _cancel.Token;
+
+    /// <summary>Stops every folder still in flight, as a failure in one of them does.</summary>
+    public void Cancel() => _cancel.Cancel();
+
+    public void Dispose()
+    {
+        _cancel.Dispose();
+        _batches.Dispose();
+        _sourceCalls.Dispose();
+        _destinationCalls.Dispose();
+    }
+
+    /// <summary>
+    /// Relays <paramref name="files"/> into <paramref name="destinationParentPath"/>. Returns one
+    /// result per file, in the same order. A failure that would hit every file (signed out,
+    /// offline, out of quota) is thrown instead, as is not having the disk space to stage.
+    /// </summary>
+    /// <param name="files">Files only, as listed by the source. Folders are the caller's to create.</param>
+    /// <param name="strategy">What to do when the destination already has the name. Skip (the default) makes a re-run a cheap resume.</param>
+    public async Task<IReadOnlyList<RelayFileResult>> RelayAsync(
+        IReadOnlyList<DriveItem> files,
+        string destinationParentPath,
+        UploadConflictStrategy strategy = UploadConflictStrategy.Skip)
+    {
         if (files.Any(file => file.IsFolder))
         {
             throw new ArgumentException("Only files can be relayed; create folders at the destination first.", nameof(files));
         }
 
-        var results = new RelayFileResult?[files.Count];
-        var toRelay = SkipWhatCannotBeRelayed(source, files, destination, results);
-        if (toRelay.Count == 0)
+        try
         {
+            var results = new RelayFileResult?[files.Count];
+            var toRelay = SkipWhatCannotBeRelayed(_source, files, _destination, results);
+            if (toRelay.Count == 0)
+            {
+                return results!;
+            }
+
+            var batches = MakeBatches(files, toRelay);
+            // This folder's own peak, checked before anything is downloaded: its largest batches
+            // that can be in flight together. Each batch checks again as it starts, since other
+            // folders of the job are staging too.
+            _staging.EnsureSpaceFor(batches
+                .Select(batch => BytesOf(files, batch))
+                .OrderDescending()
+                .Take(_batchConcurrency)
+                .Sum());
+
+            await Task.WhenAll(batches.Select(batch => RunBatchAsync(files, batch, destinationParentPath, strategy, results)));
             return results!;
         }
-
-        var batches = MakeBatches(files, toRelay);
-        var concurrency = Math.Max(1, _options.MaxConcurrency
-            ?? Math.Min(source.Capabilities.MaxRecommendedConcurrency, destination.Capabilities.MaxRecommendedConcurrency));
-        // Peak staging use: the largest batches that can be in flight together.
-        _staging.EnsureSpaceFor(batches
-            .Select(batch => batch.Sum(index => files[index].Size ?? 0))
-            .OrderDescending()
-            .Take(concurrency)
-            .Sum());
-
-        using var gate = new SemaphoreSlim(concurrency);
-        await Task.WhenAll(batches.Select(async batch =>
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            await gate.WaitAsync(cancellationToken);
-            try
-            {
-                await RelayBatchAsync(source, files, batch, destination, destinationParentPath, strategy, results, cancellationToken);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        }));
+            Cancel();
+            throw;
+        }
+    }
 
-        return results!;
+    private static long BytesOf(IReadOnlyList<DriveItem> files, List<int> batch) => batch.Sum(index => files[index].Size ?? 0);
+
+    private async Task RunBatchAsync(IReadOnlyList<DriveItem> files, List<int> batch, string destinationParentPath, UploadConflictStrategy strategy, RelayFileResult?[] results)
+    {
+        await _batches.WaitAsync(CancellationToken);
+        try
+        {
+            _staging.EnsureSpaceFor(BytesOf(files, batch));
+            await RelayBatchAsync(files, batch, destinationParentPath, strategy, results);
+        }
+        finally
+        {
+            _batches.Release();
+        }
     }
 
     /// <summary>
@@ -158,19 +237,18 @@ public sealed class CloudFileRelay
     }
 
     private async Task RelayBatchAsync(
-        ICloudDriveProvider source,
         IReadOnlyList<DriveItem> files,
         List<int> batch,
-        ICloudDriveProvider destination,
         string destinationParentPath,
         UploadConflictStrategy strategy,
-        RelayFileResult?[] results,
-        CancellationToken cancellationToken)
+        RelayFileResult?[] results)
     {
+        var cancellationToken = CancellationToken;
         var folder = _staging.CreateBatchFolder();
         try
         {
-            var downloads = await source.Operations.DownloadBatchAsync(batch.Select(index => files[index].Path).ToList(), folder, cancellationToken);
+            var downloads = await TransferAsync(_source, _sourceCalls, batch.Select(index => files[index].Path).ToList(),
+                paths => _source.Operations.DownloadBatchAsync(paths, folder, cancellationToken));
             var staged = new List<(int Index, string LocalPath, string? DestinationHash)>();
             for (var k = 0; k < batch.Count; k++)
             {
@@ -182,7 +260,7 @@ public sealed class CloudFileRelay
                     continue;
                 }
 
-                var prepared = await PrepareStagedFileAsync(source, file, Path.Combine(folder, file.Name), destination, cancellationToken);
+                var prepared = await PrepareStagedFileAsync(_source, file, Path.Combine(folder, file.Name), _destination, cancellationToken);
                 if (prepared.Error is not null)
                 {
                     results[index] = new RelayFileResult(file, RelayOutcome.Failed, Error: prepared.Error.Value);
@@ -197,27 +275,70 @@ public sealed class CloudFileRelay
                 return;
             }
 
-            var uploads = await destination.Operations.UploadBatchAsync(staged.Select(s => s.LocalPath).ToList(), destinationParentPath, strategy, cancellationToken);
+            var uploads = await TransferAsync(_destination, _destinationCalls, staged.Select(s => s.LocalPath).ToList(),
+                paths => _destination.Operations.UploadBatchAsync(paths, destinationParentPath, strategy, cancellationToken));
 
             // §2.2 step 7. Proton's listing is served from a cache it never revalidates
             // (docs/PLAN-LOCAL-SYNC.md Appendix A #16), so it is dropped before looking.
-            if (destination.RemoteView is { } remoteView)
+            if (_destination.RemoteView is { } remoteView)
             {
                 await remoteView.ResetRemoteCacheAsync(cancellationToken);
             }
 
-            var listing = await destination.Operations.ListFolderAsync(destinationParentPath, cancellationToken);
+            var listing = await CallAsync(_destinationCalls, () => _destination.Operations.ListFolderAsync(destinationParentPath, cancellationToken));
             for (var k = 0; k < staged.Count; k++)
             {
                 var (index, localPath, destinationHash) = staged[k];
                 results[index] = uploads[k].Succeeded
-                    ? Confirm(files[index], new FileInfo(localPath).Length, destinationHash, destination, listing, strategy)
+                    ? Confirm(files[index], new FileInfo(localPath).Length, destinationHash, _destination, listing, strategy)
                     : new RelayFileResult(files[index], RelayOutcome.Failed, Error: LocalizedText.Verbatim(uploads[k].Error));
             }
         }
         finally
         {
             RelayStaging.DeleteBatchFolder(folder);
+        }
+    }
+
+    /// <summary>
+    /// A provider that <see cref="ProviderCapabilities.BatchesTransfers"/> gets the whole list in one
+    /// call; any other gets one call per file, side by side, each holding one of its call slots.
+    /// Results come back in the order of <paramref name="paths"/>.
+    /// </summary>
+    private async Task<IReadOnlyList<FileTransferResult>> TransferAsync(
+        ICloudDriveProvider provider,
+        SemaphoreSlim calls,
+        IReadOnlyList<string> paths,
+        Func<IReadOnlyList<string>, Task<IReadOnlyList<FileTransferResult>>> transfer)
+    {
+        if (provider.Capabilities.BatchesTransfers || paths.Count == 1)
+        {
+            return await CallAsync(calls, () => transfer(paths));
+        }
+
+        var each = await Task.WhenAll(paths.Select(path => CallAsync(calls, () => transfer([path]))));
+        return each.Select(result => result.Single()).ToList();
+    }
+
+    /// <summary>
+    /// One provider call in one of its slots. A failure stops the job at once rather than when the
+    /// folder's other calls finish: the files still queued would only fail the same way.
+    /// </summary>
+    private async Task<T> CallAsync<T>(SemaphoreSlim calls, Func<Task<T>> call)
+    {
+        await calls.WaitAsync(CancellationToken);
+        try
+        {
+            return await call();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Cancel();
+            throw;
+        }
+        finally
+        {
+            calls.Release();
         }
     }
 

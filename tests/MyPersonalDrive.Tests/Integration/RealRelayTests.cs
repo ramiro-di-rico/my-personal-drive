@@ -214,6 +214,81 @@ public sealed class RealRelayTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// "Copy to another drive" over a tree of small folders, one call at a time and then with the
+    /// default concurrency, in both directions (docs/PLAN-CLOUD-TRANSFER.md T2b). Small folders are
+    /// the case that ran one file at a time before: one batch per folder, and one folder after the
+    /// other. Both copies have to arrive whole; the parallel one has to be faster.
+    /// </summary>
+    [RelayIntegrationFact]
+    public async Task ATreeOfSmallFolders_CopiesFasterSideBySide_ThanOneAtATime()
+    {
+        var cliPath = Environment.GetEnvironmentVariable("MYPERSONALDRIVE_CLI")
+                      ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Apps", "proton-drive");
+        var proton = new ProtonDriveProvider(new ProtonDriveService(new ProtonDriveCliExecutor(new FixedPathLocator(cliPath))));
+        var authenticator = new GraphAuthenticator(
+            Environment.GetEnvironmentVariable(OneDriveIntegrationFactAttribute.ClientIdEnvironmentVariable)!,
+            new OneDriveTokenStore(Environment.GetEnvironmentVariable(RealOneDriveModifiedTimeTests.TokenDirectoryEnvironmentVariable)!));
+        var oneDrive = new OneDriveProvider(authenticator, new GraphHttpClient(authenticator));
+
+        const int folders = 6, filesPerFolder = 3;
+        var protonFolder = $"/my-files/{_folderName}";
+        var oneDriveFolder = $"/{_folderName}";
+        var serial = new DriveCopier(new CloudFileRelay(new RelayStaging(_localDir), new RelayOptions(MaxConcurrency: 1)));
+        var parallel = new DriveCopier(new CloudFileRelay(new RelayStaging(_localDir)));
+
+        try
+        {
+            await oneDrive.Operations.CreateFolderAsync("/", _folderName);
+            await oneDrive.Operations.CreateFolderAsync(oneDriveFolder, "tree");
+            for (var f = 0; f < folders; f++)
+            {
+                var seed = Path.Combine(_localDir, "seed", $"f{f}");
+                Directory.CreateDirectory(seed);
+                for (var i = 0; i < filesPerFolder; i++)
+                {
+                    File.WriteAllBytes(Path.Combine(seed, $"f{f}-{i}.bin"), Enumerable.Range(0, 256 * 1024).Select(b => (byte)((b + f + i) % 251)).ToArray());
+                }
+
+                await oneDrive.Operations.CreateFolderAsync($"{oneDriveFolder}/tree", $"f{f}");
+                await oneDrive.Operations.UploadFilesAsync(Directory.EnumerateFiles(seed).Order().ToList(), $"{oneDriveFolder}/tree/f{f}");
+            }
+
+            await proton.Operations.CreateFolderAsync("/my-files", _folderName);
+            await proton.Operations.CreateFolderAsync(protonFolder, "serial");
+            await proton.Operations.CreateFolderAsync(protonFolder, "parallel");
+            await oneDrive.Operations.CreateFolderAsync(oneDriveFolder, "serial");
+            await oneDrive.Operations.CreateFolderAsync(oneDriveFolder, "parallel");
+
+            async Task<TimeSpan> CopyAsync(string label, DriveCopier copier, ICloudDriveProvider source, string sourceParent, ICloudDriveProvider destination, string destinationPath)
+            {
+                await (source.RemoteView?.ResetRemoteCacheAsync() ?? Task.CompletedTask);
+                var tree = Assert.Single(await source.Operations.ListFolderAsync(sourceParent), item => item.Name == "tree");
+                var started = DateTimeOffset.UtcNow;
+                var results = await copier.CopyAsync(source, [tree], destination, destinationPath);
+                var elapsed = DateTimeOffset.UtcNow - started;
+                _output.WriteLine($"{label}: {results.Count} files in {elapsed.TotalSeconds:F1}s");
+                Assert.Equal(folders * filesPerFolder, results.Count);
+                Assert.All(results, result => Assert.Equal(RelayOutcome.Relayed, result.Outcome));
+                return elapsed;
+            }
+
+            var toProtonSerial = await CopyAsync("OneDrive → Proton, one at a time", serial, oneDrive, oneDriveFolder, proton, $"{protonFolder}/serial");
+            var toProtonParallel = await CopyAsync("OneDrive → Proton, side by side", parallel, oneDrive, oneDriveFolder, proton, $"{protonFolder}/parallel");
+            var toOneDriveSerial = await CopyAsync("Proton → OneDrive, one at a time", serial, proton, $"{protonFolder}/parallel", oneDrive, $"{oneDriveFolder}/serial");
+            var toOneDriveParallel = await CopyAsync("Proton → OneDrive, side by side", parallel, proton, $"{protonFolder}/parallel", oneDrive, $"{oneDriveFolder}/parallel");
+
+            Assert.True(toProtonParallel < toProtonSerial, $"OneDrive → Proton side by side took {toProtonParallel}, one at a time {toProtonSerial}.");
+            Assert.True(toOneDriveParallel < toOneDriveSerial, $"Proton → OneDrive side by side took {toOneDriveParallel}, one at a time {toOneDriveSerial}.");
+            Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(_localDir, RelayStaging.FolderName)));
+        }
+        finally
+        {
+            await TryAsync(() => proton.Operations.TrashItemAsync(protonFolder));
+            await TryAsync(() => oneDrive.Operations.TrashItemAsync(oneDriveFolder));
+        }
+    }
+
     private async Task TryAsync(Func<Task> cleanup)
     {
         try

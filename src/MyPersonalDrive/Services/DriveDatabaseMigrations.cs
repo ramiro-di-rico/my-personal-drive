@@ -265,5 +265,41 @@ public static class DriveDatabaseMigrations
                 FetchedAt  TEXT NOT NULL
             );
             """),
+        // Drive-to-drive pairs (docs/PLAN-CLOUD-TRANSFER.md T3). Their own tables, not rows in
+        // SyncPairs/SyncState: a pair spans two accounts and has no local side, and SyncState's
+        // columns are named for one. RelayState keeps one fingerprint per side, since the two
+        // providers hash with different algorithms and are only ever compared to themselves.
+        new SqliteMigration(11, """
+            CREATE TABLE RelayPairs (
+                Id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+                SourceAccountKey      TEXT NOT NULL,
+                SourcePath            TEXT NOT NULL,
+                DestinationAccountKey TEXT NOT NULL,
+                DestinationPath       TEXT NOT NULL,
+                MirrorDeletes         INTEGER NOT NULL DEFAULT 1,
+                IsEnabled             INTEGER NOT NULL DEFAULT 1,
+                IsPaused              INTEGER NOT NULL DEFAULT 0,
+                LastRunAt             TEXT,
+                LastStatus            TEXT NOT NULL DEFAULT 'Never',
+                LastError             TEXT,
+                UNIQUE(SourceAccountKey, SourcePath, DestinationAccountKey, DestinationPath)
+            );
+            CREATE TABLE RelayState (
+                PairId                   INTEGER NOT NULL,
+                RelativePath             TEXT NOT NULL,
+                IsFolder                 INTEGER NOT NULL,
+                SourceNodeId             TEXT,
+                SourceSize               INTEGER,
+                SourceModifiedAt         TEXT,
+                SourceHash               TEXT,
+                SourceHashAlgorithm      TEXT,
+                DestinationNodeId        TEXT,
+                DestinationSize          INTEGER,
+                DestinationModifiedAt    TEXT,
+                DestinationHash          TEXT,
+                DestinationHashAlgorithm TEXT,
+                PRIMARY KEY (PairId, RelativePath)
+            );
+            """),
     ];
 }

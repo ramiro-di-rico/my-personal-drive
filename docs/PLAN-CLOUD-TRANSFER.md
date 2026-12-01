@@ -72,8 +72,20 @@
     copy really happens), two `TransferQueueViewModelTests`, and `CopyToDriveDialogTests` in the UI
     project (nothing past the dialog's edge in en/es/it; Copy and Cancel return the right thing).
     The AOT build starts against the real configuration.
-- [ ] **T3 — Persistent drive-to-drive pairs, one-way** — not started; needs T1, and is easier
-  once T2 has run against real data.
+- [ ] **T3 — Persistent drive-to-drive pairs, one-way** — in progress, split in three:
+  - [x] **T3a — state and decisions** (2026-12-01). `Models/RelayPair.cs` (the pair, the per-side
+    `RelayBaselineEntry`, `RelayPlan` with `RelayAction`s and `RelayConflict`s);
+    `Services/Transfer/RelayReconciler` (pure, §4.3's table as built below); migration 11
+    (`RelayPairs`, `RelayState`) and `Services/Transfer/RelayStateStore`. Tests:
+    `RelayReconcilerTests` (one per table row, plus ordering), `RelayStateStoreTests`. Nothing runs
+    a pair yet and nothing shows one.
+  - [ ] **T3b — running a pair**: scan both sides with `RemoteScanner`, reconcile, execute (create
+    folders, relay per folder through `CloudFileRelay` with Replace for `ReplacesDestination`, trash,
+    record the baseline from each `RelayFileResult`), and a scheduler that runs only while both
+    accounts are signed in.
+  - [ ] **T3c — UI**: create from "Copy to another drive" with a "keep in sync" choice, list pairs
+    on the Sync page with status, pause, run now and remove, and show conflicts.
+  Started before T2 had been used on real data, at the user's request.
 - [ ] **T4 — Streaming relay for HTTP providers** — not started; optional, needs T1.
 - [ ] **T5 — Headless runner** — not started; needs T3.
 
@@ -319,6 +331,32 @@ Each side is compared only against its own baseline:
 fingerprint per side and one baseline. Whether to generalize it to take a per-side baseline, or to
 write a small `RelayReconciler` that reuses `NodeFingerprintComparer`, is a `refactor-judgment`
 call to make when T3 starts. Two copies of the decision table would be the wrong outcome.
+
+**Decided at T3a: a separate `RelayReconciler`.** On a closer look the two tables are not copies.
+`ReconcileOneWay` decides "changed" by comparing the source with the destination directly
+(`IsChanged(source, destination)`), which across providers compares two hash algorithms and falls
+back to size and time; here each side is compared with its own baseline, and source meets
+destination only to adopt an untracked pair. Bending the local-sync table to do both would put a
+mode switch inside the engine that deletes user files, for a feature that had no users yet. What is
+genuinely shared is reused: `NodeFingerprintComparer`, `NodeFingerprint`, the band ordering idea,
+and (T3b) `RemoteScanner` for both sides.
+
+**As built** (`RelayReconciler`'s class doc carries the same table):
+
+| source · destination · baseline | decision |
+|---|---|
+| file · none · any | relay. A destination copy deleted by hand is restored: the destination is a mirror |
+| file · file · none | equal by size and modified time → adopt (record, transfer nothing); otherwise conflict, foreign file |
+| file · file · row | destination changed → conflict (even if the source changed too); else source changed → relay over it; else nothing |
+| none · file · row | mirroring: destination unchanged → trash it, changed → conflict; not mirroring → forget the row |
+| none · file · none | nothing: not this pair's file |
+| none · none · row | forget the row |
+| folder · none · any | create it (shallowest first) |
+| folder · folder · none | adopt |
+| none · folder · row | mirroring: trash the folder whole and forget the rows under it, unless it holds something the pair didn't put there or a changed copy (then one conflict, and the pair's own unchanged files in it are trashed one by one); not mirroring → forget the row |
+| folder against file at one path | conflict, foreign file |
+
+Order: create folders, relay files, trash deepest first, then baseline-only rows.
 
 ### 4.4 Scanning and scheduling
 

@@ -131,6 +131,8 @@ src/MyPersonalDrive/
       CloudFileRelay.cs            # download -> verify hash -> stamp mtime -> upload -> confirm, in batches
       RelayStaging.cs              # <app folder>/relay-staging; free-space check; startup cleanup
       DriveCopier.cs               # "Copy to another drive": folders top-down, files via the relay (T2)
+      RelayReconciler.cs           # drive-to-drive pair decisions, each side vs its own baseline (T3a, pure)
+      RelayStateStore.cs           # RelayPairs / RelayState tables in cache.db (migration 11)
     DriveCacheService.cs           # SQLite cache of listings
     AppSettings.cs / AppSettingsService.cs / AppJsonContext.cs
     LocalFileSystemService.cs      # local pane's only filesystem access (read-only browsing)

@@ -101,16 +101,19 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
         var name = Path.GetFileName(localPath);
         var conflictBehavior = ConflictBehaviorFor(strategy);
         var fileInfo = new FileInfo(localPath);
+        // Without this Graph stamps the upload time, and the file looks remotely newer than the
+        // original it came from (docs/PLAN-CLOUD-PROVIDERS.md §4.5, docs/PLAN-CLOUD-TRANSFER.md A5).
+        var fileSystemInfo = new GraphFileSystemInfo { LastModifiedDateTime = new DateTimeOffset(fileInfo.LastWriteTimeUtc, TimeSpan.Zero) };
 
         try
         {
             if (fileInfo.Length <= SmallUploadCeilingBytes)
             {
-                await UploadSmallAsync(localPath, parentPath, name, conflictBehavior, cancellationToken);
+                await UploadSmallAsync(localPath, parentPath, name, conflictBehavior, fileSystemInfo, cancellationToken);
             }
             else
             {
-                await UploadChunkedAsync(localPath, parentPath, name, conflictBehavior, cancellationToken);
+                await UploadChunkedAsync(localPath, parentPath, name, conflictBehavior, fileSystemInfo, cancellationToken);
             }
         }
         catch (DriveException ex) when (ex.Kind == DriveErrorKind.AlreadyExists && strategy == UploadConflictStrategy.Skip)
@@ -123,17 +126,35 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
         }
     }
 
-    private async Task UploadSmallAsync(string localPath, string parentPath, string name, string conflictBehavior, CancellationToken cancellationToken)
+    private async Task UploadSmallAsync(string localPath, string parentPath, string name, string conflictBehavior, GraphFileSystemInfo fileSystemInfo, CancellationToken cancellationToken)
     {
         var url = $"{ItemSegment(_paths.Combine(parentPath, name))}/content?@microsoft.graph.conflictBehavior={conflictBehavior}";
         using var response = await _http.SendAsync(
             $"PUT {DescribePath(parentPath)}/{name}:/content",
             () => new HttpRequestMessage(HttpMethod.Put, url) { Content = new StreamContent(File.OpenRead(localPath)) },
             cancellationToken);
-        response.Content.Dispose();
+        var uploaded = await response.Content.ReadFromJsonAsync(AppJsonContext.Default.GraphDriveItem, cancellationToken);
+
+        // A `PUT …/content` carries bytes only, so the modified time is set by a second request.
+        // Addressed by the returned id, not the path: under "rename" the item may not have the name
+        // it was uploaded with.
+        if (uploaded?.Id is not { Length: > 0 } id)
+        {
+            throw new DriveException(url, (int)response.StatusCode, string.Empty, string.Empty, $"OneDrive did not return the uploaded item for {name}.", DriveErrorKind.Unknown);
+        }
+
+        var patchUrl = $"{BaseUrl}/items/{Uri.EscapeDataString(id)}";
+        using var patchResponse = await _http.SendAsync(
+            $"PATCH {DescribePath(parentPath)}/{name} (fileSystemInfo)",
+            () => new HttpRequestMessage(HttpMethod.Patch, patchUrl)
+            {
+                Content = JsonContent.Create(new GraphFileSystemInfoUpdateRequest { FileSystemInfo = fileSystemInfo }, AppJsonContext.Default.GraphFileSystemInfoUpdateRequest),
+            },
+            cancellationToken);
+        patchResponse.Content.Dispose();
     }
 
-    private async Task UploadChunkedAsync(string localPath, string parentPath, string name, string conflictBehavior, CancellationToken cancellationToken)
+    private async Task UploadChunkedAsync(string localPath, string parentPath, string name, string conflictBehavior, GraphFileSystemInfo fileSystemInfo, CancellationToken cancellationToken)
     {
         var createSessionUrl = $"{ItemSegment(_paths.Combine(parentPath, name))}/createUploadSession";
         using var sessionResponse = await _http.SendAsync(
@@ -141,7 +162,7 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
             () => new HttpRequestMessage(HttpMethod.Post, createSessionUrl)
             {
                 Content = JsonContent.Create(
-                    new GraphCreateUploadSessionRequest { Item = new GraphUploadSessionItem { Name = name, ConflictBehavior = conflictBehavior } },
+                    new GraphCreateUploadSessionRequest { Item = new GraphUploadSessionItem { Name = name, ConflictBehavior = conflictBehavior, FileSystemInfo = fileSystemInfo } },
                     AppJsonContext.Default.GraphCreateUploadSessionRequest),
             },
             cancellationToken);

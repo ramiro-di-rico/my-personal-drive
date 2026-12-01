@@ -385,7 +385,7 @@ public class RemoteScannerTests
         public ProviderCapabilities Capabilities { get; } = new(
             RemoteHash: RemoteHashAlgorithm.Sha256, SupportsServerSideMove: true, SupportsServerSideCopy: true,
             CopyIsAsynchronous: false, SupportsBatchMove: false, SupportsDelta: false, RequiresRemoteViewInvalidation: false,
-            MaxSingleShotUploadBytes: null, UploadChunkSizeBytes: null, MaxRecommendedConcurrency: 4, CanSetRemoteModificationTime: true,
+            MaxSingleShotUploadBytes: null, UploadChunkSizeBytes: null, MaxRecommendedConcurrency: 4, UploadKeepsModificationTime: true,
             SupportsShareLinks: true);
         public IDriveOperations Operations => new FakeOperations(_responses);
         public IDriveAuthenticator Auth => throw new NotSupportedException();

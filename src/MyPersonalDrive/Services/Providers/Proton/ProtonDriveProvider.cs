@@ -36,8 +36,8 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     /// Capabilities as verified against the CLI in docs/PLAN-LOCAL-SYNC.md Appendix A.
     /// <c>SupportsDelta</c> is false because `filesystem list` has no recursive/delta mode (#4);
     /// <c>RequiresRemoteViewInvalidation</c> is true because of the stale-cache behavior in #16;
-    /// <c>CanSetRemoteModificationTime</c> is false because uploads don't let the caller stamp a
-    /// claimed mtime — the CLI derives it from the local file at upload time.
+    /// <c>UploadKeepsModificationTime</c> is true because the CLI records the local file's own
+    /// modified time as <c>claimedModificationTime</c> (Appendix A #7, re-verified on 0.9.0 in #17).
     /// </summary>
     public ProviderCapabilities Capabilities { get; } = new(
         RemoteHash: RemoteHashAlgorithm.Sha1,
@@ -50,7 +50,7 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
         MaxSingleShotUploadBytes: null,
         UploadChunkSizeBytes: null,
         MaxRecommendedConcurrency: 8,
-        CanSetRemoteModificationTime: false,
+        UploadKeepsModificationTime: true,
         SupportsShareLinks: false);
 
     public IDriveOperations Operations => this;

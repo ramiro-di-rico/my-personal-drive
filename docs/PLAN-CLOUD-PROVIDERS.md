@@ -630,7 +630,8 @@ public sealed record ProviderCapabilities(
     bool CanSetRemoteModificationTime);    // OneDrive: yes, via fileSystemInfo; Proton: implicit
 ```
 
-`CanSetRemoteModificationTime` is not decoration: two-way sync compares claimed mtimes, and an
+(Since renamed `UploadKeepsModificationTime`, and implemented for OneDrive only on 2026-12-01 —
+Appendix A #8.) `CanSetRemoteModificationTime` is not decoration: two-way sync compares claimed mtimes, and an
 upload that lets the server stamp "now" makes the file it just uploaded look newer than the local
 original on the next cycle.
 
@@ -1522,8 +1523,28 @@ Captured 2026-08-27, live session against a real personal Microsoft account, via
    `MainWindowViewModel`'s constructor (`"/"` for OneDrive, `"/my-files"` for Proton), covered by
    `MainWindowProviderTests.RootPath_ForOneDrive_IsSlash`/`RootPath_ForProton_IsMyFiles`.
 
+7. **Chunked upload was broken: `createUploadSession` wants the conflict annotation first**
+   (2026-12-01, `RealOneDriveModifiedTimeTests` plus direct requests with the app's signed-in token).
+   The body the app had always sent, `{"item":{"name":…,"@microsoft.graph.conflictBehavior":…}}`,
+   gets **400 `invalidRequest`** ("The request is malformed or incorrect"), so no file over 4 MiB
+   ever uploaded to OneDrive. Each field alone is accepted, and so is the same pair with the
+   annotation first; OData expects an instance annotation before the properties it sits with.
+   `GraphUploadSessionItem.ConflictBehavior` now carries `[JsonPropertyOrder(-1)]`, pinned by
+   `OneDriveOperationsTests.UploadFilesAsync_ALargeFile_PutsTheConflictAnnotationFirstInTheSessionItem`.
+   `POST …/children` (`GraphCreateFolderRequest`, annotation last) is **not** affected: the same
+   order returned 201.
+8. **Uploads now keep the local modified time, on both paths** (same date). Before, neither sent
+   `fileSystemInfo`, so every upload took the upload time, contrary to §4.5. Now the upload
+   session's `item` carries `fileSystemInfo.lastModifiedDateTime`, and a small `PUT …/content`
+   (bytes only) is followed by `PATCH /items/{id}` with it, addressed by the returned id because
+   under "rename" the name can change. Live: a file stamped `2020-01-02T03:04:05.678Z` came back
+   as **`2020-01-02T03:04:05Z`, whole seconds**, on both paths, within
+   `NodeFingerprintComparer`'s 2 s tolerance. The capability was renamed
+   `CanSetRemoteModificationTime` → `UploadKeepsModificationTime` at the same time
+   ([PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) A5).
+
 **Not yet captured**: pagination (`@odata.nextLink`) against a folder with more than `$top=200`
-children, chunked upload for a file over 4 MiB, async copy monitoring, 429/503 rate-limiting
+children, async copy monitoring, 429/503 rate-limiting
 in practice, and the exact reserved-name list in §4.6/O6 (still per Microsoft's documentation, not
 tested against the live service). Each remains marked (unverified) until captured.
 

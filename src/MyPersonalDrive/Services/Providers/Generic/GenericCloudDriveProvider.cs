@@ -46,7 +46,7 @@ public sealed class GenericCloudDriveProvider : ICloudDriveProvider, IDriveOpera
         MaxSingleShotUploadBytes: 10L * 1024 * 1024,
         UploadChunkSizeBytes: 5 * 1024 * 1024,
         MaxRecommendedConcurrency: 4,
-        CanSetRemoteModificationTime: true,
+        UploadKeepsModificationTime: true,
         SupportsShareLinks: false);
 
     public IDriveOperations Operations => this;

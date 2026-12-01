@@ -48,7 +48,7 @@ public sealed class GoogleDriveProvider : ICloudDriveProvider, IDisposable
         MaxSingleShotUploadBytes: 5L * 1024 * 1024,
         UploadChunkSizeBytes: 8 * 256 * 1024,
         MaxRecommendedConcurrency: 4,
-        CanSetRemoteModificationTime: true,
+        UploadKeepsModificationTime: true,
         SupportsShareLinks: true);
 
     public IDriveOperations Operations => _operations;

@@ -31,6 +31,7 @@ namespace MyPersonalDrive.Services;
 [JsonSerializable(typeof(GraphCopyRequest))]
 [JsonSerializable(typeof(GraphCreateFolderRequest))]
 [JsonSerializable(typeof(GraphCreateUploadSessionRequest))]
+[JsonSerializable(typeof(GraphFileSystemInfoUpdateRequest))]
 [JsonSerializable(typeof(GraphSharingLinkRequest))]
 [JsonSerializable(typeof(GraphPermission))]
 // Google Drive (docs/PLAN-CLOUD-PROVIDERS.md P10).

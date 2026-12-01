@@ -20,10 +20,11 @@
   They changed T1 (stamping the modified time and skipping documents become required steps), T3
   (the baseline keeps a fingerprint for *each* side) and the order of T4 (streaming can never
   apply to Proton).
-- [ ] **T1 — The relay: move one file from provider A to provider B** — not started. Of the
-  T1.0 prerequisites (§2.6), the first is done: Proton Docs/Sheets are flagged as remote-only
-  documents (PLAN-LOCAL-SYNC.md B11, 2026-12-01). The OneDrive modified-time fix and the
-  `CanSetRemoteModificationTime` decision are still open.
+- [ ] **T1 — The relay: move one file from provider A to provider B** — not started. The T1.0
+  prerequisites (§2.6) are all done (2026-12-01): Proton Docs/Sheets are flagged as remote-only
+  documents (PLAN-LOCAL-SYNC.md B11); OneDrive uploads keep the modified time, verified live, which
+  also turned up and fixed a broken OneDrive chunked upload; the capability is now
+  `UploadKeepsModificationTime`, true for all three providers.
 - [ ] **T2 — "Copy to another drive" (one-time)** — not started; needs T1.
 - [ ] **T3 — Persistent drive-to-drive pairs, one-way** — not started; needs T1, and is easier
   once T2 has run against real data.
@@ -95,7 +96,7 @@ The questions and their answers. Evidence is in Appendix A.
 | A2 | Does Proton keep the original modified time on upload? | **Yes**, it takes the local file's modified time (`claimedModificationTime` = the stamped `2020-01-02T03:04:05Z`) | T1 stamps the staged file with the source modified time *before* uploading. Proton's `CanSetRemoteModificationTime: false` understates this for the relay case |
 | A3 | Does a Proton download restore the modified time? | **No** (re-confirmed on 0.9.0; matches PLAN-LOCAL-SYNC #6) | The relay never trusts the staged file's modified time; it stamps from the source listing |
 | A4 | Does re-uploading identical content to Proton do anything? | **Skipped**, even with `-f replace`; exit 0, `Skipped: 1 items` | Re-running a relay into Proton is cheap on the upload side and idempotent |
-| A5 | Do OneDrive and Google keep the modified time on upload? | **Google: yes** (`GoogleDriveOperations` sends `modifiedTime` from the local file). **OneDrive: no**. Neither the small `PUT …/content` nor `createUploadSession` sends `fileSystemInfo` (code reading; not tested live) | T1 needs OneDrive to send `fileSystemInfo` (in the upload-session `item`, and a `PATCH` after a small `PUT`). `CanSetRemoteModificationTime` is declared on every provider and read by nothing |
+| A5 | Do OneDrive and Google keep the modified time on upload? | **Google: yes** (`GoogleDriveOperations` sends `modifiedTime` from the local file). **OneDrive: no**. Neither the small `PUT …/content` nor `createUploadSession` sends `fileSystemInfo` (code reading). **Fixed and verified live 2026-12-01**: whole seconds kept | T1 needs OneDrive to send `fileSystemInfo` (in the upload-session `item`, and a `PATCH` after a small `PUT`). `CanSetRemoteModificationTime` is declared on every provider and read by nothing |
 | A6 | How expensive is a Proton call? | Upload of 13 B: 4.1 s; download of 13 B: 6.5 s, cold start dominated (PLAN-LOCAL-SYNC #11a). Per-process `XDG_CACHE_HOME` isolation already lets 8 run safely (#16) | Batch by folder; relay concurrency follows `MaxRecommendedConcurrency` |
 | A7 | What happens to Proton Docs/Sheets? | Listed as `type: file`, `mediaType: application/vnd.proton.sheet` (or `.doc`), with an `activeRevision` that carries **no size, no modified time and no hash**. `download` skips them with **exit 0** and `Skipped: 1 items` | They must be flagged `IsRemoteOnlyDocument` like Google-native files, otherwise a relay "succeeds" at downloading nothing and then fails to upload. Nothing flagged them, and existing sync pairs failed on them every run. **Fixed** as PLAN-LOCAL-SYNC.md B11 |
 | A8 | Which names cross providers safely? | Proton accepts `: ? * < > \| " \` and a trailing `.` (all uploaded fine). OneDrive rejects all of those, leading/trailing spaces, `~$…` and reserved names, and is case-insensitive (`OneDrivePathSyntax`). Google accepts anything but `/` and **allows duplicate names in one folder** (`GoogleDrivePathSyntax`) | Destination name check up front, with skip-and-report (§2.5) |
@@ -105,8 +106,6 @@ Still **not verified** (carried into the phases that need them):
 - How a multi-file Proton `upload`/`download` reports a partial failure, i.e. one bad file in a
   batch. Needed by T1's batching. Test with a deliberately bad file before relying on per-file
   outcomes from a batch.
-- OneDrive `fileSystemInfo` on upload, live (A5's fix). Graph documents it on the upload session's
-  `item`; test once implemented.
 - Size, rate and quota limits (PLAN-LOCAL-SYNC #13) under a sustained relay, on all three
   providers.
 - Parseable per-file progress from the Proton CLI (PLAN-LOCAL-SYNC #12). Not blocking, since
@@ -174,11 +173,17 @@ to stay stable across re-runs (T3), and isn't in T1.
 - [x] **Flag Proton Docs/Sheets as `IsRemoteOnlyDocument`** in the Proton listing parser, keyed on
   `mediaType` `application/vnd.proton.*` (A7). Done as PLAN-LOCAL-SYNC.md B11: existing sync pairs
   were failing on every such file each run (`CliDownloadMissing`).
-- [ ] **OneDrive upload sends `fileSystemInfo.lastModifiedDateTime`** (A5), so OneDrive destinations
-  keep the source's modified time.
-- [ ] **`CanSetRemoteModificationTime`**: make it mean "an upload keeps the source modified time"
+- [x] **OneDrive upload sends `fileSystemInfo.lastModifiedDateTime`** (A5), so OneDrive destinations
+  keep the source's modified time. Done: in the upload session's `item`, and as a `PATCH` by id
+  after a small `PUT`. Live, OneDrive keeps whole seconds. Verifying it found that **every
+  OneDrive upload over 4 MiB had been failing** with 400, because `createUploadSession` wants the
+  conflict annotation before `name`; fixed in the same change (PLAN-CLOUD-PROVIDERS.md Appendix A
+  #7/#8, `RealOneDriveModifiedTimeTests`).
+- [x] **`CanSetRemoteModificationTime`**: make it mean "an upload keeps the source modified time"
   (true for all three once A5 lands; Proton does it through the staged file's modified time, A2),
-  or delete it. A capability nothing reads is a trap.
+  or delete it. A capability nothing reads is a trap. Done: renamed `UploadKeepsModificationTime`,
+  documented on `ProviderCapabilities`, and true for Proton, OneDrive and Google. Still read by
+  nothing until T1/T3 use it.
 
 ---
 
@@ -334,11 +339,16 @@ the download wall clock (`14:07:26 -0300`), not 2020.
 **A4 — identical re-upload.** `filesystem upload -f replace -d merge probe.txt <folder>` a second
 time: `Uploaded: 0 items (0 B)`, `Skipped: 1 items - probe.txt`, exit 0.
 
-**A5 — code reading, not live.** `OneDriveOperations.UploadSmallAsync` sends a bare
+**A5 — code reading at first; verified live after the fix (2026-12-01).** `OneDriveOperations.UploadSmallAsync` sends a bare
 `PUT …/content`, and `UploadChunkedAsync` sends `GraphUploadSessionItem { Name, ConflictBehavior }`,
 with no `fileSystemInfo` in either. `GoogleDriveOperations` sets
 `ModifiedTime = fileInfo.LastWriteTimeUtc` on upload. `ProviderCapabilities.CanSetRemoteModificationTime`
-has no reader anywhere in `src/`.
+has no reader anywhere in `src/`. After the fix, `RealOneDriveModifiedTimeTests` (gated; reuses a
+signed-in token store through `MYPERSONALDRIVE_ONEDRIVE_TOKEN_DIR`) uploaded a 19-byte and a
+5 MiB file stamped `2020-01-02T03:04:05.678Z`; both listed back as `2020-01-02T03:04:05Z`. The
+first run failed on the 5 MiB file with 400 `invalidRequest` from `createUploadSession`, which
+direct requests narrowed to property order: `name` before `@microsoft.graph.conflictBehavior` is
+rejected, the reverse is accepted (PLAN-CLOUD-PROVIDERS.md Appendix A #7).
 
 **A6 — timings.** Serial, cold: `upload` of 13 B, 4.1 s real; `download` of 13 B, 6.5 s real.
 Consistent with PLAN-LOCAL-SYNC #11a's start-up cost. `ProtonDriveCliExecutor` already gives each

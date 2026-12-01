@@ -55,11 +55,32 @@ public sealed class GraphCreateFolderRequest
 
 public sealed class GraphUploadSessionItem
 {
+    /// <summary>
+    /// Written first on purpose. OData wants an instance annotation before the properties it sits
+    /// with, and `createUploadSession` enforces it: with `name` ahead of this, a personal OneDrive
+    /// answers 400 `invalidRequest`, so no file over 4 MiB could be uploaded (verified live
+    /// 2026-12-01, docs/PLAN-CLOUD-TRANSFER.md A5). `POST …/children` accepts either order.
+    /// </summary>
+    [JsonPropertyOrder(-1)]
+    [JsonPropertyName("@microsoft.graph.conflictBehavior")]
+    public string ConflictBehavior { get; set; } = "fail";
+
     [JsonPropertyName("name")]
     public string Name { get; set; } = string.Empty;
 
-    [JsonPropertyName("@microsoft.graph.conflictBehavior")]
-    public string ConflictBehavior { get; set; } = "fail";
+    /// <summary>The local file's modified time, so the upload keeps it instead of taking the upload time (docs/PLAN-CLOUD-PROVIDERS.md §4.5).</summary>
+    [JsonPropertyName("fileSystemInfo")]
+    public GraphFileSystemInfo? FileSystemInfo { get; set; }
+}
+
+/// <summary>
+/// Body for the `PATCH` that follows a small file's `PUT …/content`, which carries bytes only and
+/// so leaves the modified time at the upload time (docs/PLAN-CLOUD-PROVIDERS.md §4.5).
+/// </summary>
+public sealed class GraphFileSystemInfoUpdateRequest
+{
+    [JsonPropertyName("fileSystemInfo")]
+    public GraphFileSystemInfo FileSystemInfo { get; set; } = new();
 }
 
 public sealed class GraphCreateUploadSessionRequest

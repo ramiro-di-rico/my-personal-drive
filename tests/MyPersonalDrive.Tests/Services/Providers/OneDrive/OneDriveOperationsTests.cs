@@ -29,6 +29,9 @@ public class OneDriveOperationsTests : IDisposable
         _sut = new OneDriveOperations(http);
     }
 
+    /// <summary>The app's JSON context writes indented JSON; none of the asserted values contain whitespace.</summary>
+    private static string Compact(string? json) => string.Concat((json ?? string.Empty).Where(c => !char.IsWhiteSpace(c)));
+
     public void Dispose()
     {
         try
@@ -137,12 +140,44 @@ public class OneDriveOperationsTests : IDisposable
         var localFile = Path.Combine(_tempDir, "small.txt");
         File.WriteAllText(localFile, "small file content");
         _handler.When(HttpMethod.Put, "/content", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1","name":"small.txt"}"""));
+        _handler.When(HttpMethod.Patch, "/items/1", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1","name":"small.txt"}"""));
 
         await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None);
 
         var put = Assert.Single(_handler.Requests, r => r.Method == HttpMethod.Put);
         Assert.Contains("small.txt", put.Url);
         Assert.DoesNotContain("createUploadSession", _handler.Requests.Select(r => r.Url));
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ASmallFile_PatchesTheLocalModifiedTimeOntoTheItemThePutReturned()
+    {
+        var localFile = Path.Combine(_tempDir, "small.txt");
+        File.WriteAllText(localFile, "small file content");
+        File.SetLastWriteTimeUtc(localFile, new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+        // Under "rename" Graph may store the file under another name, so the PATCH must follow the
+        // returned id rather than the path it was uploaded to.
+        _handler.When(HttpMethod.Put, "/content", _ => FakeHttpMessageHandler.Json(HttpStatusCode.Created, """{"id":"ABC!123","name":"small 1.txt"}"""));
+        _handler.When(HttpMethod.Patch, "/items/", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"ABC!123"}"""));
+
+        await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.KeepBoth);
+
+        var patch = Assert.Single(_handler.Requests, r => r.Method == HttpMethod.Patch);
+        Assert.EndsWith("/me/drive/items/ABC%21123", patch.Url);
+        Assert.Contains("\"fileSystemInfo\":{\"lastModifiedDateTime\":\"2020-01-02T03:04:05", Compact(patch.Body));
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ASmallFileThatAlreadyExists_UnderSkip_IsNotPatched()
+    {
+        var localFile = Path.Combine(_tempDir, "existing.txt");
+        File.WriteAllText(localFile, "content");
+        _handler.When(HttpMethod.Put, "/content", _ =>
+            FakeHttpMessageHandler.Json(HttpStatusCode.Conflict, """{"error":{"code":"nameAlreadyExists"}}"""));
+
+        await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.Skip);
+
+        Assert.DoesNotContain(_handler.Requests, r => r.Method == HttpMethod.Patch);
     }
 
     [Fact]
@@ -159,10 +194,43 @@ public class OneDriveOperationsTests : IDisposable
         await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None);
 
         Assert.Contains(_handler.Requests, r => r.Method == HttpMethod.Post && r.Url.Contains("createUploadSession"));
+        Assert.DoesNotContain(_handler.Requests, r => r.Method == HttpMethod.Patch);
         var chunkPuts = _handler.Requests.Where(r => r.Method == HttpMethod.Put && r.Url.Contains("upload.example.com")).ToList();
         Assert.NotEmpty(chunkPuts);
         // The upload session URL is pre-authenticated and must NOT carry the bearer header.
         Assert.All(chunkPuts, r => Assert.Null(r.AuthorizationHeader));
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ALargeFile_SendsTheLocalModifiedTimeWhenCreatingTheSession()
+    {
+        var localFile = Path.Combine(_tempDir, "large.bin");
+        File.WriteAllBytes(localFile, new byte[5 * 1024 * 1024]);
+        File.SetLastWriteTimeUtc(localFile, new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+        _handler.When(HttpMethod.Post, "createUploadSession", _ =>
+            FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"uploadUrl":"https://upload.example.com/session123"}"""));
+        _handler.When(HttpMethod.Put, "upload.example.com", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1"}"""));
+
+        await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None);
+
+        var session = Assert.Single(_handler.Requests, r => r.Method == HttpMethod.Post && r.Url.Contains("createUploadSession"));
+        Assert.Contains("\"fileSystemInfo\":{\"lastModifiedDateTime\":\"2020-01-02T03:04:05", Compact(session.Body));
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ALargeFile_PutsTheConflictAnnotationFirstInTheSessionItem()
+    {
+        // A personal OneDrive rejects the session with 400 when `name` comes before the annotation.
+        var localFile = Path.Combine(_tempDir, "large.bin");
+        File.WriteAllBytes(localFile, new byte[5 * 1024 * 1024]);
+        _handler.When(HttpMethod.Post, "createUploadSession", _ =>
+            FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"uploadUrl":"https://upload.example.com/session123"}"""));
+        _handler.When(HttpMethod.Put, "upload.example.com", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1"}"""));
+
+        await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.Replace);
+
+        var session = Assert.Single(_handler.Requests, r => r.Method == HttpMethod.Post && r.Url.Contains("createUploadSession"));
+        Assert.StartsWith("{\"item\":{\"@microsoft.graph.conflictBehavior\":\"replace\",", Compact(session.Body));
     }
 
     [Fact]
@@ -200,6 +268,7 @@ public class OneDriveOperationsTests : IDisposable
         var localFile = Path.Combine(_tempDir, "file.txt");
         File.WriteAllText(localFile, "content");
         _handler.When(HttpMethod.Put, "/content", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1"}"""));
+        _handler.When(HttpMethod.Patch, "/items/1", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1"}"""));
 
         await _sut.UploadFilesAsync([localFile], "/", strategy);
 

@@ -133,6 +133,8 @@ src/MyPersonalDrive/
       DriveCopier.cs               # "Copy to another drive": folders top-down, files via the relay (T2)
       RelayReconciler.cs           # drive-to-drive pair decisions, each side vs its own baseline (T3a, pure)
       RelayStateStore.cs           # RelayPairs / RelayState tables in cache.db (migration 11)
+      RelayPairRunner.cs           # one run of a pair: scan both, reconcile, execute, record (T3b)
+      RelayPairScheduler.cs        # due pairs every 30 min while both accounts are signed in (T3b)
     DriveCacheService.cs           # SQLite cache of listings
     AppSettings.cs / AppSettingsService.cs / AppJsonContext.cs
     LocalFileSystemService.cs      # local pane's only filesystem access (read-only browsing)

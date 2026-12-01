@@ -179,7 +179,32 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
         return Task.CompletedTask;
     }
 
-    public Task TrashItemAsync(string path, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    /// <summary>Remote paths moved to the trash, in order.</summary>
+    public List<string> Trashed { get; } = [];
+
+    /// <summary>Moves the item into a folder beside the drive, so it leaves every listing as a real trash would.</summary>
+    public Task TrashItemAsync(string path, CancellationToken cancellationToken = default)
+    {
+        ThrowIfSignedOut();
+        var local = LocalPathOf(path);
+        var target = Path.Combine(Root + "-trash", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Root + "-trash");
+        if (Directory.Exists(local))
+        {
+            Directory.Move(local, target);
+        }
+        else if (File.Exists(local))
+        {
+            File.Move(local, target);
+        }
+        else
+        {
+            throw new DriveException($"trash {path}", 1, string.Empty, string.Empty, $"Node not found: {path}", DriveErrorKind.NotFound);
+        }
+
+        Trashed.Add(path);
+        return Task.CompletedTask;
+    }
     public Task RenameItemAsync(string path, string newName, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task MoveItemsAsync(IReadOnlyList<string> paths, string targetParentPath, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     public Task CopyItemAsync(string sourcePath, string targetParentPath, string? newName = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -187,12 +212,18 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
 
     public void Dispose()
     {
-        try
+        foreach (var folder in new[] { Root, Root + "-trash" })
         {
-            Directory.Delete(Root, recursive: true);
-        }
-        catch (IOException)
-        {
+            try
+            {
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, recursive: true);
+                }
+            }
+            catch (IOException)
+            {
+            }
         }
     }
 

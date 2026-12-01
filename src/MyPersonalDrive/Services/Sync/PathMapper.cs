@@ -29,7 +29,11 @@ public sealed class PathMapper
 
     /// <summary>The remote path for a relative path, e.g. `"sub/file.txt"` → `"/my-files/Docs/sub/file.txt"`.</summary>
     public string ToRemoteAbsolute(string relativePath)
-        => relativePath.Length == 0 ? _remoteRoot : $"{_remoteRoot}/{relativePath}";
+        => relativePath.Length == 0 ? _remoteRoot
+            // A pair rooted at a drive's top level ("/", OneDrive and Google Drive) would otherwise
+            // produce "//file.txt" — the mirror of the prefix ToRelativeFromRemote already special-cases.
+            : _remoteRoot == "/" ? $"/{relativePath}"
+            : $"{_remoteRoot}/{relativePath}";
 
     /// <summary>The local path for a relative path, converting `/` to the OS separator.</summary>
     public string ToLocalAbsolute(string relativePath)

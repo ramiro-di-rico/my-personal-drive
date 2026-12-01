@@ -140,6 +140,77 @@ public sealed class RealRelayTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// A drive-to-drive pair against the real services, run after run (T3b). The second run is the
+    /// one that matters: it has to find nothing to do, which only holds if the destination
+    /// fingerprint the runner records matches what OneDrive itself reports on the next scan (its
+    /// QuickXor, its whole-second modified time).
+    /// </summary>
+    [RelayIntegrationFact]
+    public async Task APair_SecondRunFindsNothing_ThenFollowsAnEditAndADeletion()
+    {
+        var cliPath = Environment.GetEnvironmentVariable("MYPERSONALDRIVE_CLI")
+                      ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Apps", "proton-drive");
+        var protonService = new ProtonDriveService(new ProtonDriveCliExecutor(new FixedPathLocator(cliPath)));
+        protonService.CommandStarted += (_, e) => _output.WriteLine($"$ {e.CommandText}");
+        var proton = new ProtonDriveProvider(protonService);
+        var authenticator = new GraphAuthenticator(
+            Environment.GetEnvironmentVariable(OneDriveIntegrationFactAttribute.ClientIdEnvironmentVariable)!,
+            new OneDriveTokenStore(Environment.GetEnvironmentVariable(RealOneDriveModifiedTimeTests.TokenDirectoryEnvironmentVariable)!));
+        var oneDrive = new OneDriveProvider(authenticator, new GraphHttpClient(authenticator));
+
+        var protonFolder = $"/my-files/{_folderName}";
+        var oneDriveFolder = $"/{_folderName}";
+        var store = new RelayStateStore(Path.Combine(_localDir, "cache.db"));
+        var runner = new RelayPairRunner(store, new CloudFileRelay(new RelayStaging(_localDir)));
+
+        var seed = Path.Combine(_localDir, "seed");
+        Directory.CreateDirectory(Path.Combine(seed, "sub"));
+        File.WriteAllText(Path.Combine(seed, "a.txt"), "alpha");
+        File.WriteAllText(Path.Combine(seed, "sub", "b.txt"), "bravo");
+        foreach (var file in Directory.EnumerateFiles(seed, "*", SearchOption.AllDirectories))
+        {
+            File.SetLastWriteTimeUtc(file, Stamped.AddMilliseconds(678));
+        }
+
+        try
+        {
+            await proton.Operations.CreateFolderAsync("/my-files", _folderName);
+            await proton.Operations.UploadFilesAsync([Path.Combine(seed, "a.txt"), Path.Combine(seed, "sub")], protonFolder, UploadConflictStrategy.Replace);
+            await oneDrive.Operations.CreateFolderAsync("/", _folderName);
+            var pair = await store.AddPairAsync(new RelayPair(0, ProviderId.Proton, protonFolder, ProviderId.OneDrive, oneDriveFolder));
+
+            async Task<RelayRunResult> RunAsync(string label)
+            {
+                var result = await runner.RunAsync(pair, proton, oneDrive);
+                _output.WriteLine($"{label}: {result.Status} relayed={result.Relayed} adopted={result.Adopted} trashed={result.Trashed} conflicts={string.Join(", ", result.Conflicts)} notCopied={result.NotCopied.Count} failures={string.Join(", ", result.Failures)} error={result.Error}");
+                return result;
+            }
+
+            var first = await RunAsync("first");
+            Assert.Equal((SyncPairStatus.Ok, 2), (first.Status, first.Relayed));
+
+            var second = await RunAsync("second");
+            Assert.Equal((SyncPairStatus.Ok, 0, 0, 0), (second.Status, second.Relayed, second.Trashed, second.Conflicts.Count));
+
+            File.WriteAllText(Path.Combine(seed, "a.txt"), "alpha, edited");
+            File.SetLastWriteTimeUtc(Path.Combine(seed, "a.txt"), Stamped.AddDays(1));
+            await proton.Operations.UploadFilesAsync([Path.Combine(seed, "a.txt")], protonFolder, UploadConflictStrategy.Replace);
+            var edited = await RunAsync("after edit");
+            Assert.Equal((SyncPairStatus.Ok, 1), (edited.Status, edited.Relayed));
+
+            await proton.Operations.TrashItemAsync($"{protonFolder}/sub");
+            var deleted = await RunAsync("after deletion");
+            Assert.Equal((SyncPairStatus.Ok, 1), (deleted.Status, deleted.Trashed));
+            Assert.Equal(["a.txt"], (await oneDrive.Operations.ListFolderAsync(oneDriveFolder)).Select(i => i.Name).ToArray());
+        }
+        finally
+        {
+            await TryAsync(() => proton.Operations.TrashItemAsync(protonFolder));
+            await TryAsync(() => oneDrive.Operations.TrashItemAsync(oneDriveFolder));
+        }
+    }
+
     private async Task TryAsync(Func<Task> cleanup)
     {
         try

@@ -79,10 +79,24 @@
     (`RelayPairs`, `RelayState`) and `Services/Transfer/RelayStateStore`. Tests:
     `RelayReconcilerTests` (one per table row, plus ordering), `RelayStateStoreTests`. Nothing runs
     a pair yet and nothing shows one.
-  - [ ] **T3b — running a pair**: scan both sides with `RemoteScanner`, reconcile, execute (create
-    folders, relay per folder through `CloudFileRelay` with Replace for `ReplacesDestination`, trash,
-    record the baseline from each `RelayFileResult`), and a scheduler that runs only while both
-    accounts are signed in.
+  - [x] **T3b — running a pair** (2026-12-01). `Services/Transfer/RelayPairRunner` scans both
+    sides with `RemoteScanner` (one `PathMapper` per side), reconciles, then creates folders, relays
+    per folder through `CloudFileRelay` (Skip for new files, so one that appears at the destination
+    after the scan becomes a conflict instead of being overwritten; Replace for changed ones),
+    trashes, adopts, and writes the baseline in one go. The destination side of a relayed file is
+    recorded as the source's size and modified time plus the hash of the uploaded bytes in the
+    destination's algorithm: exactly what the next scan reports. A run that fails as a whole is
+    stored as `Error` with its reason, not thrown. `RelayPairScheduler` runs due pairs every 30
+    minutes, one at a time, only while enabled, unpaused and with both accounts signed in, plus
+    `RunNowAsync`; same tick-and-due-check timing as `SyncScheduler`. Not started by the app yet:
+    T3c does that with the UI.
+    Fixed on the way: `PathMapper.ToRemoteAbsolute` produced `//name` for a root of `/` (the top of
+    OneDrive or Google Drive), which local sync pairs at a drive's top level would hit too.
+    Tests: `RelayPairRunnerTests` (second run transfers nothing, edits, mirrored and unmirrored
+    deletes, a destination edit kept as a conflict, adoption, a top-level destination, signed out),
+    `RelayPairSchedulerTests`, `PathMapperTests`. Live: `RealRelayTests` runs a Proton → OneDrive
+    pair four times (copy 2, then 0 with nothing changed, 1 after an edit, 1 trashed after a
+    delete) and passed.
   - [ ] **T3c — UI**: create from "Copy to another drive" with a "keep in sync" choice, list pairs
     on the Sync page with status, pause, run now and remove, and show conflicts.
   Started before T2 had been used on real data, at the user's request.

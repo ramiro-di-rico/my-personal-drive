@@ -5,6 +5,18 @@ namespace MyPersonalDrive.Tests.Services.Sync;
 
 public class PathMapperTests
 {
+    [Theory]
+    [InlineData("", "/")]
+    [InlineData("a.txt", "/a.txt")]
+    [InlineData("sub/a.txt", "/sub/a.txt")]
+    public void ToRemoteAbsolute_AtADrivesTopLevel_HasOneLeadingSlash(string relative, string expected)
+    {
+        var mapper = new PathMapper("/", "/home/user/Docs");
+
+        Assert.Equal(expected, mapper.ToRemoteAbsolute(relative));
+        Assert.Equal(relative, mapper.ToRelativeFromRemote(expected));
+    }
+
     [Fact]
     public void ToRemoteAbsolute_CombinesRootAndRelative()
     {

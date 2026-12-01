@@ -397,8 +397,10 @@ no-fallback rule as OneDrive's `quickXorHash`-only handling, for the same reason
 `application/vnd.google-apps.` other than `folder`) have no binary content or checksum at all.
 `ListFolderAsync` still returns them (so a plain folder browse still shows them), but
 `GoogleDriveOperations.ToDriveItem` sets the new `DriveItem.IsRemoteOnlyDocument` flag, and
-`RemoteScanner` skips a flagged item during a *sync* scan (`NodeSkipReason.GoogleNativeFile`) the
-same way it already skips an unmappable name.
+`RemoteScanner` skips a flagged item during a *sync* scan (`NodeSkipReason.RemoteOnlyDocument`) the
+same way it already skips an unmappable name. Proton Docs/Sheets (`mediaType` starting
+`application/vnd.proton.`) carry the same flag, set by `ProtonDriveService`: the CLI lists them as
+files but its `download` skips them ([PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) Appendix A #17, B11).
 
 **Duplicate names**: `RemoteScanner`'s sibling-collision filter (originally built for OneDrive's
 case-insensitivity, §2.4) now also fires whenever `Paths.AllowsDuplicateNamesInSameParent` is

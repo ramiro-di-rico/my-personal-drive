@@ -21,9 +21,10 @@
       `activeRevision.value.claimedModificationTime`; `DriveItem` gained `NodeId` (`uid`) and
       `ContentHash` (`claimedDigests.sha1`); `DriveCacheService` gained a `PRAGMA user_version`
       migration runner (`SqliteMigrationRunner`) and WAL mode.
-      **Not yet done:** `MoveItemAsync` on `ProtonDriveService` (the CLI supports `filesystem
+      ~~**Not yet done:** `MoveItemAsync` on `ProtonDriveService` (the CLI supports `filesystem
       move`, not wired up yet — needed once rename/move actions are implemented in the
-      executor).
+      executor).~~ Done since: `ProtonDriveService.MoveItemsAsync` wraps `filesystem move`, and
+      `SyncExecutor` calls it for remote renames and moves (see B4).
 - [x] **F1 (backend) — done.** All of `Services/Sync/` (note: this entry's own scoping was
       pessimistic — `SyncReconciler` landed with the *entire* §5.2 table, TwoWay included, which
       is why F2 needed no engine work):
@@ -518,6 +519,20 @@
       **Verified against the real account in both directions in one run**: a remote rename produces
       `RenameLocal` with no downloads, and a local rename produces `RenameRemote` with no uploads —
       both counted off the live command stream rather than assumed.
+
+- [x] **B11 (Proton Docs/Sheets in a sync pair) — done (2026-12-01).** Found while verifying
+      [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) T0 (Appendix A #17). A Proton Doc or Sheet
+      lists as an ordinary `file` with no size, hash or claimed modified time, and `filesystem
+      download` skips it while exiting 0. Nothing flagged it, so a `RemoteToLocal` or `TwoWay` pair
+      planned a download for it on every run and failed with `CliDownloadMissing` when no file
+      appeared. `ProtonDriveService.TryParseJsonEntry` now sets `DriveItem.IsRemoteOnlyDocument` for
+      a file whose `mediaType` starts with `application/vnd.proton.`, so `RemoteScanner` skips and
+      reports it the way it already did Google-native files, and the browser disables Download and
+      preview for it. The skip reason `NodeSkipReason.GoogleNativeFile` became `RemoteOnlyDocument`,
+      and its message and the Download tooltip (`sync.skip.remoteonlydocument`,
+      `node.download.remoteonlydocument`) now name both providers' documents in en/es/it. Tests: a
+      real-capture fixture in `ProtonDriveServiceListingTests` and a Proton-pipeline case in
+      `RemoteScannerTests`.
 
 Added during implementation, not in the original §3.2 model list: `SyncOperation.ClearBaseline`
 (the "both sides deleted it" decision-table row needs a distinct effect — delete the stale
@@ -1310,6 +1325,7 @@ actionable as a set. Roughly in the order worth doing.
 | ~~B1~~ | ~~**A literal `/` inside a node name isn't escaped.**~~ **Done** — see the B1 entry in Status. Confirmed against the real account first: Proton accepts a folder named `in/voice`, the escaped path lists it (exit 0) and the unescaped one fails with `Node not found: in`. |
 | ~~B2~~ | ~~**Two data races in `SyncScheduler`.**~~ **Done** — see the B2/B3 entry in Status. |
 | ~~B3~~ | ~~**`LocalFileWatcher.NeedsFullScan` is never reset.**~~ **Done** — see the B2/B3 entry in Status. |
+| ~~B11~~ | ~~**Proton Docs/Sheets fail every sync run.**~~ **Done** — see the B11 entry in Status and Appendix A #17. |
 
 ### Features
 
@@ -1317,14 +1333,14 @@ actionable as a set. Roughly in the order worth doing.
 |---|---|---|
 | ~~B4~~ | ~~**Local→remote rename detection** (§11's other half).~~ **Done** — see the B4 entry in Status. `MoveItemsAsync` is finally called. |
 | B5 | **Rename detection for `RemoteToLocal` pairs.** | A remote move still costs a delete+download: `DetectRemoteMoves` runs for `TwoWay` only. The stated blocker — "would require giving one-way pairs a baseline" — is gone as of §5.2.1, which gives every pair one with the `uid` in it. What is left is turning detection on for the direction and covering it, including what a `uid` recorded by a pair that only ever downloads is worth. |
-| B6 | **Fine-grained transfer progress.** | Appendix A #12 was never tested: whether `upload`/`download` emit parseable progress on stdout is still unknown. `CliCommandOutputEventArgs` already streams lines, so the plumbing exists. Per-*action* progress ("12 of 48") needs none of that and is the bigger win — see §12. |
+| B6 | **Fine-grained transfer progress.** | Per-*action* progress ("12 of 48") is done: `SyncExecutor.SyncProgress` reports completed/total and `SyncPairViewModel` shows it as the pair's status. What is left is byte progress within one file, which depends on Appendix A #12, never tested: whether `upload`/`download` emit parseable progress on stdout. `CliCommandOutputEventArgs` already streams lines, so the plumbing exists. Low value next to what is done. |
 | B7 | **Interactive priority over the CLI gate.** | §9 wants the browser's requests served ahead of sync's. Not built because the semaphore is held per *invocation* (~3.5s), so the worst case is already a short wait. Revisit only if that proves annoying in practice. |
 
 ### Verification gaps
 
 | # | Item | Why it was deferred, and what to do |
 |---|---|---|
-| B8 | **The UI click-through last mile.** | The Avalonia layer itself — XAML bindings, the dialogs' own controls, the `StorageProvider` folder picker — has never been operated. Synthetic input reaches nothing in this machine's Wayland session (neither pointer nor keyboard; verified, see F1's entry). The promising route is installing `xvfb` and running the app headless, where XTest works normally; that needs `sudo`. Everything behind the dialogs is covered by `RealCliSyncPanelTests`. |
+| B8 | **The UI click-through last mile.** | Narrower than when this was written: `tests/MyPersonalDrive.UiTests` now lays out the real window headless, including the Sync page with pairs in it. What has still never been operated is the add-pair dialog's own controls and the `StorageProvider` folder picker. Synthetic input reaches nothing in this machine's Wayland session (neither pointer nor keyboard; verified, see F1's entry). The promising route is installing `xvfb` and running the app headless, where XTest works normally; that needs `sudo`. Everything behind the dialogs is covered by `RealCliSyncPanelTests`. |
 | B9 | **Appendix A #13: quota, rate limits, max file size.** | No safe way to trigger them against a real personal account. `CliErrorClassifier` already has a `Quota` rule waiting for real message text; revisit if a real run surfaces one. |
 | B10 | **Appendix A #10: quota and network error wording.** | Same reason. Auth and not-found are verified; these two are still guesses. |
 
@@ -1767,10 +1783,14 @@ trashed and permanently deleted. Full evidence is in that plan's Appendix A.
   `Skipped: 1 items`, exit 0. The upload help says so too ("Files with the same content are
   automatically skipped").
 - **Proton Docs/Sheets are not downloadable, and the skip is silent.** They list as
-  `type: "file"` with `mediaType: "application/vnd.proton.sheet"` (the help also names Docs) and
-  **no `activeRevision`**. `download` prints `Skipped: 1 items - <name> (<uid>)` and exits **0**,
-  writing nothing. `ProtonDriveService` doesn't recognize this `mediaType` today, so such a node
-  reaches sync as an ordinary file with no size, hash or claimed modified time.
+  `type: "file"` with `mediaType: "application/vnd.proton.sheet"` (the help also names Docs). Their
+  `activeRevision` is bare (the #1a shape) and has **no `claimedSize`, no
+  `claimedModificationTime` and no `claimedDigests.sha1`**, only `storageSize: 0` and
+  `sha1Verified: false`. *Corrected 2026-12-01: the first write-up said "no `activeRevision`", an
+  artifact of the capture script reading only the wrapped `value` form.* `download` prints
+  `Skipped: 1 items - <name> (<uid>)` and exits **0**, writing nothing. Such a node reached sync as an
+  ordinary file with no size, hash or claimed modified time; fixed by B11, which keys on the
+  `mediaType`.
 - **Names Windows forbids are accepted:** `a:b.txt`, `q?.txt`, `star*.txt`, `lt<gt>.txt`,
   `pipe|.txt`, `quote".txt`, `trail.` and `back\slash.txt` all uploaded and listed back unchanged.
 

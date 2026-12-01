@@ -427,7 +427,7 @@ public sealed class SyncExecutor
                 NodeSkipReason.UnmappableName => StringKeys.Sync.SkipUnmappableName,
                 NodeSkipReason.CaseCollision => StringKeys.Sync.SkipCaseCollision,
                 NodeSkipReason.DuplicateName => StringKeys.Sync.SkipDuplicateName,
-                NodeSkipReason.GoogleNativeFile => StringKeys.Sync.SkipGoogleNativeFile,
+                NodeSkipReason.RemoteOnlyDocument => StringKeys.Sync.SkipRemoteOnlyDocument,
                 _ => StringKeys.Sync.SkipUnspecified,
             },
             skip.Name);

@@ -935,7 +935,8 @@ for flagging a Google-native file (Docs/Sheets/Slides/…, no binary content or 
 §8.4): `ListFolderAsync` still returns them (so a plain folder *browse* still shows them) but marks
 them, and `RemoteScanner` skips a marked item during a *sync* scan the same way it already skips an
 unmappable name. `Services/Sync/RemoteScanner.cs`'s `NodeSkipReason` gained two values —
-`GoogleNativeFile` (for the above) and `DuplicateName` (for two Drive siblings sharing an exact
+`GoogleNativeFile` (for the above; renamed `RemoteOnlyDocument` on 2026-12-01 once Proton
+Docs/Sheets used it too, [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) B11) and `DuplicateName` (for two Drive siblings sharing an exact
 name, §8.2) — and its sibling-collision filter (`DropCaseCollisions`, renamed `DropNameCollisions`)
 now also fires when `Paths.AllowsDuplicateNamesInSameParent` is true, not only when `Comparison`
 is case-insensitive; the same exact-duplicate-name group it already detected via

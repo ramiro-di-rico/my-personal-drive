@@ -88,6 +88,64 @@ public class ProtonDriveServiceListingTests
         }
         """;
 
+    /// <summary>
+    /// A Proton Sheet, from `filesystem list --json /my-files` on 2026-12-01 (cli-drive@0.9.0),
+    /// with the name and uids scrubbed and the fields the parser does not read trimmed. The
+    /// `activeRevision` is bare and has no claimedSize, claimedModificationTime or sha1; the CLI's
+    /// `download` skips such a node and exits 0 (docs/PLAN-LOCAL-SYNC.md Appendix A #17).
+    /// </summary>
+    private const string RealProtonSheetEntry = """
+        {
+          "uid": "rHChrZ...~sheet==",
+          "parentUid": "rHChrZ...~ZWOKjf==",
+          "name": { "ok": true, "value": "Budget" },
+          "ownedBy": { "email": "ramiro.di.rico@proton.me" },
+          "type": "file",
+          "mediaType": "application/vnd.proton.sheet",
+          "isShared": true,
+          "creationTime": "2026-01-11T17:33:46.000Z",
+          "modificationTime": "2026-09-04T16:36:53.000Z",
+          "totalStorageSize": 14621,
+          "activeRevision": {
+            "uid": "rHChrZ...~sheet==~rev==",
+            "state": "active",
+            "creationTime": "2026-01-11T17:33:46.000Z",
+            "storageSize": 0,
+            "isImported": false,
+            "claimedDigests": { "sha1Verified": false }
+          }
+        }
+        """;
+
+    [Fact]
+    public async Task RealProtonSheetEntry_IsARemoteOnlyDocument_WithNoSizeOrHash()
+    {
+        var executor = new FakeCliExecutor();
+        executor.EnqueueOutput($"[{RealProtonSheetEntry}]");
+        var service = new ProtonDriveService(executor);
+
+        var item = Assert.Single(await service.LoadFolderAsync("/my-files"));
+
+        Assert.Equal("Budget", item.Name);
+        Assert.False(item.IsFolder);
+        Assert.True(item.IsRemoteOnlyDocument);
+        Assert.Null(item.Size);
+        Assert.Null(item.ContentHash);
+    }
+
+    [Fact]
+    public async Task OrdinaryFilesAndFolders_AreNotRemoteOnlyDocuments()
+    {
+        var executor = new FakeCliExecutor();
+        executor.EnqueueOutput($"[{RealFolderEntry}, {RealFileEntry}, {RealFileEntryWithBareRevision}]");
+        var service = new ProtonDriveService(executor);
+
+        var items = await service.LoadFolderAsync("/my-files");
+
+        Assert.Equal(3, items.Count);
+        Assert.All(items, item => Assert.False(item.IsRemoteOnlyDocument));
+    }
+
     [Fact]
     public async Task EmptyJsonArray_IsAnEmptyFolder_NotAParseFailure()
     {

@@ -194,7 +194,7 @@ public sealed class DriveNodeViewModel : ObservableObject
 
     /// <summary>Explains a disabled "Download" button/menu entry the same way <see cref="ShareLinkTooltip"/> does.</summary>
     public string DownloadTooltip => Item.IsRemoteOnlyDocument
-        ? Loc.T(StringKeys.Node.DownloadGoogleDoc)
+        ? Loc.T(StringKeys.Node.DownloadRemoteOnlyDocument)
         : Loc.T(StringKeys.Node.DownloadTooltip);
 
     /// <summary>

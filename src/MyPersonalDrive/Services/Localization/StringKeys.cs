@@ -116,7 +116,7 @@ public static class StringKeys
     /// <summary>A listing row’s own affordances and the tooltips explaining a disabled one.</summary>
     public static class Node
     {
-        public const string DownloadGoogleDoc = "node.download.googledoc";
+        public const string DownloadRemoteOnlyDocument = "node.download.remoteonlydocument";
         public const string DownloadTooltip = "node.download.tooltip";
         public const string MoveTooltip = "node.move.tooltip";
         public const string MoveUnsupported = "node.move.unsupported";
@@ -520,7 +520,7 @@ public static class StringKeys
         public const string ShowLabel = "sync.show.label";
         public const string SkipCaseCollision = "sync.skip.casecollision";
         public const string SkipDuplicateName = "sync.skip.duplicatename";
-        public const string SkipGoogleNativeFile = "sync.skip.googlenativefile";
+        public const string SkipRemoteOnlyDocument = "sync.skip.remoteonlydocument";
         public const string SkipUnmappableName = "sync.skip.unmappablename";
         public const string SkipUnspecified = "sync.skip.unspecified";
         public const string StatusError = "sync.status.error";

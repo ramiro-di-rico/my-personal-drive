@@ -278,14 +278,42 @@ public class RemoteScannerTests
         Assert.Single(executor.Calls);
     }
 
+    [Fact]
+    public async Task AProtonSheet_IsSkippedAndReportedAsARemoteOnlyDocument_NotPlannedForDownload()
+    {
+        // Same shape as the real capture in ProtonDriveServiceListingTests.RealProtonSheetEntry:
+        // a bare activeRevision with no claimedSize, claimedModificationTime or sha1
+        // (docs/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, it reached the reconciler as a file
+        // and every run failed on the download the CLI silently skipped.
+        const string sheet = """
+            {
+              "uid": "u-sheet", "parentUid": "parent",
+              "name": { "ok": true, "value": "Budget" },
+              "type": "file", "mediaType": "application/vnd.proton.sheet", "isShared": false,
+              "modificationTime": "2026-09-04T16:36:53.000Z",
+              "activeRevision": { "state": "active", "storageSize": 0, "claimedDigests": { "sha1Verified": false } }
+            }
+            """;
+        var executor = new FakeCliExecutor();
+        executor.RespondForPath("/my-files/Docs", $"[{FileJson("u1", "a.txt", 10, "2026-01-01T00:00:00.000Z", "hash-a")}, {sheet}]");
+        var scanner = new RemoteScanner(new ProtonDriveProvider(new ProtonDriveService(executor)));
+        var skipped = new List<NodeSkip>();
+        scanner.NodeSkipped += (_, skip) => skipped.Add(skip);
+
+        var result = await scanner.ScanAsync("/my-files/Docs", new PathMapper("/my-files/Docs", "/home/user/Docs"), new ExclusionMatcher());
+
+        Assert.Equal(["a.txt"], result.Keys);
+        Assert.Equal(new NodeSkip("Budget", NodeSkipReason.RemoteOnlyDocument), Assert.Single(skipped));
+    }
+
     // ---- Google Drive-shaped providers (docs/PLAN-CLOUD-PROVIDERS.md §8.2/G2, P10) ----
-    // Neither Proton nor a case-insensitive decorator can produce a remote-only-document item or a
-    // provider whose AllowsDuplicateNamesInSameParent is true, so these use a minimal fake
+    // Neither Proton nor a case-insensitive decorator can produce a provider whose
+    // AllowsDuplicateNamesInSameParent is true, so these use a minimal fake
     // ICloudDriveProvider that returns canned DriveItems directly, the same "smallest fake that
     // exercises the real code path" shape DeltaRemoteScannerTests' own FakeCloudDriveProvider uses.
 
     [Fact]
-    public async Task ARemoteOnlyDocument_IsSkippedAndReportedAsGoogleNativeFile()
+    public async Task ARemoteOnlyDocument_IsSkippedAndReportedAsRemoteOnlyDocument()
     {
         var provider = new FakeItemsProvider();
         provider.RespondForPath("/Docs",
@@ -302,7 +330,7 @@ public class RemoteScannerTests
         Assert.Equal(["ok.txt"], result.Keys);
         var skip = Assert.Single(skipped);
         Assert.Equal("Quarterly Plan", skip.Name);
-        Assert.Equal(NodeSkipReason.GoogleNativeFile, skip.Reason);
+        Assert.Equal(NodeSkipReason.RemoteOnlyDocument, skip.Reason);
     }
 
     [Fact]
@@ -345,7 +373,7 @@ public class RemoteScannerTests
         Assert.Equal(new HashSet<string> { "a.txt", "b.txt" }, result.Keys.ToHashSet());
     }
 
-    /// <summary>A minimal <see cref="ICloudDriveProvider"/> that returns canned <see cref="DriveItem"/> lists directly — the only way to exercise <see cref="DriveItem.IsRemoteOnlyDocument"/> and <see cref="IProviderPathSyntax.AllowsDuplicateNamesInSameParent"/>, neither of which Proton's real parsing pipeline can ever produce.</summary>
+    /// <summary>A minimal <see cref="ICloudDriveProvider"/> that returns canned <see cref="DriveItem"/> lists directly — the only way to exercise <see cref="IProviderPathSyntax.AllowsDuplicateNamesInSameParent"/>, which Proton's real parsing pipeline can never produce, and a remote-only document without going through a provider's own listing parser.</summary>
     private sealed class FakeItemsProvider(bool allowsDuplicateNames = false) : ICloudDriveProvider
     {
         private readonly Dictionary<string, IReadOnlyList<DriveItem>> _responses = new(StringComparer.Ordinal);

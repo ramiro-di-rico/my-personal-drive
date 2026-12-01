@@ -20,7 +20,10 @@
   They changed T1 (stamping the modified time and skipping documents become required steps), T3
   (the baseline keeps a fingerprint for *each* side) and the order of T4 (streaming can never
   apply to Proton).
-- [ ] **T1 — The relay: move one file from provider A to provider B** — not started.
+- [ ] **T1 — The relay: move one file from provider A to provider B** — not started. Of the
+  T1.0 prerequisites (§2.6), the first is done: Proton Docs/Sheets are flagged as remote-only
+  documents (PLAN-LOCAL-SYNC.md B11, 2026-12-01). The OneDrive modified-time fix and the
+  `CanSetRemoteModificationTime` decision are still open.
 - [ ] **T2 — "Copy to another drive" (one-time)** — not started; needs T1.
 - [ ] **T3 — Persistent drive-to-drive pairs, one-way** — not started; needs T1, and is easier
   once T2 has run against real data.
@@ -94,7 +97,7 @@ The questions and their answers. Evidence is in Appendix A.
 | A4 | Does re-uploading identical content to Proton do anything? | **Skipped**, even with `-f replace`; exit 0, `Skipped: 1 items` | Re-running a relay into Proton is cheap on the upload side and idempotent |
 | A5 | Do OneDrive and Google keep the modified time on upload? | **Google: yes** (`GoogleDriveOperations` sends `modifiedTime` from the local file). **OneDrive: no**. Neither the small `PUT …/content` nor `createUploadSession` sends `fileSystemInfo` (code reading; not tested live) | T1 needs OneDrive to send `fileSystemInfo` (in the upload-session `item`, and a `PATCH` after a small `PUT`). `CanSetRemoteModificationTime` is declared on every provider and read by nothing |
 | A6 | How expensive is a Proton call? | Upload of 13 B: 4.1 s; download of 13 B: 6.5 s, cold start dominated (PLAN-LOCAL-SYNC #11a). Per-process `XDG_CACHE_HOME` isolation already lets 8 run safely (#16) | Batch by folder; relay concurrency follows `MaxRecommendedConcurrency` |
-| A7 | What happens to Proton Docs/Sheets? | Listed as `type: file`, `mediaType: application/vnd.proton.sheet` (or `.doc`), **no `activeRevision`** (no size, no hash). `download` skips them with **exit 0** and `Skipped: 1 items` | They must be flagged `IsRemoteOnlyDocument` like Google-native files, otherwise a relay "succeeds" at downloading nothing and then fails to upload. **Today nothing flags them**, which probably also affects existing remote→local sync pairs |
+| A7 | What happens to Proton Docs/Sheets? | Listed as `type: file`, `mediaType: application/vnd.proton.sheet` (or `.doc`), with an `activeRevision` that carries **no size, no modified time and no hash**. `download` skips them with **exit 0** and `Skipped: 1 items` | They must be flagged `IsRemoteOnlyDocument` like Google-native files, otherwise a relay "succeeds" at downloading nothing and then fails to upload. Nothing flagged them, and existing sync pairs failed on them every run. **Fixed** as PLAN-LOCAL-SYNC.md B11 |
 | A8 | Which names cross providers safely? | Proton accepts `: ? * < > \| " \` and a trailing `.` (all uploaded fine). OneDrive rejects all of those, leading/trailing spaces, `~$…` and reserved names, and is case-insensitive (`OneDrivePathSyntax`). Google accepts anything but `/` and **allows duplicate names in one folder** (`GoogleDrivePathSyntax`) | Destination name check up front, with skip-and-report (§2.5) |
 
 Still **not verified** (carried into the phases that need them):
@@ -168,13 +171,12 @@ to stay stable across re-runs (T3), and isn't in T1.
 
 ### 2.6 T1.0 — prerequisite fixes found in T0
 
-- **Flag Proton Docs/Sheets as `IsRemoteOnlyDocument`** in the Proton listing parser, keyed on
-  `mediaType` `application/vnd.proton.*` and no `activeRevision` (A7). This is worth checking
-  separately against existing remote→local pairs, which probably re-plan a no-op download of each
-  such file every run.
-- **OneDrive upload sends `fileSystemInfo.lastModifiedDateTime`** (A5), so OneDrive destinations
+- [x] **Flag Proton Docs/Sheets as `IsRemoteOnlyDocument`** in the Proton listing parser, keyed on
+  `mediaType` `application/vnd.proton.*` (A7). Done as PLAN-LOCAL-SYNC.md B11: existing sync pairs
+  were failing on every such file each run (`CliDownloadMissing`).
+- [ ] **OneDrive upload sends `fileSystemInfo.lastModifiedDateTime`** (A5), so OneDrive destinations
   keep the source's modified time.
-- **`CanSetRemoteModificationTime`**: make it mean "an upload keeps the source modified time"
+- [ ] **`CanSetRemoteModificationTime`**: make it mean "an upload keeps the source modified time"
   (true for all three once A5 lands; Proton does it through the staged file's modified time, A2),
   or delete it. A capability nothing reads is a trap.
 
@@ -343,9 +345,12 @@ Consistent with PLAN-LOCAL-SYNC #11a's start-up cost. `ProtonDriveCliExecutor` a
 process its own `XDG_CACHE_HOME`, which #16 measured at 0 failures in 64 calls, 8-way.
 
 **A7 — a Proton Sheet in `/my-files`:** `type: "file"`, `mediaType: "application/vnd.proton.sheet"`,
-`activeRevision` absent. `filesystem download -f skip -d merge <sheet> <folder>` printed
-`Downloaded: 0 items (0 B)`, `Skipped: 1 items - <name> (<uid>)`, exit 0, and wrote nothing. The app
-has no reference to `vnd.proton` and never sets `IsRemoteOnlyDocument` for Proton nodes.
+and a bare `activeRevision` with `storageSize: 0`, `claimedDigests: { sha1Verified: false }` and no
+`claimedSize` or `claimedModificationTime`. (Corrected 2026-12-01; the first capture script read
+only the wrapped `{ ok, value }` form and reported the revision as absent.) `filesystem download -f skip -d merge <sheet> <folder>` printed
+`Downloaded: 0 items (0 B)`, `Skipped: 1 items - <name> (<uid>)`, exit 0, and wrote nothing. At the
+time, the app had no reference to `vnd.proton` and never set `IsRemoteOnlyDocument` for Proton
+nodes; B11 fixed that.
 
 **A8 — names.** Eight local files named `a:b.txt`, `q?.txt`, `star*.txt`, `lt<gt>.txt`,
 `pipe|.txt`, `quote".txt`, `trail.`, `back\slash.txt` were uploaded as a folder; all came back from

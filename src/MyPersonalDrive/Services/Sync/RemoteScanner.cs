@@ -25,9 +25,10 @@ public enum NodeSkipReason
     /// <summary>
     /// A remote-only node with no binary content to sync against — a Google-native file (Docs,
     /// Sheets, Slides, Forms, Drawings), which has no checksum at all
-    /// (docs/PLAN-CLOUD-PROVIDERS.md §8.4/G4). See <see cref="Models.DriveItem.IsRemoteOnlyDocument"/>.
+    /// (docs/PLAN-CLOUD-PROVIDERS.md §8.4/G4), or a Proton Doc/Sheet, which the CLI's `download`
+    /// skips (docs/PLAN-LOCAL-SYNC.md Appendix A #17). See <see cref="Models.DriveItem.IsRemoteOnlyDocument"/>.
     /// </summary>
-    GoogleNativeFile
+    RemoteOnlyDocument
 }
 
 /// <summary>The node <see cref="IRemoteScanner.NodeSkipped"/> reports, and why.</summary>
@@ -115,13 +116,13 @@ public sealed class RemoteScanner : IRemoteScanner
                 return false;
             }
 
-            // A Google-native file (Docs/Sheets/Slides/...) has no binary content and therefore no
-            // checksum to sync against at all — treated as a skip, same as an unmappable name,
+            // A Google-native file (Docs/Sheets/Slides/...) or a Proton Doc/Sheet has no binary
+            // content and therefore no checksum to sync against at all — treated as a skip, same as an unmappable name,
             // rather than attempting an export-to-binary conversion (docs/PLAN-CLOUD-PROVIDERS.md
             // §8.4/G4, explicitly deferred past P10).
             if (item.IsRemoteOnlyDocument)
             {
-                NodeSkipped?.Invoke(this, new NodeSkip(item.Name, NodeSkipReason.GoogleNativeFile));
+                NodeSkipped?.Invoke(this, new NodeSkip(item.Name, NodeSkipReason.RemoteOnlyDocument));
                 return false;
             }
 

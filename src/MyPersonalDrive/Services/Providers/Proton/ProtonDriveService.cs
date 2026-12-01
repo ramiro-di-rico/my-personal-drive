@@ -339,6 +339,16 @@ public sealed class ProtonDriveService
         modifiedAt ??= ReadPlainDateTimeOffset(entry, "folder", "claimedModificationTime")
             ?? ReadPlainDateTimeOffset(entry, "modificationTime");
 
+        // A Proton Doc or Sheet is listed as an ordinary `file` whose activeRevision carries no
+        // claimedSize, claimedModificationTime or sha1, and `filesystem download` skips it while
+        // still exiting 0 (docs/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, a sync pair planned a
+        // download for it on every run and failed when no file appeared. The media type is the one
+        // signal that names it; only `application/vnd.proton.sheet` has been observed, and the
+        // CLI's help names Docs too, hence the prefix.
+        var isRemoteOnlyDocument = !isFolder
+            && ReadPlainString(entry, "mediaType") is { } mediaType
+            && mediaType.StartsWith("application/vnd.proton.", StringComparison.OrdinalIgnoreCase);
+
         item = new DriveItem(
             Path: path,
             Name: name,
@@ -348,7 +358,8 @@ public sealed class ProtonDriveService
             Owner: owner,
             IsShared: isShared,
             NodeId: nodeId,
-            ContentHash: contentHash);
+            ContentHash: contentHash,
+            IsRemoteOnlyDocument: isRemoteOnlyDocument);
 
         return !string.IsNullOrWhiteSpace(item.Name);
     }

@@ -13,10 +13,12 @@ namespace MyPersonalDrive.Models;
 /// </summary>
 /// <param name="IsRemoteOnlyDocument">
 /// True for a remote-only node with no binary content the local side could ever sync against —
-/// today this means a Google-native file (Docs/Sheets/Slides/Forms/Drawings), which has no
-/// checksum at all (docs/PLAN-CLOUD-PROVIDERS.md §8.4/G4). <see cref="Sync.RemoteScanner"/>
-/// treats a node with this set the same way it treats an unmappable name: skipped and reported
-/// (<see cref="Sync.NodeSkipReason.GoogleNativeFile"/>), never silently dropped or attempted.
+/// a Google-native file (Docs/Sheets/Slides/Forms/Drawings), which has no checksum at all
+/// (docs/PLAN-CLOUD-PROVIDERS.md §8.4/G4), or a Proton Doc/Sheet, which the CLI lists as a file
+/// with no size or hash and its `download` skips (docs/PLAN-LOCAL-SYNC.md Appendix A #17).
+/// <see cref="Sync.RemoteScanner"/> treats a node with this set the same way it treats an
+/// unmappable name: skipped and reported (<see cref="Sync.NodeSkipReason.RemoteOnlyDocument"/>),
+/// never silently dropped or attempted.
 /// </param>
 public sealed record DriveItem(
     string Path,

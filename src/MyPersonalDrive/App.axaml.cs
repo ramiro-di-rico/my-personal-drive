@@ -8,6 +8,7 @@ using MyPersonalDrive.Services.Providers;
 using MyPersonalDrive.Services.Providers.OneDrive;
 using MyPersonalDrive.Services.Providers.Proton;
 using MyPersonalDrive.Services.Sync;
+using MyPersonalDrive.Services.Transfer;
 using MyPersonalDrive.ViewModels;
 using MyPersonalDrive.ViewModels.Sync;
 using MyPersonalDrive.Views;
@@ -28,6 +29,9 @@ public partial class App : Application
             // Before any ViewModel is constructed, so the first labels they compute are already in
             // the right language (docs/PLAN-I18N.md §2.5).
             Localizer.Instance.SetLanguage(startupSettings.LanguageOrDefault());
+            // Anything still staged is from a drive-to-drive relay that crashed mid-batch; every
+            // file there can be downloaded again (docs/PLAN-CLOUD-TRANSFER.md §2.4).
+            new RelayStaging(settings.BaseFolder).CleanUpLeftovers();
             var catalog = new ProviderCatalog();
 
             // P7 Phase A (docs/PLAN-CLOUD-PROVIDERS.md): a session per provider *type*, not just
@@ -159,16 +163,9 @@ public partial class App : Application
         // Which hasher/algorithm-tag pair matches this provider's own Capabilities.RemoteHash —
         // SyncExecutor's own default (Sha1ContentHasher) is only correct for Proton
         // (docs/PLAN-CLOUD-PROVIDERS.md P3/P6/P10, and SyncExecutor's own doc comment on `hasher`).
-        // A two-way `? :` here used to silently fall through Google Drive's Sha256 capability to
-        // Sha1ContentHasher — a real latent bug (R2): the resulting hash would never match Drive's
-        // real sha256Checksum, making every file look remotely-changed forever. A real multi-branch
-        // switch makes that mismatch impossible to reintroduce silently for a future algorithm too.
-        var hasher = provider.Capabilities.RemoteHash switch
-        {
-            RemoteHashAlgorithm.QuickXor => (IContentHasher)new QuickXorHasher(),
-            RemoteHashAlgorithm.Sha256 => new Sha256ContentHasher(),
-            _ => new Sha1ContentHasher(),
-        };
+        // ContentHashers holds the switch that keeps Google Drive's Sha256 from falling through to
+        // SHA-1 (R2); a provider reporting no hash keeps the old Sha1 default.
+        var hasher = ContentHashers.For(provider.Capabilities.RemoteHash) ?? new Sha1ContentHasher();
         // Delta-based scanning only for a provider whose backend actually supports it (P8) — Proton
         // has none, and stays on the full-walk RemoteScanner it always used.
         var deltaScanner = provider.Capabilities.SupportsDelta && provider.DeltaSource is not null

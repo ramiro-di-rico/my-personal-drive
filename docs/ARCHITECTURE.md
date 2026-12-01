@@ -109,6 +109,10 @@ src/MyPersonalDrive/
     Providers/
       ICloudDriveProvider.cs       # the facade every consumer talks to (see §5); exposes Paths
       IDriveOperations.cs / IDriveAuthenticator.cs / IRemoteViewInvalidator.cs / IProviderDiagnostics.cs
+                                    # IDriveOperations also has UploadBatchAsync/DownloadBatchAsync, one
+                                    # FileTransferResult per file (DriveBatch.PerFileAsync by default;
+                                    # Proton: one `--json` CLI call). PLAN-CLOUD-TRANSFER.md §2.3
+      ContentHashers.cs            # RemoteHashAlgorithm -> IContentHasher, the one mapping
       IProviderPathSyntax.cs       # Combine / IsRemoteNameMappableLocally / Comparison
       IContentHasher.cs / Sha1ContentHasher.cs
       ProviderCapabilities.cs / ProviderId.cs
@@ -123,6 +127,9 @@ src/MyPersonalDrive/
         ProtonDriveCliExecutor.cs / IProtonDriveCliExecutor.cs
         CliCommandEventArgs.cs     # Started / Output / Finished — Proton-internal, CLI-shaped
         CliErrorClassifier.cs, CliReleaseFeed.cs, CliUpdateInstaller.cs, CliPlatformKey.cs, CliVersionComparer.cs
+    Transfer/                      # drive-to-drive relay, PLAN-CLOUD-TRANSFER.md T1 (no UI yet)
+      CloudFileRelay.cs            # download -> verify hash -> stamp mtime -> upload -> confirm, in batches
+      RelayStaging.cs              # <app folder>/relay-staging; free-space check; startup cleanup
     DriveCacheService.cs           # SQLite cache of listings
     AppSettings.cs / AppSettingsService.cs / AppJsonContext.cs
     LocalFileSystemService.cs      # local pane's only filesystem access (read-only browsing)

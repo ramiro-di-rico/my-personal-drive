@@ -81,6 +81,13 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     Task IDriveOperations.UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, CancellationToken cancellationToken)
         => _service.UploadFilesAsync(localPaths, parentPath, strategy, cancellationToken);
 
+    /// <summary>One CLI process for the whole batch instead of the default one per file — the process start is Proton's cost (docs/PLAN-CLOUD-TRANSFER.md A6).</summary>
+    Task<IReadOnlyList<FileTransferResult>> IDriveOperations.UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, CancellationToken cancellationToken)
+        => _service.UploadBatchAsync(localPaths, parentPath, strategy, cancellationToken);
+
+    Task<IReadOnlyList<FileTransferResult>> IDriveOperations.DownloadBatchAsync(IReadOnlyList<string> paths, string localFolder, CancellationToken cancellationToken)
+        => _service.DownloadBatchAsync(paths, localFolder, cancellationToken);
+
     Task IDriveOperations.TrashItemAsync(string path, CancellationToken cancellationToken)
         => _service.TrashItemAsync(path, cancellationToken);
 

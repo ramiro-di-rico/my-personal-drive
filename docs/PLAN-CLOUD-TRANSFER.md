@@ -21,11 +21,30 @@
   They changed T1 (stamping the modified time and skipping documents become required steps), T3
   (the baseline keeps a fingerprint for *each* side) and the order of T4 (streaming can never
   apply to Proton).
-- [ ] **T1 — The relay: move one file from provider A to provider B** — not started. The T1.0
-  prerequisites (§2.6) are all done (2026-12-01): Proton Docs/Sheets are flagged as remote-only
-  documents (PLAN-LOCAL-SYNC.md B11); OneDrive uploads keep the modified time, verified live, which
-  also turned up and fixed a broken OneDrive chunked upload; the capability is now
-  `UploadKeepsModificationTime`, true for all three providers.
+- [x] **T1 — The relay: move one file from provider A to provider B** — done 2026-12-01, service
+  code only (no UI yet). The T1.0 prerequisites (§2.6) landed first: Proton Docs/Sheets are flagged
+  as remote-only documents (PLAN-LOCAL-SYNC.md B11); OneDrive uploads keep the modified time,
+  verified live, which also turned up and fixed a broken OneDrive chunked upload; the capability is
+  now `UploadKeepsModificationTime`, true for all three providers. Then:
+  - `IDriveOperations.UploadBatchAsync`/`DownloadBatchAsync` return a `FileTransferResult` per
+    file. Their default (`DriveBatch.PerFileAsync`) calls the single-file methods one at a time;
+    Proton overrides both with one `--json` CLI call and the §2.3 fallback. `UploadFilesAsync` is
+    unchanged (see §2.3 for why this is a second method, not a new return type).
+  - `Services/Transfer/CloudFileRelay` runs §2.2's steps per batch, batches by count and bytes
+    (`RelayOptions`, defaults 32 files / 256 MiB), and runs batches in parallel up to the lower
+    `MaxRecommendedConcurrency`. Results are `Models/RelayFileResult` (Relayed / Skipped with a
+    `RelaySkipReason` / Failed with the provider's error, plus the destination hash for T3).
+  - `Services/Transfer/RelayStaging`: `<app folder>/relay-staging/<batch>/`, a free-space check
+    before any download (`error.relay.notenoughspace` in en/es/it), and `CleanUpLeftovers()`, which
+    `App.axaml.cs` already calls at startup.
+  - `ContentHashers.For(algorithm)` is the one algorithm → hasher mapping, now shared with the
+    composition root.
+  - Google Drive's path→id cache and OneDrive's target-id cache became `ConcurrentDictionary`:
+    parallel batches write them from several threads, and a plain `Dictionary` can corrupt.
+  - Tests: `CloudFileRelayTests` (Google-shaped → OneDrive-shaped `FolderBackedDrive` fakes with the
+    real hashers and name rules), `ProtonDriveServiceBatchTests` (Appendix A #18's output shapes),
+    `DriveBatchTests`, `RelayStagingTests`. Live: `RealRelayTests` relays Proton → OneDrive and back,
+    including a 5 MiB file and a name OneDrive rejects, and passed against the real accounts.
 - [ ] **T2 — "Copy to another drive" (one-time)** — not started; needs T1.
 - [ ] **T3 — Persistent drive-to-drive pairs, one-way** — not started; needs T1, and is easier
   once T2 has run against real data.
@@ -161,6 +180,14 @@ How a Proton batch fails decides the rest (A9):
   OneDrive and Google can implement it as their existing loop with a try/catch per file. Its
   shape is T1's first design decision.
 
+  **Decided (as built):** two *new* methods, `UploadBatchAsync` and `DownloadBatchAsync`, rather
+  than changing `UploadFilesAsync` to return results. A changed return type would have kept every
+  caller compiling while silently turning a failed upload into a success for the ones that only
+  `await` it (the sync executor, the text editor's save). The new methods are default interface
+  methods over `DriveBatch.PerFileAsync`, so OneDrive, Google and every test fake needed no change.
+  They throw only for failures that would hit every file (`DriveBatch.IsPerFileFailure`: signed
+  out, offline, timeout, quota, throttled, busy).
+
 ### 2.4 Staging folder and disk use
 
 - Under the app's own data directory (next to `cache.db`), **not `/tmp`**, which is often tmpfs,
@@ -214,6 +241,10 @@ transfer console, with a final summary (copied / skipped with reason / failed).
 - No state is kept after the job. A re-run with "skip existing" is the resume mechanism. Into
   Proton even "replace" is cheap for unchanged files (A4), but it still re-downloads from the
   source.
+- **Wording to translate first.** `RelayFileResult.Error` holds either the provider's own text or
+  one of four English sentences `CloudFileRelay` writes itself (no file arrived, source hash
+  mismatch, not at the destination, destination copy differs). Before T2 shows them, those four
+  become `StringKeys` with en/es/it text, and `RelaySkipReason` gets a message per value.
 - MVVM per the `add-feature` skill: a view model with a constructor-injected relay, `AsyncCommand`
   with `onError`, and cancellation.
 

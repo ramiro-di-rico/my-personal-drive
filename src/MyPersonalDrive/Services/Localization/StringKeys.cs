@@ -815,6 +815,7 @@ public static class StringKeys
         public const string SyncVanishedBeforeMove = "error.sync.vanishedbeforemove";
         public const string SyncVanishedBeforeUpload = "error.sync.vanishedbeforeupload";
         public const string SyncWontOverwrite = "error.sync.wontoverwrite";
+        public const string RelayNotEnoughSpace = "error.relay.notenoughspace";
     }
 
     /// <summary>Why a sync pair was refused. The validator names the reason; these word it (docs/PLAN-I18N.md §9).</summary>

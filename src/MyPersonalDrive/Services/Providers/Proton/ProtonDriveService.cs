@@ -117,6 +117,17 @@ public sealed class ProtonDriveService
     public Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default)
         => _executor.ExecuteAsync(["filesystem", "download", path, localFolder], cancellationToken);
 
+    /// <summary>
+    /// One `filesystem download --json` for every path. See <see cref="RunBatchAsync"/> for how its
+    /// outcome is read; the failure names it reports are node names, so a path is matched by its
+    /// last segment, unescaped.
+    /// </summary>
+    public Task<IReadOnlyList<FileTransferResult>> DownloadBatchAsync(IReadOnlyList<string> paths, string localFolder, CancellationToken cancellationToken = default)
+    {
+        List<string> arguments = ["filesystem", "download", "--json", .. paths, localFolder];
+        return RunBatchAsync(arguments, paths, NodeNameOf, path => DownloadFileAsync(path, localFolder, cancellationToken), cancellationToken);
+    }
+
     public Task TrashItemAsync(string path, CancellationToken cancellationToken = default)
         => _executor.ExecuteAsync(["filesystem", "trash", path], cancellationToken);
 
@@ -163,8 +174,27 @@ public sealed class ProtonDriveService
     }
 
     public Task UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
+        => _executor.ExecuteAsync(UploadArguments(localPaths, parentPath, strategy, json: false), cancellationToken);
+
+    /// <summary>One `filesystem upload --json` for every file. See <see cref="RunBatchAsync"/>.</summary>
+    public Task<IReadOnlyList<FileTransferResult>> UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
+        => RunBatchAsync(
+            UploadArguments(localPaths, parentPath, strategy, json: true),
+            localPaths,
+            Path.GetFileName,
+            path => UploadFilesAsync([path], parentPath, strategy, cancellationToken),
+            cancellationToken);
+
+    private static List<string> UploadArguments(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, bool json)
     {
         var arguments = new List<string> { "filesystem", "upload" };
+        // `--json` only works after the subcommand; before the command group the CLI rejects it as
+        // `Command not found: --json filesystem` (docs/PLAN-LOCAL-SYNC.md Appendix A #18).
+        if (json)
+        {
+            arguments.Add("--json");
+        }
+
         // cli-drive 0.8.0 replaced the single `-c STRATEGY` flag this used to send with two
         // separate ones, `-f`/`--file-conflict-strategy` and `-d`/`--folder-conflict-strategy`,
         // and renamed "keep-both" to "rename" ("filesystem upload --help", verified against a
@@ -191,7 +221,125 @@ public sealed class ProtonDriveService
 
         arguments.AddRange(localPaths);
         arguments.Add(parentPath);
-        return _executor.ExecuteAsync(arguments, cancellationToken);
+        return arguments;
+    }
+
+    /// <summary>
+    /// Runs one multi-path transfer and turns its outcome into one result per input, per
+    /// docs/PLAN-LOCAL-SYNC.md Appendix A #18:
+    /// <list type="bullet">
+    /// <item>exit 0: every input succeeded (a skip of identical content included, which `--json`
+    /// only counts);</item>
+    /// <item>exit 1 with `failures[]` in the `--json` summary: those files failed, by name, and the
+    /// rest went through;</item>
+    /// <item>exit 1 with no named failure: the CLI stopped before transferring anything because one
+    /// path didn't resolve. Each input is then retried on its own call, so one bad path doesn't
+    /// sink the others.</item>
+    /// </list>
+    /// A failure that would hit every file (signed out, offline, …) is rethrown either way.
+    /// </summary>
+    private async Task<IReadOnlyList<FileTransferResult>> RunBatchAsync(
+        IReadOnlyList<string> arguments,
+        IReadOnlyList<string> inputs,
+        Func<string, string> nameOf,
+        Func<string, Task> transferOne,
+        CancellationToken cancellationToken)
+    {
+        IReadOnlyList<(string Name, string Error)> failures;
+        try
+        {
+            await _executor.ExecuteAsync(arguments, cancellationToken);
+            failures = [];
+        }
+        catch (DriveException ex) when (TryReadTransferFailures(ex.Stdout, out var named) && named.Count > 0)
+        {
+            failures = named;
+        }
+        catch (DriveException ex) when (DriveBatch.IsPerFileFailure(ex.Kind))
+        {
+            return inputs.Count == 1
+                ? [new FileTransferResult(inputs[0], ex.Message)]
+                : await DriveBatch.PerFileAsync(inputs, transferOne, cancellationToken);
+        }
+
+        var results = new List<FileTransferResult>(inputs.Count);
+        var matched = 0;
+        foreach (var input in inputs)
+        {
+            var name = nameOf(input);
+            var failure = failures.FirstOrDefault(f => string.Equals(f.Name, name, StringComparison.Ordinal));
+            if (failure.Name is not null)
+            {
+                matched++;
+            }
+
+            results.Add(new FileTransferResult(input, failure.Error));
+        }
+
+        // A failure whose name matches no input can't be pinned on one, and reporting the batch as
+        // all-but-that succeeded would be a guess. Retrying each on its own call gives the real answer.
+        return matched < failures.Count
+            ? await DriveBatch.PerFileAsync(inputs, transferOne, cancellationToken)
+            : results;
+    }
+
+    /// <summary>
+    /// Reads `failures[]` from a transfer's `--json` summary (Appendix A #18). The summary is the
+    /// first line of stdout that is a JSON object; a CLI crash can print its dump after it.
+    /// </summary>
+    private static bool TryReadTransferFailures(string stdout, out IReadOnlyList<(string Name, string Error)> failures)
+    {
+        failures = [];
+        foreach (var line in stdout.Split('\n'))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith('{'))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var document = JsonDocument.Parse(trimmed);
+                if (!document.RootElement.TryGetProperty("failures", out var array) || array.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+
+                var list = new List<(string Name, string Error)>();
+                foreach (var entry in array.EnumerateArray())
+                {
+                    var name = ReadPlainString(entry, "name");
+                    if (name is not null)
+                    {
+                        list.Add((name, ReadPlainString(entry, "error") ?? "Transfer failed."));
+                    }
+                }
+
+                failures = list;
+                return true;
+            }
+            catch (JsonException)
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The node name a remote path ends in, with the CLI's `\/` escape undone (see <see cref="CombinePath"/>).</summary>
+    private static string NodeNameOf(string path)
+    {
+        for (var i = path.Length - 1; i >= 0; i--)
+        {
+            if (path[i] == '/' && (i == 0 || path[i - 1] != '\\'))
+            {
+                return path[(i + 1)..].Replace("\\/", "/", StringComparison.Ordinal);
+            }
+        }
+
+        return path.Replace("\\/", "/", StringComparison.Ordinal);
     }
 
     /// <summary>

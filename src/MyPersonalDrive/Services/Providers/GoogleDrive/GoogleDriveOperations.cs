@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Json;
 using MyPersonalDrive.Models;
 
@@ -38,7 +39,9 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
     /// <see cref="DownloadFileAsync"/> only pays the segment-walk cost directly when nothing has
     /// visited that path yet. Ordinal: Drive paths are case-sensitive (<see cref="GoogleDrivePathSyntax.Comparison"/>).
     /// </summary>
-    private readonly Dictionary<string, string> _idCache = new(StringComparer.Ordinal) { ["/"] = RootId };
+    // Concurrent: a drive-to-drive relay runs batches in parallel against one instance
+    // (docs/PLAN-CLOUD-TRANSFER.md §2.3), and a plain Dictionary written from two threads can corrupt.
+    private readonly ConcurrentDictionary<string, string> _idCache = new(StringComparer.Ordinal) { ["/"] = RootId };
 
     public GoogleDriveOperations(GoogleDriveHttpClient http)
     {
@@ -300,7 +303,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
             () => new HttpRequestMessage(HttpMethod.Patch, url) { Content = JsonContent.Create(new GoogleDriveTrashRequest(), AppJsonContext.Default.GoogleDriveTrashRequest) },
             cancellationToken);
         response.Content.Dispose();
-        _idCache.Remove(NormalizePath(path));
+        _idCache.TryRemove(NormalizePath(path), out _);
     }
 
     public async Task RenameItemAsync(string path, string newName, CancellationToken cancellationToken = default)
@@ -314,7 +317,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
         response.Content.Dispose();
 
         var normalized = NormalizePath(path);
-        _idCache.Remove(normalized);
+        _idCache.TryRemove(normalized, out _);
         _idCache[_paths.Combine(ParentPathOf(normalized), newName)] = id;
     }
 
@@ -353,7 +356,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
             response.Content.Dispose();
 
             var normalized = NormalizePath(path);
-            _idCache.Remove(normalized);
+            _idCache.TryRemove(normalized, out _);
             _idCache[_paths.Combine(normalizedTargetPath, PathName(path))] = id;
         }
     }

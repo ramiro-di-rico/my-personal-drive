@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -26,7 +27,8 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
     private readonly OneDrivePathSyntax _paths = new();
 
     /// <summary>One GET per distinct target parent, cached per <see cref="OneDriveOperations"/> instance — <c>Capabilities.SupportsBatchMove = false</c>, so the caller already expects one request per item, not per target.</summary>
-    private readonly Dictionary<string, string> _targetIdCache = new(StringComparer.Ordinal);
+    /// <remarks>Concurrent for the same reason as Google Drive's id cache: a relay's batches run in parallel.</remarks>
+    private readonly ConcurrentDictionary<string, string> _targetIdCache = new(StringComparer.Ordinal);
 
     public OneDriveOperations(GraphHttpClient http)
     {

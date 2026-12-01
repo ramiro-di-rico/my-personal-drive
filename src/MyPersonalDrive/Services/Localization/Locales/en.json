@@ -240,6 +240,7 @@
   "error.sync.vanishedbeforemove": "'{0}' disappeared locally before it could be moved.",
   "error.sync.vanishedbeforeupload": "'{0}' disappeared locally before it could be uploaded.",
   "error.sync.wontoverwrite": "Not moving '{0}' over the existing file '{1}'.",
+  "error.relay.notenoughspace": "Copying needs {0} free on this computer to stage the files, but only {1} is free.",
   "explorer.back.tooltip": "Go back",
   "explorer.clearfilters": "Clear filters",
   "explorer.column.sortable.a11y": "{0}, click to sort",

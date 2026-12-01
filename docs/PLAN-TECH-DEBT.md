@@ -821,7 +821,9 @@ the same seam change [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) §2.3 make
 (Proton's `--json` gives `failures[]` by name). Doing it once, there, and then having the queue
 show "2 of 3 uploaded, locked.txt failed: permission denied" is cheaper than designing it twice.
 
-**Blocks.** Nothing. Do it right after T1 lands the per-file result type.
+**Blocks.** Nothing. Unblocked as of 2026-12-01: T1 added `IDriveOperations.UploadBatchAsync`, which
+returns a `FileTransferResult` per file (one `--json` call on Proton). The fix is to have
+`EnqueueUpload` call it and word the queue item from the results.
 
 ## 9. Out of scope here: TD-10, TD-11, TD-12
 

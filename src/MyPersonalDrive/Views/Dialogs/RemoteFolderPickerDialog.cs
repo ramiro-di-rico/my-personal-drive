@@ -29,7 +29,8 @@ public static class RemoteFolderPickerDialog
         Window owner,
         Func<string, CancellationToken, Task<IReadOnlyList<DriveItem>>> getChildren,
         string prompt,
-        string startPath)
+        string startPath,
+        string? title = null)
     {
         var currentPath = startPath;
         var pathHistory = new Stack<string>();
@@ -47,7 +48,7 @@ public static class RemoteFolderPickerDialog
 
         // The list takes whatever height the window has, so the buttons stay on the bottom edge.
         var dialog = DialogParts.Window(
-            Loc.T(StringKeys.Dialog.MoveTargetTitle),
+            title ?? Loc.T(StringKeys.Dialog.MoveTargetTitle),
             520,
             height: 520,
             DialogParts.Docked(

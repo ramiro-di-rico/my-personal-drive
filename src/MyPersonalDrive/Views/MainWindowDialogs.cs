@@ -46,6 +46,7 @@ internal sealed class MainWindowDialogs
             viewModel.ListRemoteFolderAsync,
             Loc.F(StringKeys.Dialog.MoveTargetPrompt, what),
             startPath);
+        viewModel.RequestCopyToDriveAsync = (what, destinations) => Dialogs.CopyToDriveDialog.ShowAsync(_window, what, destinations);
 
         viewModel.LocalExplorer.RequestConfirmationAsync = question => Dialogs.ConfirmDialog.ShowAsync(_window, question);
         viewModel.LocalExplorer.RequestRenameAsync = PromptForRenameAsync;

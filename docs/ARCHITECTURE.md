@@ -130,6 +130,7 @@ src/MyPersonalDrive/
     Transfer/                      # drive-to-drive relay, PLAN-CLOUD-TRANSFER.md T1 (no UI yet)
       CloudFileRelay.cs            # download -> verify hash -> stamp mtime -> upload -> confirm, in batches
       RelayStaging.cs              # <app folder>/relay-staging; free-space check; startup cleanup
+      DriveCopier.cs               # "Copy to another drive": folders top-down, files via the relay (T2)
     DriveCacheService.cs           # SQLite cache of listings
     AppSettings.cs / AppSettingsService.cs / AppJsonContext.cs
     LocalFileSystemService.cs      # local pane's only filesystem access (read-only browsing)

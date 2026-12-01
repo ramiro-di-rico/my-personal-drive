@@ -45,7 +45,33 @@
     real hashers and name rules), `ProtonDriveServiceBatchTests` (Appendix A #18's output shapes),
     `DriveBatchTests`, `RelayStagingTests`. Live: `RealRelayTests` relays Proton → OneDrive and back,
     including a 5 MiB file and a name OneDrive rejects, and passed against the real accounts.
-- [ ] **T2 — "Copy to another drive" (one-time)** — not started; needs T1.
+- [x] **T2 — "Copy to another drive" (one-time)** — done 2026-12-01, pending a manual click-through
+  (synthetic input doesn't reach the app on the dev machine, PLAN-LOCAL-SYNC.md B8).
+  - `Services/Transfer/DriveCopier` walks the selection folder by folder (depth first, not
+    `RemoteTreeWalker`: each level needs the destination folder its parent produced). A destination
+    folder of the same name is reused, so a re-run continues instead of creating a second tree
+    (Google would accept the duplicate). A folder whose name the destination rejects, two folders
+    that would merge there, or a file already sitting on the folder's name skip that folder and
+    everything in it. Each level's files go through `CloudFileRelay` in one call;
+    `DriveCopyProgress` counts files found and settled.
+  - `MainWindowViewModel.CopyItemsToDriveAsync` (`CopyToDriveSelectedCommand` for a selection,
+    `DriveNodeViewModel.CopyToDriveCommand` per row): offers every other account that settings say
+    is signed in, captures the source account up front, runs the whole copy as one
+    `TransferQueue.EnqueueCopy` item whose row shows "Copying n of m…", then reports done / partial
+    (up to five not-copied names with the reason in the banner, every one in the CLI log) /
+    cancelled / failed.
+  - `Views/Dialogs/CopyToDriveDialog`: drive, folder (through `RemoteFolderPickerDialog`, which
+    gained an optional title), and Skip (default) / Replace / Keep both, plus a note that files pass
+    through this computer. Menu entries next to "Move to…" in the list row, both tiles and the
+    Inspector's two menus, and a button in the Inspector's multi-select panel.
+  - The relay's own failure sentences and every skip reason are translated (en/es/it), done before
+    the UI as §3 required.
+  - Fixed on the way: `TransferQueueViewModel` caught only `InvalidOperationException`, so any other
+    failure left its item unsettled and the queue stuck for good. It now fails the item and moves on.
+  - Tests: `DriveCopierTests`, `MainWindowCopyToDriveTests` (both over `FolderBackedDrive`, so the
+    copy really happens), two `TransferQueueViewModelTests`, and `CopyToDriveDialogTests` in the UI
+    project (nothing past the dialog's edge in en/es/it; Copy and Cancel return the right thing).
+    The AOT build starts against the real configuration.
 - [ ] **T3 — Persistent drive-to-drive pairs, one-way** — not started; needs T1, and is easier
   once T2 has run against real data.
 - [ ] **T4 — Streaming relay for HTTP providers** — not started; optional, needs T1.
@@ -230,6 +256,9 @@ to stay stable across re-runs (T3), and isn't in T1.
 ---
 
 ## 3. T2 — "Copy to another drive" (one-time)
+
+*As built: see the T2 entry in Status. The tree walk ended up as a depth-first recursion in
+`DriveCopier`, not `RemoteTreeWalker`, and existing destination folders are reused.*
 
 A browser action on a selection: choose a destination account (any other signed-in provider) and
 folder. Walk the source tree with `RemoteTreeWalker`, create destination folders top-down

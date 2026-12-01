@@ -4,5 +4,8 @@ namespace MyPersonalDrive.Models;
 public enum TransferDirection
 {
     Upload,
-    Download
+    Download,
+
+    /// <summary>From one cloud provider to another, through a local staging folder (docs/PLAN-CLOUD-TRANSFER.md T2).</summary>
+    Copy
 }

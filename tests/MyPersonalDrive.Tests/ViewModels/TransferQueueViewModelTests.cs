@@ -9,6 +9,42 @@ namespace MyPersonalDrive.Tests.ViewModels;
 public class TransferQueueViewModelTests
 {
     [Fact]
+    public async Task EnqueueCopy_ShowsTheJobsOwnProgress_WhileItRuns()
+    {
+        var sut = new TransferQueueViewModel();
+        string? seenWhileRunning = null;
+
+        var settled = await sut.EnqueueCopy("Photos", "OneDrive: /Backup", (row, _) =>
+        {
+            row.ProgressText = "Copying 3 of 7…";
+            seenWhileRunning = row.StatusText;
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal("Copying 3 of 7…", seenWhileRunning);
+        Assert.Equal(TransferDirection.Copy, settled.Direction);
+        Assert.Equal(TransferStatus.Done, settled.Status);
+    }
+
+    /// <summary>
+    /// Only InvalidOperationException used to be caught: anything else escaped the runner, the item
+    /// never settled, and nothing queued after it ever ran. A copy can fail with an IOException
+    /// (no disk space to stage), so this is reachable.
+    /// </summary>
+    [Fact]
+    public async Task AJobFailingWithAnyException_FailsItsItem_AndTheQueueKeepsGoing()
+    {
+        var sut = new TransferQueueViewModel();
+
+        var failed = await sut.EnqueueCopy("Photos", "OneDrive: /", (_, _) => throw new IOException("disk full"));
+        var next = await sut.EnqueueCopy("Docs", "OneDrive: /", (_, _) => Task.CompletedTask);
+
+        Assert.Equal(TransferStatus.Failed, failed.Status);
+        Assert.IsType<IOException>(failed.Failure);
+        Assert.Equal(TransferStatus.Done, next.Status);
+    }
+
+    [Fact]
     public async Task EnqueueUpload_BatchesEveryPathIntoOneCall()
     {
         var ops = new FakeDriveOperations();

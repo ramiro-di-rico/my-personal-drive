@@ -48,6 +48,7 @@
                     IsEnabled="{Binding CanMove}"
                     ToolTip.Tip="{Binding MoveTooltip}"
                     ToolTip.ShowOnDisabled="True" />
+          <MenuItem Header="{Binding Loc[menu.copytodrive]}" Command="{Binding CopyToDriveCommand}" />
           <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
           <MenuItem Header="{Binding Loc[menu.download]}"
                     Command="{Binding DownloadCommand}"

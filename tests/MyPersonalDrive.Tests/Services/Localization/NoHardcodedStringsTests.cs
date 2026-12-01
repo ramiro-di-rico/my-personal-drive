@@ -401,6 +401,7 @@ public class NoHardcodedStringsTests
         or "quota.unknown"
         or "shell.brand"                  // product name
         or "status.download.itemerror"   // "{0}: {1}"
+        or "status.copytodrive.item"      // "{0} ({1})"
         or "sync.exec.progress"
         or "sync.failure.summary"
         or "sync.filter.label"

@@ -1,3 +1,5 @@
+using MyPersonalDrive.Services.Localization;
+
 namespace MyPersonalDrive.Models;
 
 /// <summary>What happened to one file a <c>Services.Transfer.CloudFileRelay</c> was given.</summary>
@@ -31,6 +33,10 @@ public enum RelaySkipReason
     AlreadyExists
 }
 
+/// <param name="Error">
+/// Why the file failed: the relay's own translated sentence, or the provider's text verbatim (a CLI
+/// or Graph message the app has no translation for). <see cref="LocalizedText.None"/> otherwise.
+/// </param>
 /// <param name="DestinationHash">
 /// The content hash of what was uploaded, in the destination's own algorithm, computed from the
 /// staged bytes. Null when the file wasn't relayed or the destination reports no hash. A
@@ -40,6 +46,6 @@ public sealed record RelayFileResult(
     DriveItem Source,
     RelayOutcome Outcome,
     RelaySkipReason SkipReason = RelaySkipReason.None,
-    string? Error = null,
+    LocalizedText Error = default,
     string? DestinationHash = null,
     RemoteHashAlgorithm DestinationHashAlgorithm = RemoteHashAlgorithm.None);

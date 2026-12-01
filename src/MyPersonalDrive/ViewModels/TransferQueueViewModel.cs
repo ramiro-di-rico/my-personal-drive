@@ -175,10 +175,21 @@ public sealed class TransferQueueViewModel : ObservableObject
         => Enqueue(TransferDirection.Download, item.Name, targetPath,
             ct => operations.DownloadFileAsync(item.Path, targetPath, ct));
 
-    private Task<TransferItemViewModel> Enqueue(TransferDirection direction, string sourceLabel, string targetLabel, Func<CancellationToken, Task> run)
+    /// <summary>
+    /// A drive-to-drive copy (docs/PLAN-CLOUD-TRANSFER.md T2). The job gets its own row so it can
+    /// report progress on it through <see cref="TransferItemViewModel.ProgressText"/>.
+    /// </summary>
+    public Task<TransferItemViewModel> EnqueueCopy(string sourceLabel, string targetLabel, Func<TransferItemViewModel, CancellationToken, Task> run)
+    {
+        TransferItemViewModel? row = null;
+        return Enqueue(TransferDirection.Copy, sourceLabel, targetLabel, ct => run(row!, ct), created => row = created);
+    }
+
+    private Task<TransferItemViewModel> Enqueue(TransferDirection direction, string sourceLabel, string targetLabel, Func<CancellationToken, Task> run, Action<TransferItemViewModel>? onCreated = null)
     {
         var cts = new CancellationTokenSource();
         var item = new TransferItemViewModel(direction, sourceLabel, targetLabel, cts);
+        onCreated?.Invoke(item);
         item.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(TransferItemViewModel.Status))
@@ -251,8 +262,12 @@ public sealed class TransferQueueViewModel : ObservableObject
             {
                 item.Status = TransferStatus.Cancelled;
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex)
             {
+                // Every failure, not only InvalidOperationException (DriveException's base): one
+                // that escaped here left the completion unset and _isProcessing true, so the item
+                // never settled and the queue stopped draining. A copy can fail with an IOException
+                // (no disk space to stage), which is what first hit it.
                 item.Failure = ex;
                 item.Status = TransferStatus.Failed;
                 item.ErrorMessage = ex.DescribeForUser().Render();

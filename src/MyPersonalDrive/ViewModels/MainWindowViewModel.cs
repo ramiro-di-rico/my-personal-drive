@@ -8,6 +8,7 @@ using MyPersonalDrive.Services;
 using MyPersonalDrive.Services.Localization;
 using MyPersonalDrive.Services.Providers;
 using MyPersonalDrive.Services.Sync;
+using MyPersonalDrive.Services.Transfer;
 using MyPersonalDrive.Services.Providers.Proton;
 using MyPersonalDrive.Services.Providers.OneDrive;
 using MyPersonalDrive.Services.Providers.GoogleDrive;
@@ -64,6 +65,7 @@ public sealed class MainWindowViewModel : ObservableObject
         StorageUsageStore? UsageStore);
 
     private readonly List<BrowserAccountSession> _browserSessions = new();
+    private readonly DriveCopier? _driveCopier;
     // Doubled from CommandLogBuffer's own default (200): with two provider sessions able to be
     // active at once (P7), one interleaved buffer now serves two sources, and a burst from one
     // must not push the other's entire recent history out.
@@ -385,8 +387,12 @@ public sealed class MainWindowViewModel : ObservableObject
         IPdfFilePreviewLoader? pdfPreviewLoader = null,
         LocalFileSystemService? localFileSystem = null,
         IPdfMergeService? pdfMerge = null,
-        StorageUsageStore? usageStore = null)
+        StorageUsageStore? usageStore = null,
+        DriveCopier? driveCopier = null)
     {
+        // Null leaves "Copy to another drive" unable to run, the way the other optional services
+        // here gate their own features; tests that don't exercise it don't build a relay.
+        _driveCopier = driveCopier;
         _usageStore = usageStore;
         _accountUsageStoreLoaded = usageStore is null;
         // Same shape as the preview loaders above: a real default so the app needs no container,
@@ -525,6 +531,10 @@ public sealed class MainWindowViewModel : ObservableObject
         MergeSelectedCommand = new AsyncCommand(MergeSelectedAsync, () => SelectedMergeableCount >= 2, HandleUnexpectedError);
         TrashSelectedCommand = new AsyncCommand(TrashSelectedAsync, () => SelectedCount > 0, HandleUnexpectedError);
         MoveSelectedCommand = new AsyncCommand(MoveSelectedAsync, () => SelectedCount > 0 && CanMoveItems, HandleUnexpectedError);
+        CopyToDriveSelectedCommand = new AsyncCommand(
+            () => CopyItemsToDriveAsync(RootItems.Where(n => n.IsSelected).Select(n => n.Item).ToList()),
+            () => SelectedCount > 0 && CanCopyToDrive,
+            HandleUnexpectedError);
         SetThemeDefaultCommand = new AsyncCommand(() => SetThemeAsync("Default"), onError: HandleUnexpectedError);
         SetThemeLightCommand = new AsyncCommand(() => SetThemeAsync("Light"), onError: HandleUnexpectedError);
         SetThemeDarkCommand = new AsyncCommand(() => SetThemeAsync("Dark"), onError: HandleUnexpectedError);
@@ -677,6 +687,9 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>The batch "Move to..." in the multi-select bar. One picked target, one provider call — see <see cref="MoveSelectedAsync"/>.</summary>
     public AsyncCommand MoveSelectedCommand { get; }
+
+    /// <summary>Copies the selected rows, folders included, into a folder on another signed-in drive — see <see cref="CopyItemsToDriveAsync"/>.</summary>
+    public AsyncCommand CopyToDriveSelectedCommand { get; }
 
     /// <summary>
     /// What `proton-drive --version` last reported, or why it could not be read. Shown as-is in the
@@ -1127,6 +1140,13 @@ public sealed class MainWindowViewModel : ObservableObject
     /// other Request* delegate here degrades.
     /// </summary>
     public Func<string, string, Task<string?>>? RequestMoveTargetAsync { get; set; }
+
+    /// <summary>
+    /// Given what is being copied (already worded for the prompt) and the accounts it can go to,
+    /// returns the chosen account, folder and conflict choice, or null if the user cancelled.
+    /// Left null disables "Copy to another drive" the way every other Request* delegate degrades.
+    /// </summary>
+    public Func<string, IReadOnlyList<CopyDestination>, Task<CopyToDriveRequest?>>? RequestCopyToDriveAsync { get; set; }
 
     public Func<Task<string?>>? RequestCreateFolderAsync { get; set; }
 
@@ -2663,6 +2683,124 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Whether "Copy to another drive" can run at all: a relay was provided. Whether there is a signed-in account to copy to is checked when it runs, since sign-in changes underneath.</summary>
+    public bool CanCopyToDrive => _driveCopier is not null;
+
+    /// <summary>Every other signed-in account, in the order the shell knows them.</summary>
+    private IReadOnlyList<CopyDestination> CopyDestinations()
+    {
+        var settings = _settings.Load();
+        return _browserSessions
+            .Select(session => session.Provider)
+            .Where(provider => provider.Id != _provider.Id && settings.IsProviderAuthenticated(provider.Id))
+            .Select(provider => new CopyDestination(
+                provider.Id,
+                provider.DisplayName,
+                provider.Id == ProviderId.Proton ? "/my-files" : "/",
+                provider.Operations.ListFolderAsync))
+            .ToList();
+    }
+
+    /// <summary>
+    /// "Copy to another drive" (docs/PLAN-CLOUD-TRANSFER.md T2): asks where, then runs the copy as one
+    /// item in the transfer queue, with its progress on that item, and reports what was and wasn't
+    /// copied. The source account is captured up front, so switching accounts mid-copy changes
+    /// nothing for a copy already running.
+    /// </summary>
+    public async Task CopyItemsToDriveAsync(IReadOnlyList<DriveItem> items)
+    {
+        if (items.Count == 0 || _driveCopier is not { } copier)
+        {
+            return;
+        }
+
+        var destinations = CopyDestinations();
+        if (destinations.Count == 0)
+        {
+            SetStatus(StringKeys.Status.CopyToDriveNoDestination);
+            IsWarning = true;
+            return;
+        }
+
+        if (RequestCopyToDriveAsync is not { } ask)
+        {
+            SetStatus(StringKeys.Status.CopyToDriveUnavailable);
+            IsWarning = true;
+            return;
+        }
+
+        var what = items.Count == 1 ? items[0].Name : Loc.Plural(StringKeys.Status.BatchItems, items.Count);
+        if (await ask(what, destinations) is not { } request)
+        {
+            return;
+        }
+
+        var source = _provider;
+        var destination = _browserSessions.Select(s => s.Provider).First(p => p.Id == request.Destination);
+        var target = $"{destination.DisplayName}: {request.Path}";
+        SetStatus(StringKeys.Status.CopyToDriveStarted, what, target);
+
+        IReadOnlyList<RelayFileResult> results = [];
+        var settled = await TransferQueue.EnqueueCopy(what, target, async (row, cancellationToken) =>
+        {
+            var progress = new Progress<DriveCopyProgress>(p => row.ProgressText = Loc.F(StringKeys.Transfer.CopyingProgress, p.FilesDone, p.FilesFound));
+            results = await copier.CopyAsync(source, items, destination, request.Path, request.Strategy, progress, cancellationToken);
+        });
+
+        ReportCopyToDrive(settled, results, target);
+    }
+
+    private void ReportCopyToDrive(TransferItemViewModel settled, IReadOnlyList<RelayFileResult> results, string target)
+    {
+        if (settled.Status == TransferStatus.Cancelled)
+        {
+            SetStatus(StringKeys.Status.CopyToDriveCancelled, target);
+            IsWarning = true;
+            return;
+        }
+
+        if (settled.Status == TransferStatus.Failed && settled.Failure is { } failure)
+        {
+            SetFailure(LocalizedText.Of(StringKeys.Status.CopyToDriveFailed, target, failure.DescribeForUser().Render()), failure);
+            return;
+        }
+
+        var files = results.Count(r => !r.Source.IsFolder);
+        var copied = results.Count(r => r.Outcome == RelayOutcome.Relayed);
+        var notCopied = results.Where(r => r.Outcome != RelayOutcome.Relayed).ToList();
+        if (notCopied.Count == 0)
+        {
+            SetStatus(LocalizedText.Plural(StringKeys.Status.CopyToDriveDone, copied, target));
+            return;
+        }
+
+        // The banner names a few; the CLI log keeps every one, so nothing is lost to the cut.
+        foreach (var result in notCopied)
+        {
+            Console.Append(Loc.F(StringKeys.Status.CopyToDriveConsoleLine, target, result.Source.Path, WhyNotCopied(result)));
+        }
+
+        const int Named = 5;
+        var listed = string.Join("; ", notCopied.Take(Named).Select(r => Loc.F(StringKeys.Status.CopyToDriveItem, r.Source.Name, WhyNotCopied(r))));
+        if (notCopied.Count > Named)
+        {
+            listed += " " + Loc.F(StringKeys.Status.CopyToDriveMore, notCopied.Count - Named);
+        }
+
+        SetStatus(LocalizedText.Of(StringKeys.Status.CopyToDrivePartial, copied, files, target, listed));
+        IsWarning = true;
+    }
+
+    private static string WhyNotCopied(RelayFileResult result) => result.Outcome == RelayOutcome.Failed
+        ? result.Error.Render()
+        : Localizer.Instance.T(result.SkipReason switch
+        {
+            RelaySkipReason.RemoteOnlyDocument => StringKeys.Status.CopyToDriveReasonRemoteOnlyDocument,
+            RelaySkipReason.NameNotAllowed => StringKeys.Status.CopyToDriveReasonNameNotAllowed,
+            RelaySkipReason.NameCollision => StringKeys.Status.CopyToDriveReasonNameCollision,
+            _ => StringKeys.Status.CopyToDriveReasonAlreadyExists,
+        });
+
     /// <summary>Asks for the destination folder, starting the browse at this account's root — null when there is no picker wired, or the user cancelled.</summary>
     private async Task<string?> PickMoveTargetAsync(string what)
     {
@@ -3111,6 +3249,7 @@ public sealed class MainWindowViewModel : ObservableObject
         DownloadSelectedCommand.RaiseCanExecuteChanged();
         TrashSelectedCommand.RaiseCanExecuteChanged();
         MoveSelectedCommand.RaiseCanExecuteChanged();
+        CopyToDriveSelectedCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(SelectedMergeableCount));
         OnPropertyChanged(nameof(CanMergeSelected));
         MergeSelectedCommand.RaiseCanExecuteChanged();
@@ -3605,6 +3744,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 ShowPropertiesAsync = ShowPropertiesAsync,
                 SupportsMove = CanMoveItems,
                 MoveItemAsync = MoveItemAsync,
+                CopyToDriveAsync = CanCopyToDrive ? item => CopyItemsToDriveAsync([item]) : null,
                 SupportsShareLinks = _provider.Capabilities.SupportsShareLinks,
                 CreateShareLinkAsync = CreateShareLinkAsync,
                 RefreshPaneAsync = RefreshAsync,

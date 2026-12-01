@@ -99,6 +99,14 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   one row ("Move to..." in the context menu) or on a whole multi-selection ("Move selected" in the
   selection bar). Moving something into the folder it is already in, or a folder into its own
   subtree, is refused before any call is made
+- Copy cloud files and folders to another signed-in drive (Proton Drive, OneDrive, Google Drive),
+  keeping the folder structure: "Copy to another drive…" in a row's menu, or "Copy to another
+  drive" for a multi-selection. Pick the drive, the folder there, and whether a file that is already
+  there is skipped (the default, so running it again finishes an interrupted copy), replaced or
+  kept alongside. Files pass through this computer one batch at a time and are deleted from it
+  right away; each file's content is checked against the original's hash and keeps its modified
+  time. The copy runs as one item in the transfer queue with its own progress, and anything not
+  copied (Docs/Sheets documents, names the other drive does not allow) is listed afterwards
 - Copy a share link for a cloud item to the clipboard (OneDrive and Google Drive — Proton Drive's
   CLI has no such command, so the menu entry stays disabled there, with a tooltip explaining why)
 - Live console with realtime output from the CLI (Proton) and HTTP requests (OneDrive, Google

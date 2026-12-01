@@ -1,4 +1,5 @@
 using MyPersonalDrive.Models;
+using MyPersonalDrive.Services.Localization;
 using MyPersonalDrive.Services.Providers;
 
 namespace MyPersonalDrive.Services.Transfer;
@@ -177,14 +178,14 @@ public sealed class CloudFileRelay
                 var file = files[index];
                 if (!downloads[k].Succeeded)
                 {
-                    results[index] = new RelayFileResult(file, RelayOutcome.Failed, Error: downloads[k].Error);
+                    results[index] = new RelayFileResult(file, RelayOutcome.Failed, Error: LocalizedText.Verbatim(downloads[k].Error));
                     continue;
                 }
 
                 var prepared = await PrepareStagedFileAsync(source, file, Path.Combine(folder, file.Name), destination, cancellationToken);
                 if (prepared.Error is not null)
                 {
-                    results[index] = new RelayFileResult(file, RelayOutcome.Failed, Error: prepared.Error);
+                    results[index] = new RelayFileResult(file, RelayOutcome.Failed, Error: prepared.Error.Value);
                     continue;
                 }
 
@@ -211,7 +212,7 @@ public sealed class CloudFileRelay
                 var (index, localPath, destinationHash) = staged[k];
                 results[index] = uploads[k].Succeeded
                     ? Confirm(files[index], new FileInfo(localPath).Length, destinationHash, destination, listing, strategy)
-                    : new RelayFileResult(files[index], RelayOutcome.Failed, Error: uploads[k].Error);
+                    : new RelayFileResult(files[index], RelayOutcome.Failed, Error: LocalizedText.Verbatim(uploads[k].Error));
             }
         }
         finally
@@ -224,14 +225,14 @@ public sealed class CloudFileRelay
     /// §2.2 steps 2–5 for one downloaded file: it is there, its bytes match the source's hash, it
     /// carries the source's modified time, and its hash in the destination's algorithm is known.
     /// </summary>
-    private static async Task<(string? Error, string? DestinationHash)> PrepareStagedFileAsync(
+    private static async Task<(LocalizedText? Error, string? DestinationHash)> PrepareStagedFileAsync(
         ICloudDriveProvider source, DriveItem file, string localPath, ICloudDriveProvider destination, CancellationToken cancellationToken)
     {
         // Proton reports success for a node its `download` skipped (Appendix A #17 of
         // docs/PLAN-LOCAL-SYNC.md), so a success alone doesn't mean there is a file.
         if (!File.Exists(localPath))
         {
-            return ("The source reported the download as done, but no file arrived.", null);
+            return (LocalizedText.Of(StringKeys.Error.RelayNotDownloaded), null);
         }
 
         if (file.ContentHash is not null && ContentHashers.For(source.Capabilities.RemoteHash) is { } sourceHasher)
@@ -239,7 +240,7 @@ public sealed class CloudFileRelay
             var downloaded = await sourceHasher.ComputeAsync(localPath, cancellationToken);
             if (!string.Equals(downloaded, file.ContentHash, StringComparison.Ordinal))
             {
-                return ($"The downloaded content does not match the source's {source.Capabilities.RemoteHash} hash.", null);
+                return (LocalizedText.Of(StringKeys.Error.RelaySourceHashMismatch), null);
             }
         }
 
@@ -270,13 +271,13 @@ public sealed class CloudFileRelay
         {
             return listing.Any(item => !item.IsFolder && string.Equals(item.ContentHash, destinationHash, StringComparison.Ordinal))
                 ? relayed
-                : new RelayFileResult(file, RelayOutcome.Failed, Error: "The file is not at the destination after the upload.");
+                : new RelayFileResult(file, RelayOutcome.Failed, Error: LocalizedText.Of(StringKeys.Error.RelayMissingAfterUpload));
         }
 
         var landed = listing.FirstOrDefault(item => !item.IsFolder && string.Equals(item.Name, file.Name, destination.Paths.Comparison));
         if (landed is null)
         {
-            return new RelayFileResult(file, RelayOutcome.Failed, Error: "The file is not at the destination after the upload.");
+            return new RelayFileResult(file, RelayOutcome.Failed, Error: LocalizedText.Of(StringKeys.Error.RelayMissingAfterUpload));
         }
 
         var matches = destinationHash is not null && landed.ContentHash is not null
@@ -289,6 +290,6 @@ public sealed class CloudFileRelay
 
         return strategy == UploadConflictStrategy.Skip
             ? new RelayFileResult(file, RelayOutcome.Skipped, RelaySkipReason.AlreadyExists)
-            : new RelayFileResult(file, RelayOutcome.Failed, Error: "The destination's copy does not match what was uploaded.");
+            : new RelayFileResult(file, RelayOutcome.Failed, Error: LocalizedText.Of(StringKeys.Error.RelayDestinationDiffers));
     }
 }

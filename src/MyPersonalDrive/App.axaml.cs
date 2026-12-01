@@ -31,7 +31,8 @@ public partial class App : Application
             Localizer.Instance.SetLanguage(startupSettings.LanguageOrDefault());
             // Anything still staged is from a drive-to-drive relay that crashed mid-batch; every
             // file there can be downloaded again (docs/PLAN-CLOUD-TRANSFER.md §2.4).
-            new RelayStaging(settings.BaseFolder).CleanUpLeftovers();
+            var relayStaging = new RelayStaging(settings.BaseFolder);
+            relayStaging.CleanUpLeftovers();
             var catalog = new ProviderCatalog();
 
             // P7 Phase A (docs/PLAN-CLOUD-PROVIDERS.md): a session per provider *type*, not just
@@ -69,7 +70,8 @@ public partial class App : Application
                 providerCatalog: catalog,
                 previewLoader: new TextFilePreviewService(primary.Provider.Operations),
                 imagePreviewLoader: new ImageFilePreviewService(primary.Provider.Operations),
-                pdfPreviewLoader: new PdfFilePreviewService(primary.Provider.Operations));
+                pdfPreviewLoader: new PdfFilePreviewService(primary.Provider.Operations),
+                driveCopier: new DriveCopier(new CloudFileRelay(relayStaging)));
 
             // The console shows every active account's activity regardless of which is browsed —
             // background sync on an account you're not currently looking at is still something

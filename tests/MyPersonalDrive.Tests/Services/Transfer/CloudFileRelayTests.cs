@@ -115,7 +115,7 @@ public sealed class CloudFileRelayTests : IDisposable
 
         var corrupted = results.Single(r => r.Source.Name == "a.txt");
         Assert.Equal(RelayOutcome.Failed, corrupted.Outcome);
-        Assert.Contains("hash", corrupted.Error);
+        Assert.Equal(StringKeys.Error.RelaySourceHashMismatch, corrupted.Error.Key);
         Assert.False(File.Exists(_oneDrive.LocalPathOf("/Docs/a.txt")));
         Assert.Equal(RelayOutcome.Relayed, results.Single(r => r.Source.Name == "b.txt").Outcome);
         Assert.True(NothingStaged());
@@ -130,7 +130,7 @@ public sealed class CloudFileRelayTests : IDisposable
 
         var results = await Relay().RelayAsync(_google, await SourceFiles(), _oneDrive, "/Docs");
 
-        Assert.Equal(new RelayFileResult(results[0].Source, RelayOutcome.Failed, Error: "Access denied."), results[0]);
+        Assert.Equal(new RelayFileResult(results[0].Source, RelayOutcome.Failed, Error: LocalizedText.Verbatim("Access denied.")), results[0]);
         Assert.Equal(RelayOutcome.Relayed, results[1].Outcome);
     }
 

@@ -34,6 +34,8 @@ public sealed class DriveNodeSyncActions
 
     /// <summary>Moves this row to a folder the user picks — see <c>MainWindowViewModel.MoveItemAsync</c>.</summary>
     public Func<DriveItem, Task>? MoveItemAsync { get; init; }
+    /// <summary>Copies this row into a folder on another signed-in drive — see <c>MainWindowViewModel.CopyItemsToDriveAsync</c>. Null when the app has no relay.</summary>
+    public Func<DriveItem, Task>? CopyToDriveAsync { get; init; }
 
     /// <summary>
     /// Whether the active provider can generate a share link at all — Proton's CLI can't

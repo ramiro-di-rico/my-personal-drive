@@ -241,6 +241,7 @@
                                       IsEnabled="{Binding CanMove}"
                                       ToolTip.Tip="{Binding MoveTooltip}"
                                       ToolTip.ShowOnDisabled="True" />
+                            <MenuItem Header="{Binding Loc[menu.copytodrive]}" Command="{Binding CopyToDriveCommand}" />
                             <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
                             <MenuItem Header="{Binding Loc[menu.trash]}" Command="{Binding TrashCommand}" />
                             <Separator />
@@ -291,6 +292,7 @@
                                       IsEnabled="{Binding CanMove}"
                                       ToolTip.Tip="{Binding MoveTooltip}"
                                       ToolTip.ShowOnDisabled="True" />
+                            <MenuItem Header="{Binding Loc[menu.copytodrive]}" Command="{Binding CopyToDriveCommand}" />
                             <MenuItem Header="{Binding Loc[menu.rename]}" Command="{Binding RenameCommand}" />
                             <MenuItem Header="{Binding Loc[menu.trash]}" Command="{Binding TrashCommand}" />
                             <Separator />
@@ -350,6 +352,11 @@
                       Command="{Binding MoveSelectedCommand}"
                       IsVisible="{Binding CanMoveItems}">
                 <TextBlock Text="{Binding Loc[explorer.move.selected]}" />
+              </Button>
+              <Button HorizontalAlignment="Stretch"
+                      Command="{Binding CopyToDriveSelectedCommand}"
+                      IsVisible="{Binding CanCopyToDrive}">
+                <TextBlock Text="{Binding Loc[explorer.copytodrive.selected]}" />
               </Button>
               <Button HorizontalAlignment="Stretch"
                       Command="{Binding MergeSelectedCommand}"

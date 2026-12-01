@@ -96,6 +96,7 @@ public static class StringKeys
         /// <summary>Plural prefix.</summary>
         public const string SelectionCount = "explorer.selection.count";
         public const string MoveSelected = "explorer.move.selected";
+        public const string CopyToDriveSelected = "explorer.copytodrive.selected";
         public const string SplitterTooltip = "explorer.splitter.tooltip";
         public const string ViewGalleryTooltip = "explorer.view.gallery.tooltip";
         public const string ViewIconsTooltip = "explorer.view.icons.tooltip";
@@ -128,6 +129,7 @@ public static class StringKeys
     public static class Menu
     {
         public const string Copy = "menu.copy";
+        public const string CopyToDrive = "menu.copytodrive";
         public const string CopyPath = "menu.copypath";
         public const string CopyShareLink = "menu.copysharelink";
         public const string Delete = "menu.delete";
@@ -229,6 +231,20 @@ public static class StringKeys
         public const string MoveSameFolder = "status.move.samefolder";
         public const string MoveUnavailable = "status.move.unavailable";
         public const string MoveUnsupported = "status.move.unsupported";
+        public const string CopyToDriveNoDestination = "status.copytodrive.nodestination";
+        public const string CopyToDriveUnavailable = "status.copytodrive.unavailable";
+        public const string CopyToDriveStarted = "status.copytodrive.started";
+        public const string CopyToDriveDone = "status.copytodrive.done";
+        public const string CopyToDrivePartial = "status.copytodrive.partial";
+        public const string CopyToDriveCancelled = "status.copytodrive.cancelled";
+        public const string CopyToDriveFailed = "status.copytodrive.failed";
+        public const string CopyToDriveItem = "status.copytodrive.item";
+        public const string CopyToDriveMore = "status.copytodrive.more";
+        public const string CopyToDriveConsoleLine = "status.copytodrive.consoleline";
+        public const string CopyToDriveReasonRemoteOnlyDocument = "status.copytodrive.reason.remoteonlydocument";
+        public const string CopyToDriveReasonNameNotAllowed = "status.copytodrive.reason.namenotallowed";
+        public const string CopyToDriveReasonNameCollision = "status.copytodrive.reason.namecollision";
+        public const string CopyToDriveReasonAlreadyExists = "status.copytodrive.reason.alreadyexists";
         public const string NewFolderDone = "status.newfolder.done";
         public const string NewFolderProgress = "status.newfolder.progress";
         public const string NewFolderUnavailable = "status.newfolder.unavailable";
@@ -381,6 +397,8 @@ public static class StringKeys
         public const string Uploading = "transfer.uploading";
         public const string CancelAll = "transfer.cancelall";
         public const string ClearFinished = "transfer.clearfinished";
+        public const string Copying = "transfer.copying";
+        public const string CopyingProgress = "transfer.copyingprogress";
     }
 
     /// <summary>The CLI activity console.</summary>
@@ -681,6 +699,18 @@ public static class StringKeys
         public const string PropertiesTitle = "dialog.properties.title";
         public const string MoveTargetPrompt = "dialog.move.prompt";
         public const string MoveTargetTitle = "dialog.move.title";
+        public const string CopyToDriveTitle = "dialog.copytodrive.title";
+        public const string CopyToDrivePrompt = "dialog.copytodrive.prompt";
+        public const string CopyToDriveDrive = "dialog.copytodrive.drive";
+        public const string CopyToDriveFolder = "dialog.copytodrive.folder";
+        public const string CopyToDriveChooseFolder = "dialog.copytodrive.choosefolder";
+        public const string CopyToDrivePickerPrompt = "dialog.copytodrive.pickerprompt";
+        public const string CopyToDriveIfExists = "dialog.copytodrive.ifexists";
+        public const string CopyToDriveSkip = "dialog.copytodrive.skip";
+        public const string CopyToDriveReplace = "dialog.copytodrive.replace";
+        public const string CopyToDriveKeepBoth = "dialog.copytodrive.keepboth";
+        public const string CopyToDriveCopy = "dialog.copytodrive.copy";
+        public const string CopyToDriveNote = "dialog.copytodrive.note";
         public const string RemoteBrowserBack = "dialog.remotebrowser.back";
         public const string RemoteBrowserEmpty = "dialog.remotebrowser.empty";
         public const string RemoteBrowserError = "dialog.remotebrowser.error";
@@ -816,6 +846,10 @@ public static class StringKeys
         public const string SyncVanishedBeforeUpload = "error.sync.vanishedbeforeupload";
         public const string SyncWontOverwrite = "error.sync.wontoverwrite";
         public const string RelayNotEnoughSpace = "error.relay.notenoughspace";
+        public const string RelayNotDownloaded = "error.relay.notdownloaded";
+        public const string RelaySourceHashMismatch = "error.relay.sourcehashmismatch";
+        public const string RelayMissingAfterUpload = "error.relay.missingafterupload";
+        public const string RelayDestinationDiffers = "error.relay.destinationdiffers";
     }
 
     /// <summary>Why a sync pair was refused. The validator names the reason; these word it (docs/PLAN-I18N.md §9).</summary>

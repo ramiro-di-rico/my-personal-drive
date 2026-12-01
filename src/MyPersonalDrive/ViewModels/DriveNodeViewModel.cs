@@ -48,6 +48,7 @@ public sealed class DriveNodeViewModel : ObservableObject
         PropertiesCommand = new AsyncCommand(ShowPropertiesAsync, () => _syncActions?.ShowPropertiesAsync is not null, onError);
         ShareLinkCommand = new AsyncCommand(ShareLinkAsync, () => CanShareLink && _syncActions?.CreateShareLinkAsync is not null, onError);
         MoveCommand = new AsyncCommand(MoveAsync, () => CanMove && _syncActions?.MoveItemAsync is not null, onError);
+        CopyToDriveCommand = new AsyncCommand(() => _syncActions!.CopyToDriveAsync!(Item), () => _syncActions?.CopyToDriveAsync is not null, onError);
     }
 
     public DriveItem Item { get; }
@@ -231,6 +232,9 @@ public sealed class DriveNodeViewModel : ObservableObject
     public AsyncCommand ShareLinkCommand { get; }
 
     public AsyncCommand MoveCommand { get; }
+
+    /// <summary>"Copy to another drive…" for this row; disabled when the app has no relay (see <see cref="DriveNodeSyncActions.CopyToDriveAsync"/>).</summary>
+    public AsyncCommand CopyToDriveCommand { get; }
 
     private async Task HandleRowClickAsync()
     {

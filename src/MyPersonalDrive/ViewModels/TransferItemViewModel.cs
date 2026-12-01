@@ -10,6 +10,7 @@ public sealed class TransferItemViewModel : ObservableObject
     private readonly CancellationTokenSource _cts;
     private TransferStatus _status = TransferStatus.Queued;
     private string? _errorMessage;
+    private string? _progressText;
 
     public TransferItemViewModel(TransferDirection direction, string sourceLabel, string targetLabel, CancellationTokenSource cts)
     {
@@ -44,12 +45,33 @@ public sealed class TransferItemViewModel : ObservableObject
     public string StatusText => Status switch
     {
         TransferStatus.Queued => Localizer.Instance.T(StringKeys.Transfer.Queued),
-        TransferStatus.Transferring => Localizer.Instance.T(Direction == TransferDirection.Upload ? StringKeys.Transfer.Uploading : StringKeys.Transfer.Downloading),
+        TransferStatus.Transferring => Direction switch
+        {
+            TransferDirection.Upload => Localizer.Instance.T(StringKeys.Transfer.Uploading),
+            TransferDirection.Download => Localizer.Instance.T(StringKeys.Transfer.Downloading),
+            _ => ProgressText ?? Localizer.Instance.T(StringKeys.Transfer.Copying),
+        },
         TransferStatus.Done => Localizer.Instance.T(StringKeys.Transfer.Done),
         TransferStatus.Failed => Localizer.Instance.T(StringKeys.Transfer.Failed),
         TransferStatus.Cancelled => Localizer.Instance.T(StringKeys.Transfer.Cancelled),
         _ => Status.ToString()
     };
+
+    /// <summary>
+    /// What a running copy says about itself ("Copying 5 of 12…"), shown as <see cref="StatusText"/>
+    /// while it runs. Set by the job, through <see cref="TransferQueueViewModel.EnqueueCopy"/>.
+    /// </summary>
+    public string? ProgressText
+    {
+        get => _progressText;
+        internal set
+        {
+            if (SetProperty(ref _progressText, value))
+            {
+                OnPropertyChanged(nameof(StatusText));
+            }
+        }
+    }
 
     public string? ErrorMessage
     {

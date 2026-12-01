@@ -205,15 +205,87 @@ public class GoogleDriveOperationsTests : IDisposable
             response.Headers.Location = new Uri("https://upload.example.com/session123");
             return response;
         });
-        _handler.When(HttpMethod.Put, "upload.example.com", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1","name":"large.bin"}"""));
+        var session = new FakeResumableSession();
+        _handler.When(HttpMethod.Put, "upload.example.com", session.Respond);
 
         await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None);
 
         Assert.Contains(_handler.Requests, r => r.Method == HttpMethod.Post && r.Url.Contains("uploadType=resumable"));
         var chunkPuts = _handler.Requests.Where(r => r.Method == HttpMethod.Put && r.Url.Contains("upload.example.com")).ToList();
-        Assert.NotEmpty(chunkPuts);
+        Assert.Equal(3, chunkPuts.Count);
+        Assert.Equal(6 * 1024 * 1024, session.Kept);
         // The resumable session URI is pre-authenticated and must NOT carry the bearer header.
         Assert.All(chunkPuts, r => Assert.Null(r.AuthorizationHeader));
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ResumesFromTheByteDriveSaysItKept()
+    {
+        // Drive may keep less of a chunk than was sent; its 308's Range header says how much, and
+        // the next chunk has to start right after that, or the file arrives with a hole.
+        var localFile = Path.Combine(_tempDir, "large.bin");
+        File.WriteAllBytes(localFile, Enumerable.Range(0, (6 * 1024 * 1024) + 5).Select(i => (byte)(i % 251)).ToArray());
+        WhenGet("name='large.bin'", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"files":[]}"""));
+        _handler.When(request => request.Method == HttpMethod.Post && request.RequestUri!.ToString().Contains("uploadType=resumable", StringComparison.Ordinal), _ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK);
+            response.Headers.Location = new Uri("https://upload.example.com/session123");
+            return response;
+        });
+        var session = new FakeResumableSession { KeepAtMostPerChunk = 1024 * 1024 + 17 };
+        _handler.When(HttpMethod.Put, "upload.example.com", session.Respond);
+
+        await _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None);
+
+        Assert.Equal(File.ReadAllBytes(localFile), session.Received.ToArray());
+    }
+
+    [Fact]
+    public async Task UploadFilesAsync_ASessionThatKeepsNothing_FailsInsteadOfLooping()
+    {
+        var localFile = Path.Combine(_tempDir, "large.bin");
+        File.WriteAllBytes(localFile, new byte[6 * 1024 * 1024]);
+        WhenGet("name='large.bin'", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"files":[]}"""));
+        _handler.When(request => request.Method == HttpMethod.Post && request.RequestUri!.ToString().Contains("uploadType=resumable", StringComparison.Ordinal), _ =>
+        {
+            var response = new HttpResponseMessage(HttpStatusCode.OK);
+            response.Headers.Location = new Uri("https://upload.example.com/session123");
+            return response;
+        });
+        _handler.When(HttpMethod.Put, "upload.example.com", _ => new HttpResponseMessage((HttpStatusCode)308));
+
+        var ex = await Assert.ThrowsAsync<DriveException>(() => _sut.UploadFilesAsync([localFile], "/", UploadConflictStrategy.None));
+
+        Assert.Contains("failed at byte 0", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Drive's resumable session as documented: "308 Resume Incomplete" with <c>Range: bytes=0-N</c>
+    /// for each chunk but the last, which gets the file's metadata. Records the bytes it kept.
+    /// </summary>
+    private sealed class FakeResumableSession
+    {
+        public MemoryStream Received { get; } = new();
+
+        public long Kept => Received.Length;
+
+        public int KeepAtMostPerChunk { get; init; } = int.MaxValue;
+
+        public HttpResponseMessage Respond(HttpRequestMessage request)
+        {
+            var range = request.Content!.Headers.ContentRange!;
+            var bytes = request.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+            Assert.Equal(Kept, range.From);
+            Received.Write(bytes, 0, Math.Min(bytes.Length, KeepAtMostPerChunk));
+            if (Kept == range.Length)
+            {
+                return FakeHttpMessageHandler.Json(HttpStatusCode.OK, """{"id":"1","name":"large.bin"}""");
+            }
+
+            var response = new HttpResponseMessage((HttpStatusCode)308);
+            Assert.True(response.Headers.TryAddWithoutValidation("Range", $"bytes=0-{Kept - 1}"));
+            return response;
+        }
     }
 
     [Fact]

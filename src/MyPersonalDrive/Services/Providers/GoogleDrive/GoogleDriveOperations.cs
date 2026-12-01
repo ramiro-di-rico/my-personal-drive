@@ -235,6 +235,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
         var totalLength = stream.Length;
         var buffer = new byte[UploadChunkSizeBytes];
         long offset = 0;
+        var stalled = 0;
         HttpResponseMessage? lastResponse = null;
 
         try
@@ -242,6 +243,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
             while (offset < totalLength)
             {
                 var chunkLength = (int)Math.Min(UploadChunkSizeBytes, totalLength - offset);
+                stream.Position = offset;
                 var read = await stream.ReadAtLeastAsync(buffer.AsMemory(0, chunkLength), chunkLength, throwOnEndOfStream: false, cancellationToken);
                 var rangeEnd = offset + read - 1;
 
@@ -253,6 +255,20 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
                 lastResponse = await _http.SendUnauthenticatedAsync(
                     new HttpRequestMessage(HttpMethod.Put, sessionUri) { Content = chunkContent },
                     cancellationToken);
+
+                // Every chunk but the last is answered "308 Resume Incomplete", whose Range header
+                // says how much Drive has kept; the next chunk starts right after that, which need
+                // not be where this one ended. No Range means it kept nothing yet.
+                if ((int)lastResponse.StatusCode == ResumeIncompleteStatus)
+                {
+                    var kept = ResumeOffset(lastResponse);
+                    stalled = kept > offset ? 0 : stalled + 1;
+                    if (stalled < MaxStalledChunks)
+                    {
+                        offset = kept;
+                        continue;
+                    }
+                }
 
                 if (!lastResponse.IsSuccessStatusCode)
                 {
@@ -274,6 +290,20 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
             lastResponse?.Dispose();
         }
     }
+
+    private const int ResumeIncompleteStatus = 308;
+
+    /// <summary>Chunks in a row that Drive answers without keeping a byte more before the upload counts as failed.</summary>
+    private const int MaxStalledChunks = 3;
+
+    /// <summary>The first byte Drive still needs, from a 308's <c>Range: bytes=0-N</c>; 0 when it has none.</summary>
+    private static long ResumeOffset(HttpResponseMessage response)
+        => response.Headers.TryGetValues("Range", out var values)
+           && values.FirstOrDefault() is { } range
+           && range.LastIndexOf('-') is var dash and > 0
+           && long.TryParse(range[(dash + 1)..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var last)
+            ? last + 1
+            : 0;
 
     private static GoogleDriveCreateFileRequest BuildMetadata(string name, string parentId, FileInfo fileInfo, bool includeParents)
         => new()

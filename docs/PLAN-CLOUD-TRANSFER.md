@@ -49,7 +49,8 @@
   same day:** a real copy into Proton moved 273 of 274 files; the one that failed had `[859]` in its
   name, which the Proton CLI reads as a glob. That led to PLAN-LOCAL-SYNC.md Appendix A #19 and its
   fixes (upload paths escaped, brace patterns refused per file, download names restored), which
-  also affected local sync.
+  also affected local sync. A copy into Google Drive then failed every file over 5 MiB "at byte 0":
+  Google's resumable upload had never worked (PLAN-CLOUD-PROVIDERS.md Appendix A2 #9), fixed.
   - `Services/Transfer/DriveCopier` walks the selection folder by folder (depth first, not
     `RemoteTreeWalker`: each level needs the destination folder its parent produced). A destination
     folder of the same name is reused, so a re-run continues instead of creating a second tree

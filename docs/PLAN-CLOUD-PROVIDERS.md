@@ -313,8 +313,9 @@
       Drive convention no fixture had captured); the header ComboBox losing the provider selection
       (took four iterations to find the actual cause — see Appendix A2 #4); and the Explorer's
       preview/download buttons being live instead of disabled for a Google-native Doc/Sheet.
-      **Not yet captured**: pagination past a folder's first page, the resumable (>5 MiB) upload
-      path specifically, and moving an item between folders — see Appendix A2 for the exact list.
+      **Not yet captured**: pagination past a folder's first page and moving an item between
+      folders — see Appendix A2 for the exact list. The resumable (>5 MiB) upload, uncaptured here,
+      turned out never to have worked; fixed 2026-12-01 (Appendix A2 #9).
 
 ### Adversarial review of P1–P5 — 5 confirmed bugs fixed
 
@@ -1690,8 +1691,20 @@ integration test suite.
      `SyncPanelPairCreationTests.ANestedLocalFolder_IsRefused_AndNothingIsPersisted` (extended) and
      `SyncPairEditTests.RejectingAnUnsafeDirectionChange_AlsoRaisesABlockingAlert_NotJustStatusText`.
 
-**Not yet captured**: pagination past a folder's first page, the resumable (>5 MiB) upload path
-specifically (only a small upload was exercised), and moving an item between folders (blocked on
+9. **The resumable upload (> 5 MiB) never worked: every file over 5 MiB failed "at byte 0"**
+   (2026-12-01). Found by a real "Copy to another drive" into Google Drive (PLAN-CLOUD-TRANSFER.md
+   T2) that copied 15 of 19 files and failed the four mp3s. Drive answers every chunk but the last
+   with **`308 Resume Incomplete`** and a `Range: bytes=0-N` header for what it kept; the code
+   treated anything but 2xx as a failure, and the unit test's fake answered 200 to every chunk, so
+   nothing caught it. Manual uploads and Google sync pairs had the same failure. Fixed in
+   `GoogleDriveOperations.UploadResumableAsync`: a 308 continues from byte N+1 (which need not be
+   where the chunk ended), and three 308s in a row that keep nothing more fail the upload rather
+   than loop. The fake session now answers as Drive does (`GoogleDriveOperationsTests`: three
+   chunks; resuming from a shorter `Range`; a session that keeps nothing). Live:
+   `RealGoogleDriveUploadTests` uploads 7 MiB + 123 bytes and then replaces it with 6 MiB + 7,
+   checking size, SHA-256 and modified time; it failed "at byte 0" before the fix and passes after.
+
+**Not yet captured**: pagination past a folder's first page, and moving an item between folders (blocked on
 setting up a `TwoWay` pair against a local folder not shared with another provider's pair — not
 yet retried after the alert-visibility fix above). Each stays marked (unverified) until captured.
 A full sync-pair cycle (upload direction) was separately verified working end-to-end against

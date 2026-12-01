@@ -35,71 +35,68 @@ public sealed class QuickXorHasher : IContentHasher
     /// byte arrays without a temp file.
     ///
     /// The accumulator is a genuinely circular 160-bit (20-byte) buffer — <b>not</b> a 192-bit
-    /// (3×ulong) one. An earlier version of this code stored the accumulator as
-    /// <c>ulong[3]</c> and only handled overflow across a 64-bit array-element boundary; that
-    /// missed the case where a byte's 8-bit span crosses the *logical* 160-bit wraparound point
-    /// while still sitting entirely inside one 64-bit element (e.g. shift position 154: bits
-    /// 154–161 fit inside the third ulong with room to spare, but bits 160–161 are past the
-    /// 160-bit width and must fold back to bit 0, not sit unused past byte 19 where
-    /// <c>Finish()</c> would silently discard them). Found and fixed against a real
-    /// Graph-reported <c>quickXorHash</c> during this phase's live-verification session
-    /// (docs/PLAN-CLOUD-PROVIDERS.md Appendix A) — the byte-array-of-bits model here is
-    /// deliberately simple (a per-bit XOR loop, not a packed-word shift trick) specifically so a
-    /// second subtle boundary case doesn't have anywhere to hide.
+    /// (3×ulong) one. An earlier version stored it as <c>ulong[3]</c> and only handled overflow
+    /// across a 64-bit element boundary; that missed a byte whose 8 bits cross the *logical*
+    /// 160-bit wraparound while sitting inside one 64-bit element (shift position 154: bits
+    /// 160–161 must fold back to bit 0). Found against a real Graph-reported
+    /// <c>quickXorHash</c> (docs/PLAN-CLOUD-PROVIDERS.md Appendix A #3).
+    ///
+    /// The fix then XORed one bit at a time, which was correct and slow: 37 MB/s, slower than a
+    /// fast connection, measured while checking whether staging was a relay's bottleneck
+    /// (docs/PLAN-CLOUD-TRANSFER.md T4). This version keeps what made that one safe — the wrap is
+    /// done at the same granularity as the storage — by working in bytes: 160 bits is exactly 20
+    /// bytes, so a byte XORed in at bit <c>p</c> touches byte <c>p / 8</c> and, when <c>p</c> isn't
+    /// byte-aligned, the next byte <i>modulo 20</i>, and the wrap from bit 159 to bit 0 is simply byte
+    /// 19 to byte 0. <c>QuickXorReferenceTests</c> holds the per-bit version as an oracle and checks
+    /// this one against it over random lengths and chunk splits.
     /// </summary>
     internal struct QuickXorState
     {
-        private const int OutputBits = 160; // 20-byte digest
+        private const int OutputBytes = 20; // 160-bit digest
+        private const int OutputBits = OutputBytes * 8;
         private const int Shift = 11;
 
         private readonly byte[] _data;
         private long _lengthSoFar;
 
+        /// <summary>
+        /// The bit position the next byte goes to: <c>(Shift × index) mod 160</c> for the byte's
+        /// 0-based offset in the whole file, advanced by <see cref="Shift"/> per byte rather than
+        /// recomputed, and carried across calls so chunk boundaries don't matter.
+        /// </summary>
+        private int _bitPosition;
+
         public QuickXorState()
         {
-            _data = new byte[OutputBits / 8];
+            _data = new byte[OutputBytes];
             _lengthSoFar = 0;
+            _bitPosition = 0;
         }
 
-        /// <summary>
-        /// XORs each byte into the circular 160-bit accumulator at bit position <c>(Shift *
-        /// globalIndex) mod OutputBits</c>, where <c>globalIndex</c> is the byte's 0-based offset
-        /// in the whole file (tracked across calls via <see cref="_lengthSoFar"/>, not reset per
-        /// chunk).
-        /// </summary>
         public void Update(ReadOnlySpan<byte> chunk)
         {
-            for (var i = 0; i < chunk.Length; i++)
+            var data = _data;
+            var position = _bitPosition;
+            foreach (var value in chunk)
             {
-                var globalIndex = _lengthSoFar + i;
-                var bitPosition = (int)(Shift * (globalIndex % OutputBits)) % OutputBits;
-                XorByteAtBitPosition(_data, bitPosition, chunk[i]);
-            }
-
-            _lengthSoFar += chunk.Length;
-        }
-
-        /// <summary>
-        /// XORs each of <paramref name="value"/>'s 8 bits (bit 0 = least significant) into
-        /// <paramref name="data"/>'s bit array, starting at <paramref name="bitPosition"/> and
-        /// wrapping circularly modulo the array's total bit width. One bit at a time rather than a
-        /// packed multi-byte shift: correctness here matters more than the constant-factor speed a
-        /// wider write would buy, and per-bit is what makes the circular wrap trivially correct at
-        /// every position, aligned or not.
-        /// </summary>
-        private static void XorByteAtBitPosition(byte[] data, int bitPosition, byte value)
-        {
-            var widthBits = data.Length * 8;
-            for (var bit = 0; bit < 8; bit++)
-            {
-                if ((value & (1 << bit)) == 0)
+                var index = position >> 3;
+                var offset = position & 7;
+                data[index] ^= (byte)(value << offset);
+                if (offset != 0)
                 {
-                    continue;
+                    // The bits that didn't fit go to the next byte, wrapping 19 → 0.
+                    data[index == OutputBytes - 1 ? 0 : index + 1] ^= (byte)(value >> (8 - offset));
                 }
 
-                var targetBit = (bitPosition + bit) % widthBits;
-                data[targetBit / 8] ^= (byte)(1 << (targetBit % 8));
+                position += Shift;
+                if (position >= OutputBits)
+                {
+                    position -= OutputBits;
+                }
             }
+
+            _bitPosition = position;
+            _lengthSoFar += chunk.Length;
         }
 
         public readonly byte[] Finish()

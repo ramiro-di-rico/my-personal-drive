@@ -118,7 +118,17 @@
     `RelayPairsViewModelTests`, `RelayPairsSectionTests` and two new `CopyToDriveDialogTests` in the
     UI project. The AOT build starts against the real configuration and applies migration 11.
   Started before T2 had been used on real data, at the user's request.
-- [ ] **T4 — Streaming relay for HTTP providers** — not started; optional, needs T1.
+- [ ] **T4 — Streaming relay for HTTP providers** — **not built, by measurement** (2026-12-01).
+  §5's own gate ("only if profiling shows staging is the bottleneck") was checked on a 256 MiB file,
+  the batch cap: staging write 129 ms, read for upload 21 ms, SHA-1 and SHA-256 about 180 ms each,
+  against roughly 40 s to move 256 MiB down and up at 100 Mbit/s. Streaming would save under 1 %.
+  The same measurement found the real cost: the app's own QuickXor hasher, 6,832 ms (37 MB/s),
+  slower than a fast connection and paid for every file going to OneDrive whether staged or
+  streamed, and by OneDrive local sync too. It now works byte-wise instead of bit by bit: 477 ms
+  (about 14× faster), checked against the per-bit version over every length to 1,000 bytes with
+  random chunking (`QuickXorReferenceTests`), against Graph's golden vector, and live by
+  `RealRelayTests`, whose OneDrive hashes matched. Revisit streaming only if a relay is measured
+  slow on a fast link.
 - [ ] **T5 — Headless runner** — not started; needs T3.
 
 ---
@@ -401,6 +411,8 @@ Order: create folders, relay files, trash deepest first, then baseline-only rows
 ---
 
 ## 5. T4 — Streaming relay (optional)
+
+*Not built: see the T4 entry in Status for the measurement that decided it.*
 
 An optional capability, `IStreamingDriveOperations` (open a read stream for a file; upload from a
 stream of known length), implemented by OneDrive and Google, which are HTTP on both sides. When

@@ -1508,6 +1508,10 @@ Captured 2026-08-27, live session against a real personal Microsoft account, via
    inspected on this personal account (§4.4's "unverified: which hashes a personal drive returns
    today" note stays open for that specific sub-question, but is moot for this app either way since
    `OneDriveOperations.ToDriveItem` only ever reads `quickXorHash`).
+   *2026-12-01:* the per-bit accumulator was replaced by a byte-wise one (two byte XORs per input
+   byte, the wrap from byte 19 to byte 0) after it measured 37 MB/s; it is now about 14× faster.
+   The per-bit version lives on as the oracle in `QuickXorReferenceTests`, and the golden vector
+   above still pins the result ([PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) T4).
 4. **Upload (small-file path)**: `PUT .../content?@microsoft.graph.conflictBehavior=replace`
    succeeded for a short text file and the resulting item's `quickXorHash` was readable on the very
    next listing call with no propagation delay observed.

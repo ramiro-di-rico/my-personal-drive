@@ -25,6 +25,7 @@ public sealed class CaseInsensitivePathsDecorator : ICloudDriveProvider
     public IProviderDiagnostics? Diagnostics => _inner.Diagnostics;
     public IStorageUsageSource? StorageUsage => _inner.StorageUsage;
     public IDeltaSource? DeltaSource => _inner.DeltaSource;
+    public IThumbnailSource? Thumbnails => _inner.Thumbnails;
     public event EventHandler<ProviderActivity>? Activity { add => _inner.Activity += value; remove => _inner.Activity -= value; }
     public event EventHandler<string>? ListingParseWarning { add => _inner.ListingParseWarning += value; remove => _inner.ListingParseWarning -= value; }
 

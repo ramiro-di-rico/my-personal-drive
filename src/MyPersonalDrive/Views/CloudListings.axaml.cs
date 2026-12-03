@@ -59,6 +59,28 @@ public partial class CloudListings : UserControl
         }
     }
 
+    /// <summary>
+    /// A gallery tile came on screen: ask for its thumbnail (docs/PLAN-THUMBNAILS.md §1). Here
+    /// because only the repeater knows which tiles are realized; whether to fetch is the view
+    /// model's call.
+    /// </summary>
+    private void OnGalleryTilePrepared(object? sender, ItemsRepeaterElementPreparedEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && e.Element.DataContext is DriveNodeViewModel node)
+        {
+            _ = viewModel.LoadThumbnailAsync(node);
+        }
+    }
+
+    /// <summary>The tile is being recycled: its thumbnail, if still on its way, is no longer wanted.</summary>
+    private void OnGalleryTileClearing(object? sender, ItemsRepeaterElementClearingEventArgs e)
+    {
+        if (DataContext is MainWindowViewModel viewModel && e.Element.DataContext is DriveNodeViewModel node)
+        {
+            viewModel.ReleaseThumbnail(node);
+        }
+    }
+
     /// <summary>Gives the list focus so arrow keys and Enter work without a click first.</summary>
     public void FocusList() => ListModeListing.Focus();
 

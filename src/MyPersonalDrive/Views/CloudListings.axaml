@@ -72,18 +72,23 @@
     </ItemsRepeater>
     </ScrollViewer>
 
-    <!-- Gallery mode: large tiles with a metadata line. Deliberately NOT image previews -
-         the CLI exposes no thumbnails, and generating them would mean downloading every file
-         (docs/PLAN-BROWSER-VIEWS.md §7). -->
+    <!-- Gallery mode: large tiles with a metadata line. Image tiles show the provider's own
+         thumbnail where it has one - OneDrive and Google Drive - and the glyph otherwise: Proton's
+         CLI exposes no thumbnails, and generating them would mean downloading every file
+         (docs/PLAN-THUMBNAILS.md). Realized tiles ask for theirs from code-behind. -->
     <ScrollViewer IsVisible="{Binding IsGalleryView}"
                   HorizontalScrollBarVisibility="Disabled"
                   DragDrop.AllowDrop="True"
                   DragDrop.DragOver="OnCloudListingDragOver"
                   DragDrop.DragLeave="OnCloudListingDragLeave"
                   DragDrop.Drop="OnCloudListingDrop">
-    <ItemsRepeater x:Name="GalleryModeListing" ItemsSource="{Binding RootItems}" ItemTemplate="{StaticResource CloudGalleryTile}">
+    <ItemsRepeater x:Name="GalleryModeListing"
+                   ItemsSource="{Binding RootItems}"
+                   ItemTemplate="{StaticResource CloudGalleryTile}"
+                   ElementPrepared="OnGalleryTilePrepared"
+                   ElementClearing="OnGalleryTileClearing">
       <ItemsRepeater.Layout>
-        <UniformGridLayout ItemsStretch="Fill" MinItemWidth="176" MinItemHeight="200" />
+        <UniformGridLayout ItemsStretch="Fill" MinItemWidth="220" MinItemHeight="264" />
       </ItemsRepeater.Layout>
     </ItemsRepeater>
     </ScrollViewer>

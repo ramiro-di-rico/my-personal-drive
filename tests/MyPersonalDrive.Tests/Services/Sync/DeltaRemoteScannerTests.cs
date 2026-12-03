@@ -236,6 +236,7 @@ public class DeltaRemoteScannerTests : IDisposable
         public IProviderDiagnostics? Diagnostics => null;
         public IStorageUsageSource? StorageUsage => null;
         public IDeltaSource? DeltaSource => deltaSource;
+        public IThumbnailSource? Thumbnails => null;
         public event EventHandler<ProviderActivity>? Activity;
         public event EventHandler<string>? ListingParseWarning;
 

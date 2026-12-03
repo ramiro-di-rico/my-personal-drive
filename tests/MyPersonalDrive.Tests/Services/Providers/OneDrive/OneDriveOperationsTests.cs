@@ -330,4 +330,36 @@ public class OneDriveOperationsTests : IDisposable
 
         await Assert.ThrowsAsync<DriveException>(() => _sut.CreateShareLinkAsync("/report.pdf"));
     }
+
+    [Fact]
+    public async Task GetThumbnailAsync_AsksForTheLargeThumbnailById()
+    {
+        _handler.When(HttpMethod.Get, "/items/photo-id/thumbnails/0/large/content", _ =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([1, 2, 3]) });
+
+        var bytes = await _sut.GetThumbnailAsync(new DriveItem("/Pictures/photo.jpg", "photo.jpg", IsFolder: false, NodeId: "photo-id"));
+
+        Assert.Equal(new byte[] { 1, 2, 3 }, bytes);
+    }
+
+    [Fact]
+    public async Task GetThumbnailAsync_FallsBackToThePath_WithoutAnId()
+    {
+        _handler.When(HttpMethod.Get, "/root:/Pictures/photo.jpg:/thumbnails/0/large/content", _ =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([7]) });
+
+        var bytes = await _sut.GetThumbnailAsync(new DriveItem("/Pictures/photo.jpg", "photo.jpg", IsFolder: false));
+
+        Assert.Equal(new byte[] { 7 }, bytes);
+    }
+
+    [Fact]
+    public async Task GetThumbnailAsync_IsNull_WhenGraphHasNone()
+    {
+        _handler.When(HttpMethod.Get, "/thumbnails/", _ => FakeHttpMessageHandler.Json(HttpStatusCode.NotFound, """
+            {"error":{"code":"itemNotFound","message":"Item not found"}}
+            """));
+
+        Assert.Null(await _sut.GetThumbnailAsync(new DriveItem("/photo.jpg", "photo.jpg", IsFolder: false, NodeId: "photo-id")));
+    }
 }

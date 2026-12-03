@@ -13,7 +13,7 @@ namespace MyPersonalDrive.Services.Providers.OneDrive;
 /// <c>Providers.Proton.ProtonDriveService</c> but a Graph request instead of a CLI process — see
 /// docs/PLAN-CLOUD-PROVIDERS.md §4.3 for the request-by-request mapping this follows.
 /// </summary>
-public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorageUsageSource
+public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorageUsageSource, IThumbnailSource
 {
     private const string BaseUrl = "https://graph.microsoft.com/v1.0/me/drive";
 
@@ -70,6 +70,28 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
         }
 
         return items;
+    }
+
+    /// <summary>
+    /// Graph's own <c>large</c> thumbnail (800 px bounding box) — the next size down, <c>medium</c>,
+    /// is 176 px, exactly the tile width, and blurry on a high-DPI screen. By id when the listing
+    /// supplied one, which skips Graph's path resolution. Like <c>/content</c>, the response is a
+    /// redirect the client follows without the auth header (docs/PLAN-THUMBNAILS.md Appendix A #1).
+    /// </summary>
+    public async Task<byte[]?> GetThumbnailAsync(DriveItem item, CancellationToken cancellationToken = default)
+    {
+        var segment = item.NodeId is { Length: > 0 } id ? $"{BaseUrl}/items/{Uri.EscapeDataString(id)}" : ItemSegment(item.Path);
+        var url = $"{segment}/thumbnails/0/large/content";
+        try
+        {
+            using var response = await _http.SendAsync($"GET {DescribePath(item.Path)} thumbnail", () => new HttpRequestMessage(HttpMethod.Get, url), cancellationToken);
+            return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+        catch (DriveException ex) when (ex.Kind == DriveErrorKind.NotFound)
+        {
+            // Graph has no thumbnail for this file (yet) — an answer, not a failure.
+            return null;
+        }
     }
 
     public async Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default)

@@ -15,7 +15,7 @@ namespace MyPersonalDrive.Services.Providers.GoogleDrive;
 /// <see cref="GoogleDriveHttpClient"/> and <see cref="GoogleDriveOperations"/>'s OneDrive
 /// counterpart already establish.
 /// </summary>
-public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSource
+public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSource, IThumbnailSource
 {
     private const string RootId = "root";
     private const string GoogleNativeMimePrefix = "application/vnd.google-apps.";
@@ -89,6 +89,54 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
         while (pageToken is not null);
 
         return items;
+    }
+
+    /// <summary>
+    /// Two requests: the file's <c>thumbnailLink</c>, which is short-lived and so is never kept on
+    /// the listing, then the image behind it. The link carries the bearer token too — for a file
+    /// that isn't public it is refused without it (docs/PLAN-THUMBNAILS.md Appendix A #2).
+    /// </summary>
+    public async Task<byte[]?> GetThumbnailAsync(DriveItem item, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var id = item.NodeId is { Length: > 0 } nodeId ? nodeId : await ResolveIdAsync(item.Path, cancellationToken);
+            var url = $"{GoogleDriveHttpClient.BaseUrl}files/{id}?fields=thumbnailLink";
+            string? link;
+            using (var response = await _http.SendAsync($"GET {DescribePath(item.Path)}?fields=thumbnailLink", () => new HttpRequestMessage(HttpMethod.Get, url), cancellationToken))
+            {
+                var file = await response.Content.ReadFromJsonAsync(AppJsonContext.Default.GoogleDriveFile, cancellationToken);
+                link = file?.ThumbnailLink;
+            }
+
+            if (string.IsNullOrEmpty(link))
+            {
+                return null;
+            }
+
+            var sized = ResizeThumbnailLink(link, IThumbnailSource.PreferredPixels);
+            using var image = await _http.SendAsync($"GET {DescribePath(item.Path)} thumbnail", () => new HttpRequestMessage(HttpMethod.Get, sized), cancellationToken);
+            return await image.Content.ReadAsByteArrayAsync(cancellationToken);
+        }
+        catch (DriveException ex) when (ex.Kind == DriveErrorKind.NotFound)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Drive's link ends in a size directive, <c>=s220</c> by default; replacing the number asks
+    /// for a different longest side. A link without one is used as is.
+    /// </summary>
+    internal static string ResizeThumbnailLink(string link, int pixels)
+    {
+        var marker = link.LastIndexOf("=s", StringComparison.Ordinal);
+        if (marker < 0 || marker + 2 == link.Length || link.AsSpan(marker + 2).ContainsAnyExceptInRange('0', '9'))
+        {
+            return link;
+        }
+
+        return $"{link[..marker]}=s{pixels}";
     }
 
     public async Task DownloadFileAsync(string path, string localFolder, CancellationToken cancellationToken = default)

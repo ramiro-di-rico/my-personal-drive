@@ -64,6 +64,8 @@ public sealed class GenericCloudDriveProvider : ICloudDriveProvider, IDriveOpera
 
     public IDeltaSource? DeltaSource => null;
 
+    public IThumbnailSource? Thumbnails => null;
+
     public event EventHandler<ProviderActivity>? Activity;
 
     public event EventHandler<string>? ListingParseWarning;

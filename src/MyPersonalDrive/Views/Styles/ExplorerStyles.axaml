@@ -75,12 +75,19 @@
   <Style Selector="Border.tile.selected">
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
-  <!-- The gallery tile's preview well. -->
+  <!-- The gallery tile's preview well. The glyph sits inset; a thumbnail takes the whole well
+       (docs/PLAN-THUMBNAILS.md §3), clipped to its rounded corners. The padding is a setter, not
+       a local value on the template, so the .thumbnail class can override it. -->
   <Style Selector="Border.tileWell">
     <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource RadiusLarge}" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
+  <Style Selector="Border.tileWell.thumbnail">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="ClipToBounds" Value="True" />
   </Style>
   <!-- A tile's Button is only its keyboard and activation target: no chrome at rest, on hover
        (the tile's own :pointerover paints that) or pressed. -->

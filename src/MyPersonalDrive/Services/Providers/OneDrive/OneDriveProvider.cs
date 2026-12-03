@@ -64,6 +64,8 @@ public sealed class OneDriveProvider : ICloudDriveProvider, IDisposable
     /// <summary>Graph's <c>drive.quota</c> — total and used for the whole account.</summary>
     public IStorageUsageSource? StorageUsage => _operations;
 
+    public IThumbnailSource? Thumbnails => _operations;
+
     /// <summary>Graph's whole-drive delta query — see docs/PLAN-CLOUD-PROVIDERS.md P8.</summary>
     public IDeltaSource? DeltaSource => _operations;
 

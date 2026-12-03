@@ -18,6 +18,7 @@ public sealed class DriveNodeViewModel : ObservableObject
     private readonly DriveNodeSyncActions? _syncActions;
     private bool _isSelected;
     private string? _deepSizeText;
+    private byte[]? _thumbnailBytes;
 
     public DriveNodeViewModel(DriveItem item, Func<DriveItem, Task> handleRowClickAsync, Func<DriveItem, Task> selectRowAsync, Func<DriveItem, Task> downloadItemAsync, Func<DriveItem, Task> trashItemAsync, Func<DriveItem, Task> renameItemAsync, Func<DriveItem, Task> copyItemAsync, Func<DriveItem, Task>? previewItemAsync = null, Action<Exception>? onError = null, DriveNodeSyncActions? syncActions = null)
     {
@@ -107,6 +108,26 @@ public sealed class DriveNodeViewModel : ObservableObject
     }
 
     public bool HasDeepSize => !string.IsNullOrEmpty(DeepSizeText);
+
+    /// <summary>
+    /// The provider's own thumbnail for an image tile in the gallery (docs/PLAN-THUMBNAILS.md), as
+    /// encoded bytes — decoding them is the view's job (<c>Views.Converters.ThumbnailBitmapConverter</c>).
+    /// Null, and the tile draws its kind glyph, until <c>MainWindowViewModel.LoadThumbnailAsync</c>
+    /// fills it in, and for good when the provider has none.
+    /// </summary>
+    public byte[]? ThumbnailBytes
+    {
+        get => _thumbnailBytes;
+        set
+        {
+            if (SetProperty(ref _thumbnailBytes, value))
+            {
+                OnPropertyChanged(nameof(HasThumbnail));
+            }
+        }
+    }
+
+    public bool HasThumbnail => ThumbnailBytes is not null;
 
     public string? ModifiedText => Item.ModifiedAt?.ToLocalTime().ToString("g", Loc.Culture);
 

@@ -61,6 +61,7 @@ public sealed class FolderBackedDrive : ICloudDriveProvider, IDriveOperations, I
     public IProviderDiagnostics? Diagnostics => null;
     public IDeltaSource? DeltaSource => null;
     public IStorageUsageSource? StorageUsage => null;
+    public IThumbnailSource? Thumbnails => null;
 #pragma warning disable CS0067 // Required by ICloudDriveProvider; nothing here raises them.
     public event EventHandler<ProviderActivity>? Activity;
     public event EventHandler<string>? ListingParseWarning;

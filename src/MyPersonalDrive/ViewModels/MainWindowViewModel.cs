@@ -90,6 +90,10 @@ public sealed class MainWindowViewModel : ObservableObject
     private DriveItem? _selectedItem;
     private MainView _activeView = MainView.Explorer;
     private DriveViewMode _viewMode = DriveViewMode.List;
+    /// <summary>Null when the browsed provider generates no thumbnails (docs/PLAN-THUMBNAILS.md).</summary>
+    private ThumbnailLoader? _thumbnails;
+    /// <summary>One per gallery tile still waiting for its thumbnail, so a tile that scrolls away stops waiting.</summary>
+    private readonly Dictionary<DriveNodeViewModel, CancellationTokenSource> _thumbnailLoads = [];
     private bool _isDeepScanRunning;
     private DriveSortKey _sortKey = DriveSortKey.Name;
     /// <summary>
@@ -436,6 +440,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _isSyncInProgress = isSyncInProgress ?? (() => syncPanel.IsSyncInProgress);
         _providerCatalog = providerCatalog ?? new ProviderCatalog();
         _provider = provider;
+        _thumbnails = CreateThumbnailLoader(provider);
         // "/my-files" is Proton's own root folder name, not a generic convention — OneDrive (and
         // any future provider) roots at "/". Browsing "/my-files" against Graph 404s immediately
         // (verified: docs/PLAN-CLOUD-PROVIDERS.md Appendix A), which is exactly the "path no
@@ -1070,6 +1075,11 @@ public sealed class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(IsListView));
             OnPropertyChanged(nameof(IsIconsView));
             OnPropertyChanged(nameof(IsGalleryView));
+            if (value != DriveViewMode.Gallery)
+            {
+                CancelThumbnailLoads();
+            }
+
             PersistSettings();
         }
     }
@@ -1944,6 +1954,8 @@ public sealed class MainWindowViewModel : ObservableObject
         _cts?.Cancel();
 
         _provider = session.Provider;
+        CancelThumbnailLoads();
+        _thumbnails = CreateThumbnailLoader(_provider);
         _cacheService = session.CacheService;
         _metricsStore = session.MetricsStore;
         _usageStore = session.UsageStore;
@@ -3742,6 +3754,7 @@ public sealed class MainWindowViewModel : ObservableObject
             visible = visible.Where(item => item.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
+        CancelThumbnailLoads();
         RootItems.Clear();
         foreach (var item in DriveItemSorter.Sort(visible, SortKey, SortDescending))
         {
@@ -4048,6 +4061,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private void ResetBrowserState()
     {
         _navigationHistory.Clear();
+        CancelThumbnailLoads();
         RootItems.Clear();
         UpdateBreadcrumbs(_rootPath);
         CurrentPath = _rootPath;
@@ -4415,6 +4429,73 @@ public sealed class MainWindowViewModel : ObservableObject
         ViewMode = mode;
         await Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Fills in a gallery tile's thumbnail (docs/PLAN-THUMBNAILS.md §1). Called by the view when the
+    /// tile is realized — the gallery virtualizes, so that is "on screen" — which is why it decides
+    /// here, not there, whether there is anything to do. Never throws: the view fires and forgets it.
+    /// </summary>
+    public async Task LoadThumbnailAsync(DriveNodeViewModel node)
+    {
+        if (_thumbnails is not { } loader
+            || !IsGalleryView
+            || node.HasThumbnail
+            || _thumbnailLoads.ContainsKey(node)
+            || !RootItems.Contains(node)
+            || !ThumbnailLoader.CanHaveThumbnail(node.Item))
+        {
+            return;
+        }
+
+        var cts = new CancellationTokenSource();
+        _thumbnailLoads[node] = cts;
+        try
+        {
+            node.ThumbnailBytes = await loader.LoadAsync(node.Item, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // The tile scrolled away, or the listing it belonged to is gone.
+        }
+        catch (Exception ex)
+        {
+            HandleUnexpectedError(ex);
+        }
+        finally
+        {
+            // Only our own entry: a cancelled load may finish after the same row asked again.
+            if (_thumbnailLoads.TryGetValue(node, out var current) && current == cts)
+            {
+                _thumbnailLoads.Remove(node);
+            }
+
+            cts.Dispose();
+        }
+    }
+
+    /// <summary>The view's counterpart to <see cref="LoadThumbnailAsync"/>: the tile is no longer realized.</summary>
+    public void ReleaseThumbnail(DriveNodeViewModel node)
+    {
+        if (_thumbnailLoads.Remove(node, out var cts))
+        {
+            cts.Cancel();
+        }
+    }
+
+    private void CancelThumbnailLoads()
+    {
+        foreach (var cts in _thumbnailLoads.Values)
+        {
+            cts.Cancel();
+        }
+
+        _thumbnailLoads.Clear();
+    }
+
+    private static ThumbnailLoader? CreateThumbnailLoader(ICloudDriveProvider provider)
+        => provider.Thumbnails is { } source
+            ? new ThumbnailLoader(source, provider.Capabilities.MaxRecommendedConcurrency)
+            : null;
 
     private async Task ClearSearchAsync()
     {

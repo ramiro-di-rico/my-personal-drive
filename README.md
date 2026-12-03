@@ -34,6 +34,9 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   the strip's position and the size to expand back to are all remembered
 - Click a row to select it and double-click to open it, in both panes and in all three view modes
   (list, icons, gallery)
+- See image thumbnails in the gallery view on OneDrive and Google Drive, fetched only for the tiles
+  on screen and kept in memory, never on disk (Proton Drive keeps the file-type icon: its CLI has
+  no thumbnails)
 - Select several rows at once in either pane — Ctrl/Cmd+Click adds or removes one row,
   Shift+Click selects the range from the last one you touched, Ctrl/Cmd+A selects everything — and
   batch-download or trash them in the cloud pane, or batch-delete them locally

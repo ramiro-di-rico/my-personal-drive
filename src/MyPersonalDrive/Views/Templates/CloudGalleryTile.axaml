@@ -51,31 +51,41 @@
               HorizontalAlignment="Stretch"
               VerticalAlignment="Stretch">
         <StackPanel Spacing="10" VerticalAlignment="Center">
-          <!-- The preview well: SubtleBrush on a hairline, RadiusLarge (class tileWell). The
-               glyph takes its kind colour; the CLI exposes no thumbnails, so it is not an image. -->
+          <!-- The preview well: SubtleBrush on a hairline, RadiusLarge (class tileWell). An image
+               tile shows the provider's own thumbnail once it arrives (docs/PLAN-THUMBNAILS.md) —
+               OneDrive and Google Drive only; Proton's CLI has none. Until then, and for every
+               other tile, the glyph in its kind colour. -->
           <Border Classes="tileWell"
-                  Height="96"
-                  Padding="12">
-            <Path Classes="icon"
-                  Width="64"
-                  Height="64"
-                  Stretch="Uniform"
-                  HorizontalAlignment="Center"
-                  VerticalAlignment="Center"
-                  Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
-              <Path.Stroke>
-                <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
-                  <Binding Path="FileKind" />
-                  <Binding Path="$self.ActualThemeVariant" />
-                </MultiBinding>
-              </Path.Stroke>
-              <Path.Fill>
-                <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
-                  <Binding Path="FileKind" />
-                  <Binding Path="$self.ActualThemeVariant" />
-                </MultiBinding>
-              </Path.Fill>
-            </Path>
+                  Classes.thumbnail="{Binding HasThumbnail}"
+                  Height="160">
+            <Panel>
+              <Image Source="{Binding ThumbnailBytes, Converter={x:Static conv:ThumbnailBitmapConverter.Instance}}"
+                     IsVisible="{Binding HasThumbnail}"
+                     Stretch="Uniform"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+              <Path Classes="icon"
+                    IsVisible="{Binding !HasThumbnail}"
+                    Width="64"
+                    Height="64"
+                    Stretch="Uniform"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Data="{Binding FileKind, Converter={x:Static conv:FileKindIconConverter.Instance}}">
+                <Path.Stroke>
+                  <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}">
+                    <Binding Path="FileKind" />
+                    <Binding Path="$self.ActualThemeVariant" />
+                  </MultiBinding>
+                </Path.Stroke>
+                <Path.Fill>
+                  <MultiBinding Converter="{x:Static conv:FileKindBrushConverter.Instance}" ConverterParameter="fill">
+                    <Binding Path="FileKind" />
+                    <Binding Path="$self.ActualThemeVariant" />
+                  </MultiBinding>
+                </Path.Fill>
+              </Path>
+            </Panel>
           </Border>
           <TextBlock Text="{Binding DisplayName}"
                      TextAlignment="Center"

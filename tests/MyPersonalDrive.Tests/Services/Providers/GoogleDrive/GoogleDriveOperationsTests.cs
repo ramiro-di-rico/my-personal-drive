@@ -443,4 +443,38 @@ public class GoogleDriveOperationsTests : IDisposable
 
         Assert.Equal(DriveErrorKind.NotFound, ex.Kind);
     }
+
+    [Fact]
+    public async Task GetThumbnailAsync_FetchesTheLink_AtTheGallerySize()
+    {
+        WhenGet("files/photo-id?fields=thumbnailLink", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, """
+            {"thumbnailLink":"https://lh3.googleusercontent.com/drive-storage/abc=s220"}
+            """));
+        _handler.When(HttpMethod.Get, "lh3.googleusercontent.com", _ =>
+            new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([4, 5]) });
+
+        var bytes = await _sut.GetThumbnailAsync(new DriveItem("/photo.jpg", "photo.jpg", IsFolder: false, NodeId: "photo-id"));
+
+        Assert.Equal(new byte[] { 4, 5 }, bytes);
+        var imageRequest = Assert.Single(_handler.Requests, r => r.Url.Contains("googleusercontent", StringComparison.Ordinal));
+        Assert.EndsWith($"=s{IThumbnailSource.PreferredPixels}", imageRequest.Url);
+        Assert.Equal("Bearer token", imageRequest.AuthorizationHeader);
+    }
+
+    [Fact]
+    public async Task GetThumbnailAsync_IsNull_WhenDriveHasNoLink()
+    {
+        WhenGet("files/photo-id?fields=thumbnailLink", _ => FakeHttpMessageHandler.Json(HttpStatusCode.OK, "{}"));
+
+        Assert.Null(await _sut.GetThumbnailAsync(new DriveItem("/photo.jpg", "photo.jpg", IsFolder: false, NodeId: "photo-id")));
+        Assert.Single(_handler.Requests);
+    }
+
+    [Theory]
+    [InlineData("https://lh3.googleusercontent.com/x=s220", "https://lh3.googleusercontent.com/x=s352")]
+    [InlineData("https://lh3.googleusercontent.com/x", "https://lh3.googleusercontent.com/x")]
+    [InlineData("https://lh3.googleusercontent.com/x=s", "https://lh3.googleusercontent.com/x=s")]
+    [InlineData("https://lh3.googleusercontent.com/x=s220-c", "https://lh3.googleusercontent.com/x=s220-c")]
+    public void ResizeThumbnailLink_ReplacesOnlyATrailingSizeDirective(string link, string expected)
+        => Assert.Equal(expected, GoogleDriveOperations.ResizeThumbnailLink(link, 352));
 }

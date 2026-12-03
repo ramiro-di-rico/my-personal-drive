@@ -394,6 +394,7 @@ public class RemoteScannerTests
         public IProviderDiagnostics? Diagnostics => null;
         public IStorageUsageSource? StorageUsage => null;
         public IDeltaSource? DeltaSource => null;
+        public IThumbnailSource? Thumbnails => null;
         public event EventHandler<ProviderActivity>? Activity;
         public event EventHandler<string>? ListingParseWarning;
 

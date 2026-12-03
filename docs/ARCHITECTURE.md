@@ -22,7 +22,10 @@ move to trash, and a live console showing CLI output. There's a local SQLite cac
 paint the UI instantly while the CLI responds.
 
 The listing can be shown as a **list, an icons grid or a gallery** of large tiles (the choice is
-persisted in `settings.json`), with per-type icons from `FileKindClassifier`. The inspector (right
+persisted in `settings.json`), with per-type icons from `FileKindClassifier`. On OneDrive and Google
+Drive, image tiles in the gallery show the provider's own thumbnail (`IThumbnailSource`,
+`ThumbnailLoader`, memory-only cache; [PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md)); Proton keeps the
+glyph. The inspector (right
 column of the Explorer) shows **per-directory metrics**: counts, total size and a type histogram computed for free from the
 listing already on screen, plus an opt-in **recursive scan** (`FolderStatsScanner`, progress and
 cancel) whose result is persisted in the `FolderMetrics` table and then annotated onto folder rows.
@@ -796,6 +799,9 @@ Name never below 160 px and Kind and Sync always shown. The decision is per list
 its rows are laid out in, so in a split each pane decides for itself. The listing renders in one of
 three modes over the same `RootItems`: a `ListBox` (list) and two `ItemsRepeater`s (icons, gallery).
 The `ListingHeader` also stays in the icon and gallery modes, where it is the only sort control.
+The gallery repeater's `ElementPrepared`/`ElementClearing` call `MainWindowViewModel.LoadThumbnailAsync`/
+`ReleaseThumbnail`, so only realized image tiles fetch a thumbnail; `ThumbnailBitmapConverter`
+decodes it at tile size.
 The row and tile `DataTemplate`s are in `Views/Templates/`.
 
 [`MainWindow.axaml.cs`](../src/MyPersonalDrive/Views/MainWindow.axaml.cs) keeps only what a window

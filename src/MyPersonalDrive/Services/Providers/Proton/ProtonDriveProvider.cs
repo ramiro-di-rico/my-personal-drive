@@ -71,6 +71,9 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     /// <summary>The CLI has no delta/events command (docs/PLAN-LOCAL-SYNC.md §6.2/Appendix A, docs/PLAN-CLOUD-PROVIDERS.md P8).</summary>
     public IDeltaSource? DeltaSource => null;
 
+    /// <summary>The CLI has no thumbnail endpoint; a full download per image is out of scope (docs/PLAN-THUMBNAILS.md §4).</summary>
+    public IThumbnailSource? Thumbnails => null;
+
     public event EventHandler<ProviderActivity>? Activity;
     public event EventHandler<string>? ListingParseWarning;
 

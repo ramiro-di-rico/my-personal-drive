@@ -66,6 +66,8 @@ public sealed class GoogleDriveProvider : ICloudDriveProvider, IDisposable
     /// <summary>Drive's <c>about.storageQuota</c> — account-wide, shared with Gmail and Photos.</summary>
     public IStorageUsageSource? StorageUsage => _operations;
 
+    public IThumbnailSource? Thumbnails => _operations;
+
     /// <summary>Drive's `changes.list` delta query is explicitly deferred past P10 — see docs/PLAN-CLOUD-PROVIDERS.md §8.9.</summary>
     public IDeltaSource? DeltaSource => null;
 

@@ -43,6 +43,10 @@ public sealed class GoogleDriveFile
 
     [JsonPropertyName("webViewLink")]
     public string? WebViewLink { get; set; }
+
+    /// <summary>Short-lived; absent when Drive has not generated a thumbnail for the file (docs/PLAN-THUMBNAILS.md Appendix A #2).</summary>
+    [JsonPropertyName("thumbnailLink")]
+    public string? ThumbnailLink { get; set; }
 }
 
 /// <summary>One page of `files.list` — `files` plus, when more remain, `nextPageToken`. Must be followed to exhaustion, same "a partial listing reads as a remote deletion" rule as every other provider's paging.</summary>

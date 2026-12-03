@@ -224,6 +224,8 @@ Unchanged template, moved verbatim. One addition for M5: a right-aligned size co
   previews would mean downloading every image in the folder through a ~3.5 s-per-call CLI process
   into a local thumb cache. That is a separate feature with its own cost and privacy story — see
   §7 (M6). "Gallery" here means *large tiles*, and the UI copy should not promise previews.
+  *Later:* OneDrive and Google Drive generate thumbnails server-side, so the gallery now shows them
+  for those two providers — see [PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md). Proton is unchanged.
 
 ### Virtualization — the one real risk
 
@@ -456,6 +458,7 @@ pattern already used for row selection at `MainWindow.axaml:122`).
 
 - **Image/video thumbnails** (M6). Needs per-file downloads through the CLI plus a local thumb
   cache with eviction, and a decision about writing decrypted user content to disk. Separate plan.
+  Partly lifted for OneDrive and Google Drive, which need neither: [PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md).
 - **Whole-drive dashboard / quota view.** Would mean a full-tree scan (hours on a large drive) or a
   Proton API call the app is architecturally forbidden from making (AGENTS.md: `CliReleaseFeed` is
   the *only* outbound call). Not attempted.

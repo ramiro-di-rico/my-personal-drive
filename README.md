@@ -9,12 +9,14 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
 - An Azure app registration (for the OneDrive provider — see [OneDrive setup](#onedrive-setup))
 - A Google Cloud Console OAuth client (for the Google Drive provider — see
   [Google Drive setup](#google-drive-setup))
+- A Dropbox app (for the Dropbox provider — see [Dropbox setup](#dropbox-setup))
 - Linux, Windows, or macOS
 
 ## Features
 
-- Three cloud providers — Proton Drive (via the CLI), OneDrive (via Microsoft Graph, sign in with
-  your Microsoft account), and Google Drive (via the Drive API, sign in with your Google account) —
+- Four cloud providers — Proton Drive (via the CLI), OneDrive (via Microsoft Graph, sign in with
+  your Microsoft account), Google Drive (via the Drive API, sign in with your Google account), and
+  Dropbox (via the HTTP API v2, sign in with your Dropbox account) —
   any number of them can be configured and syncing at once; the settings picker chooses which one
   you're *browsing* (restart to change that)
 - Authenticate and logout through the CLI
@@ -34,7 +36,7 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   the strip's position and the size to expand back to are all remembered
 - Click a row to select it and double-click to open it, in both panes and in all three view modes
   (list, icons, gallery)
-- See image thumbnails in the gallery view on OneDrive and Google Drive, fetched only for the tiles
+- See image thumbnails in the gallery view on OneDrive, Google Drive and Dropbox, fetched only for the tiles
   on screen and kept in memory, never on disk (Proton Drive keeps the file-type icon: its CLI has
   no thumbnails)
 - Select several rows at once in either pane — Ctrl/Cmd+Click adds or removes one row,
@@ -115,10 +117,10 @@ Avalonia desktop app for browsing Proton Drive through the Proton Drive CLI.
   app is open, optionally moving what you remove at the source to the other drive's trash. A file
   someone changed at the destination is never overwritten; it is reported instead. Pairs are listed
   on the Sync page under "Drive to drive" with their status, Run now, Pause and Remove
-- Copy a share link for a cloud item to the clipboard (OneDrive and Google Drive — Proton Drive's
+- Copy a share link for a cloud item to the clipboard (OneDrive, Google Drive and Dropbox — Proton Drive's
   CLI has no such command, so the menu entry stays disabled there, with a tooltip explaining why)
 - Live console with realtime output from the CLI (Proton) and HTTP requests (OneDrive, Google
-  Drive), tagged by account when several are active — collapsible (`Ctrl/Cmd+~`, remembered across
+  Drive, Dropbox), tagged by account when several are active — collapsible (`Ctrl/Cmd+~`, remembered across
   restarts), with a search box, a warnings/errors-only filter, and a floating status line (active
   operation count, last log line) while collapsed
 - Show the installed `proton-drive` CLI version in the settings view
@@ -181,6 +183,36 @@ Because this app requests the broad `drive` scope, sign-in shows Google's "unver
 screen while the OAuth client stays in "Testing" status — click through it (Advanced → Go to
 {app name} (unsafe)) the same way you would for any other personal-use OAuth client that hasn't
 gone through Google's verification process.
+
+## Dropbox setup
+
+Dropbox needs its own app, registered in your own Dropbox account — the same reasoning as OneDrive
+and Google Drive: the app has no key of its own baked in, so each install brings its own. Dropbox
+uses a public client (PKCE), so you only need the **App key**; the app never asks for a secret.
+
+1. Open the [Dropbox App Console](https://www.dropbox.com/developers/apps) and choose **Create
+   app**. Pick **Scoped access**, then **Full Dropbox** (not "App folder": the app syncs whatever
+   folders you point it at, which an app folder cannot see). Give it any name; Dropbox requires it
+   to be unique.
+2. On the app's **Permissions** tab, tick these six scopes and click **Submit**. Do this before you
+   sign in for the first time: changing the scopes later makes Dropbox ask for a fresh sign-in.
+   - `account_info.read`
+   - `files.metadata.read` and `files.metadata.write`
+   - `files.content.read` and `files.content.write`
+   - `sharing.write`
+3. On the **Settings** tab, add this exact **Redirect URI** and click **Add**:
+   `http://127.0.0.1:53682/`. The port is fixed, because Dropbox matches the registered address
+   exactly. If another program is using port 53682 when you sign in, the app says so instead of
+   waiting.
+4. Copy the **App key** from the same tab. You do not need the App secret.
+5. In the app, go to **Settings → Dropbox** and paste the key into "App key", then click the
+   sign-in button. Your browser opens on a Dropbox page; click **Allow**, and the app finishes
+   signing in.
+
+The app asks Dropbox for a refresh token, so it renews its 4-hour access token on its own and you
+stay signed in. The session is kept in `dropbox-token.json` in the app's settings folder, readable
+only by you; as with the other providers it is stored unencrypted. Signing out revokes the token at
+Dropbox as well as deleting that file.
 
 ## Linux Build and Installation
 

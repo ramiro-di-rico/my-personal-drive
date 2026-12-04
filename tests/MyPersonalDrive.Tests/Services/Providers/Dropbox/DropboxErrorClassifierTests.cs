@@ -23,6 +23,19 @@ public class DropboxErrorClassifierTests
         => Assert.Equal(DriveErrorKind.NotAuthenticated, DropboxErrorClassifier.Classify(HttpStatusCode.Unauthorized, Body(summary, error)));
 
     [Fact]
+    public void ARealDropbox401_CapturedLive_IsNotAuthenticated()
+        // Captured 2026-12-04 from a call with a bad bearer token (plan Appendix A3 #4): the one error
+        // body here that is a real capture, not a spec-shaped fixture.
+        => Assert.Equal(
+            DriveErrorKind.NotAuthenticated,
+            DropboxErrorClassifier.Classify(HttpStatusCode.Unauthorized, "{\"error\":{\".tag\":\"invalid_access_token\"},\"error_summary\":\"invalid_access_token/\"}"));
+
+    [Fact]
+    public void ARealDropbox500_CapturedLive_WithAPlainTextBody_IsNetwork()
+        // Dropbox answered a malformed no-argument call (empty body with a JSON Content-Type) with this (A3 #4).
+        => Assert.Equal(DriveErrorKind.Network, DropboxErrorClassifier.Classify(HttpStatusCode.InternalServerError, "unexpected error occurred"));
+
+    [Fact]
     public void A400WithAPlainTextBody_IsInvalidArgument()
         => Assert.Equal(
             DriveErrorKind.InvalidArgument,

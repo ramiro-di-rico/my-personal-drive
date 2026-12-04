@@ -114,7 +114,7 @@ public class DropboxApiArgTests
     [InlineData("2015-05-12T10:50:38-05:00", "2015-05-12T15:50:38Z")]
     [InlineData("2015-05-12T15:50:38.987+00:00", "2015-05-12T15:50:38Z")]
     public void FormatTimestamp_IsUtcWholeSecondsWithALiteralZ(string input, string expected)
-        => Assert.Equal(expected, DropboxApiArg.FormatTimestamp(DateTimeOffset.Parse(input)));
+        => Assert.Equal(expected, DropboxApiArg.FormatTimestamp(DateTimeOffset.Parse(input, System.Globalization.CultureInfo.InvariantCulture)));
 
     [Fact]
     public void FormatTimestamp_IsNotAffectedByTheCurrentCulture()

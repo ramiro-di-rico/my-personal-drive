@@ -266,7 +266,7 @@ public class DropboxAuthenticatorTests : IDisposable
 
         var ex = await Assert.ThrowsAsync<DriveException>(() => authenticator.AuthenticateAsync().WaitAsync(TimeSpan.FromSeconds(10)));
 
-        Assert.Contains(port.ToString(), ex.Message);
+        Assert.Contains(port.ToString(System.Globalization.CultureInfo.InvariantCulture), ex.Message);
         Assert.Contains("Another program is using it", ex.Message);
         Assert.Empty(_handler.Requests);
     }

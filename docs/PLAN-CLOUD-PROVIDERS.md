@@ -1093,7 +1093,7 @@ Don't carry the old assumption forward.
 | [x] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. **Done 2026-12-04:** AOT publish shows 0 IL2xxx/IL3xxx and the same 8 ordinary warnings as before. Deviations from §9, all recorded in §9.2/§9.5/§9.7: the header helper rewrites the app's indented JSON context output compact; `client_modified` is a preformatted string (`DropboxApiArg.FormatTimestamp`); the classifier collects every `.tag` under `error` instead of walking one chain; and `insufficient_quota` also maps to `Quota`. Every fixture body is spec-shaped and unverified until P11.7/P11.8 replace it with a capture. |
 | [x] **P11.4** | `DropboxTokenStore` | `OneDriveTokenStore` | Round-trip test, file mode 0600 asserted. **Done 2026-12-04:** one deliberate improvement over `OneDriveTokenStore`: the file is created owner-only (`UnixCreateMode`) and replaced by a rename, so it is never readable by others, even briefly, and a crash mid-write leaves no half-written token. Tests assert 0600 on a fresh save and when replacing a world-readable file, and that no temporary file remains. |
 | [x] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. **Done 2026-12-04:** L1 passed first time with the fixed port; see Appendix A3 #1–#2. No code change was needed. |
-| [ ] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. |
+| [x] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. **Done 2026-12-04:** 28 client tests; AOT publish 0 IL2xxx/IL3xxx; the live checks (read-only: forced refresh, a real 401 then one refresh and one retry, and the no-argument body shapes) passed, see Appendix A3 #4–#5. The tests caught one bug before it shipped (`ReadRetryAfter` threw on a string `retry_after`). |
 | [ ] **P11.7** | `DropboxOperations` reads: `ListFolderAsync` (drain `has_more`), `DownloadFileAsync`, `GetStorageUsageAsync`, `GetThumbnailAsync` | `OneDriveOperations` | Request-shape tests (host, path, `Dropbox-API-Arg`) and a pagination test across three pages. **Live:** list the real root and a folder with more than one page (A3 #3: `FileMetadata` shape, `id` format, `client_modified` format, `is_downloadable`), download a file, fetch a thumbnail and storage usage. |
 | [ ] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. |
 | [ ] **P11.9** | `DropboxProvider` facade + `ProviderId.Dropbox` + `ProviderCatalog` + `AppSettings` fields and switch arms | `GoogleDriveProvider`, `CreateGoogleDrive` | `ProviderCatalogTests` gets a "Create_Dropbox returns a working provider" case. Every per-provider `switch` that lists `GoogleDrive` also lists `Dropbox`: grep for them, and check the build has no default-arm fall-through. Known places besides the catalog and `AppSettings`: `GenericCloudDriveProvider.cs` (its placeholder account-label switch) and `SidebarViewModel.cs` (the list of `Is…Authenticated` property names it watches, which refreshes the sign-in dots). In `ProviderCatalog.Available`, list Dropbox right after Google Drive so it sits with the real providers, not below the Nextcloud/S3 placeholders. `ProviderId.Dropbox` is still appended to the enum. |
@@ -1645,8 +1645,9 @@ seam unchanged.
   and a non-BMP character (surrogate pair). A `client_modified` value is a preformatted string
   (`DropboxApiArg.FormatTimestamp`: `yyyy-MM-ddTHH:mm:ssZ`, UTC, whole seconds), because a
   `DateTimeOffset` would be written with an offset.
-- Every call is a `POST`. An RPC call with no arguments (`get_space_usage`) sends the body `null`
-  *(unverified: whether an empty body is also accepted)*.
+- Every call is a `POST`. An RPC call with no arguments (`get_space_usage`) sends **no body and no
+  Content-Type**. Confirmed live (A3 #3–#4): that works, a body of `null` also works, and an empty body
+  *with* `Content-Type: application/json` is a 500.
 - **Paths.** The API's root is the empty string `""`, not `"/"`, and every other path starts with
   `/`. `DropboxOperations` maps the app's `/` to `""` in exactly one place. `id:…` addressing exists
   but isn't needed, because Dropbox is path-addressed like Graph (§9.3).
@@ -2060,6 +2061,18 @@ with every token value redacted.
    endpoint. The reply carries `account_id`, `account_type`, `country`, `disabled`, `email`,
    `email_verified`, `is_paired`, `locale`, `name`, `referral_link` and `root_info`. Whether the same holds
    for `get_space_usage` is checked in P11.6.
+4. **No-argument RPC bodies (P11.6).** `get_space_usage` with **no body and no Content-Type** returns 200, and
+   so does a body of `null` with `Content-Type: application/json`. An **empty body with
+   `Content-Type: application/json` returns 500** (`unexpected error occurred`, plain text). So
+   `DropboxHttpClient.CreateRpc(endpoint)` must keep sending no content at all, and no code may attach a
+   JSON Content-Type to an empty body. This answers the §9.2 *(unverified)*. Real error bodies captured:
+   a bad bearer token gives 401 `{"error":{".tag":"invalid_access_token"},"error_summary":"invalid_access_token/"}`,
+   which matches the §9.7 row, and is pinned in `DropboxErrorClassifierTests`.
+5. **The client's retry path works against the real service (P11.6).** A deliberately bad access token with
+   a far-future stored expiry got a 401, one forced refresh and one retry succeeded, and the stored token was
+   replaced. A stored token already past its expiry was refreshed before the first call. `get_space_usage`
+   returned `used` and an `allocation` with `.tag` `individual` and an `allocated` value, the shape
+   `DropboxSpaceUsage` reads.
 
 ## Appendix B — File-by-file change inventory
 

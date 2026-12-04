@@ -316,6 +316,11 @@
       **Not yet captured**: pagination past a folder's first page and moving an item between
       folders — see Appendix A2 for the exact list. The resumable (>5 MiB) upload, uncaptured here,
       turned out never to have worked; fixed 2026-12-01 (Appendix A2 #9).
+- [ ] **P11 — Dropbox provider.** Planned 2026-12-04, awaiting sign-off; no code yet. Design in
+      [§9](#9-dropbox-d--http-api-v2-design), phase entry
+      [below](#p11--dropbox-provider--planned). Two decisions need an explicit yes before
+      implementation starts: **Full Dropbox** access (not App folder, §9.1) and a **fixed loopback
+      port** for the OAuth redirect unless live testing shows Dropbox accepts any port (§9.1, R9).
 
 ### Adversarial review of P1–P5 — 5 confirmed bugs fixed
 
@@ -1004,6 +1009,95 @@ observe a real Google Doc get skipped) — this phase's own Appendix A entry sta
 that follow-up session runs, same as P8's own entry still records for what it hasn't captured live
 yet. Do not read the "implemented" checkbox above as "live-verified" — it isn't, on purpose.
 
+### P11 — Dropbox provider — planned
+
+Implements [§9](#9-dropbox-d--http-api-v2-design). Shape: HTTP, so it mirrors OneDrive/Google
+file for file. New `Services/Providers/Dropbox/`:
+
+- `DropboxAuthenticator` — authorization code + PKCE (`S256`), `token_access_type=offline`, no
+  client secret, loopback `HttpListener` with the 5-minute sign-in timeout Google needed
+  (Appendix A2 #2) from the start. Sign-out revokes the token (`/2/auth/token/revoke`,
+  best effort) before deleting the file. `AccountLabel` from `/2/users/get_current_account`.
+- `DropboxTokenStore` — `dropbox-token.json`, chmod 600 (R3, same accepted risk).
+- `DropboxHttpClient` — bearer attach, 401 → refresh once → retry once, `Retry-After` on 429,
+  two hosts (`api.dropboxapi.com` RPC, `content.dropboxapi.com` upload/download), and the one
+  helper that builds a header-safe `Dropbox-API-Arg` (§9.2).
+- `DropboxRequests.cs` — typed request/response DTOs, all in `AppJsonContext`; no anonymous
+  `JsonContent.Create`.
+- `DropboxErrorClassifier` — walks the `.tag` chain of the 409 body (§9.7).
+- `DropboxPathSyntax` — `OrdinalIgnoreCase`, the app's `/` ↔ the API's `""` root (§9.3).
+- `DropboxOperations` — `IDriveOperations`, `IStorageUsageSource`, `IThumbnailSource`.
+- `DropboxProvider` — the facade; `DeltaSource`, `RemoteView`, `Diagnostics` all `null`.
+- `Services/Providers/DropboxContentHasher.cs` + `RemoteHashAlgorithm.DropboxContentHash`
+  (appended last, so stored enum names are unaffected) + one arm in `ContentHashers.For`.
+
+Registration: `ProviderId.Dropbox` (appended), `ProviderCatalog.Available`/`Create`
+(`CreateDropbox`, same shape as `CreateOneDrive`), `AppSettings.DropboxAppKey`/
+`IsDropboxAuthenticated`/`DropboxAccountLabel` plus their arms in the per-provider switches,
+`MainWindowViewModel`'s `IsDropboxActive`/`IsDropboxAuthenticated`/`DropboxAccountLabel`/
+`SwitchToDropboxCommand`/`CanAuthenticate` arm, a Dropbox card in `SettingsView.axaml`, and the new
+strings in every locale (add-language skill). `_rootPath` needs no change: it is already `"/"` for
+anything but Proton.
+
+**Tests**, under `tests/.../Services/Providers/Dropbox/`: operations against
+`FakeHttpMessageHandler` asserting host, path, `Dropbox-API-Arg` and body; pagination via
+`list_folder/continue`; each conflict strategy; case-only rename; the upload session's offsets;
+path syntax; the classifier against Dropbox's real error bodies; token store; PKCE and refresh;
+`DropboxContentHasher` golden vectors (§9.4). Opt-in `DropboxIntegrationFactAttribute`
+(`MYPERSONALDRIVE_DROPBOX_INTEGRATION=1`) for sign-in, a real listing, and an upload over the
+session threshold whose `content_hash` must equal the local one.
+
+**Done when** every *(unverified)* in §9 is either confirmed in a new Appendix A3 or corrected
+in code and recorded there, `./scripts/run-tests.sh` is green, `aot-check` shows no new
+IL2xxx/IL3xxx, and the app browses, uploads, downloads and two-way syncs a real Dropbox folder
+(run-app, then smoke-test).
+
+**Order and why.** Hasher and its vectors first — a wrong hash is the one silent, destructive
+failure (R2), and it is testable without an account. Then path syntax and the error classifier
+(pure), then the HTTP client and auth (needed for every live check), then operations, then
+registration and UI last, so nothing appears in the picker before it can sign in.
+
+#### P11 implementation loop
+
+Every step below runs the same loop, and the next step does not start until its exit gate passes:
+
+1. **Write** the step's code, matching the OneDrive/Google file it mirrors (named in the step).
+2. **Test** it: the step's own unit tests first, written against the fake transport. Any canned
+   response shape that §9 marks *(unverified)* is labeled so in the fixture, and is replaced by a
+   real capture when one exists.
+3. **Run** `./scripts/run-tests.sh`. It must be green, with no test skipped that wasn't skipped
+   before.
+4. **Check AOT** (`aot-check`) at the steps that add a serialized type or a new code path into
+   one (P11.3, P11.5, P11.6, P11.8). There must be no new IL2xxx/IL3xxx.
+5. **Live check** where the step has one. A failure there goes back to step 1 of the same item.
+   It does not get patched later. The finding goes into Appendix A3 at the time, not afterwards.
+6. **Record** the step: tick it below, and note any deviation from §9 here in the same edit.
+7. **Commit** the step (commit skill), one commit per step, so a later live failure can be
+   bisected to a step.
+
+If a step's live check shows that §9 was wrong (a capability, an error tag, the redirect rule),
+fix §9 in the same commit and run the loop again from the earliest step the change touches.
+Don't carry the old assumption forward.
+
+| Step | Scope | Mirrors | Exit gate (on top of steps 3, 6, 7) |
+|---|---|---|---|
+| [ ] **P11.1** | `RemoteHashAlgorithm.DropboxContentHash`, `DropboxContentHasher`, `ContentHashers.For` arm | `Sha256ContentHasher`, `QuickXorHasher` | Vectors (a) empty and (b) Dropbox's published one pass, including one file exactly 4 MiB and one at 4 MiB + 1. `SyncReconcilerTests`' algorithm-mismatch case still passes with the new member. |
+| [ ] **P11.2** | `DropboxPathSyntax`, the `/` ↔ `""` root mapping helper | `OneDrivePathSyntax` | Path-syntax tests: case-insensitive comparison, `Combine` at the root and below it, the documented name list. |
+| [ ] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. |
+| [ ] **P11.4** | `DropboxTokenStore` | `OneDriveTokenStore` | Round-trip test, file mode 0600 asserted. |
+| [ ] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI), then a real sign-in through `DropboxIntegrationFactAttribute`. This settles R9: dynamic port or fixed port. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. |
+| [ ] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. |
+| [ ] **P11.7** | `DropboxOperations` reads: `ListFolderAsync` (drain `has_more`), `DownloadFileAsync`, `GetStorageUsageAsync`, `GetThumbnailAsync` | `OneDriveOperations` | Request-shape tests (host, path, `Dropbox-API-Arg`) and a pagination test across three pages. **Live:** list the real root and a folder with more than one page (A3 #3: `FileMetadata` shape, `id` format, `client_modified` format, `is_downloadable`), download a file, fetch a thumbnail and storage usage. |
+| [ ] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. |
+| [ ] **P11.9** | `DropboxProvider` facade + `ProviderId.Dropbox` + `ProviderCatalog` + `AppSettings` fields and switch arms | `GoogleDriveProvider`, `CreateGoogleDrive` | `ProviderCatalogTests` gets a "Create_Dropbox returns a working provider" case. Every per-provider `switch` that lists `GoogleDrive` also lists `Dropbox`: grep for them, and check the build has no default-arm fall-through. |
+| [ ] **P11.10** | `MainWindowViewModel` bindings, `SettingsView.axaml` Dropbox card, strings in every locale | P10's Google card | ViewModel tests for `IsDropboxActive` and the account label. `UiTests` green. **Live:** `run-app`, sign in from Settings, browse, switch providers back and forth (Appendix A2 #4's lesson), `ui-review` in both themes. |
+| [ ] **P11.11** | End-to-end | — | **Live gate L2 (user):** a two-way sync pair on a Dropbox folder that isn't shared with any other pair. Edit, rename and delete on each side. Watch two cycles for a repeating upload (R10). Then run `smoke-test` on Dropbox. Record the result as A3. |
+| [ ] **P11.12** | Docs | — | P11 flipped to `[x]` describing what shipped, Appendix B gets a P11 column, the `ARCHITECTURE.md` header commit is updated, and a README "Dropbox setup" section is written (App Console steps, the access type, scopes, redirect URI, and where to paste the App key). |
+
+**Where the loop needs the user:** L1 (create the Dropbox app and sign in once) and L2 (the
+real sync pair). Every other step runs without anyone at the keyboard. P11.6–P11.8 use the
+token L1 stored.
+
 ### P8 — *Optional:* delta-based remote scanning — implemented, pending live verification
 
 `Capabilities.SupportsDelta` + `IDeltaSource.GetChangesAsync(string? deltaToken)`, consumed by the
@@ -1251,6 +1345,17 @@ should not imitate it.
   collision-skip mechanism (§2.4, built for OneDrive's case-insensitivity) to also cover
   duplicate-named Drive siblings — deliberately not a redesign of the path-based interface, on the
   same "don't touch what isn't proven to need it" principle P3 already applied to `PathMapper`.
+- **R9 — Dropbox redirect URIs may be exact-match, port included (§9.1).** If they are, the
+  dynamic loopback port OneDrive and Google use won't work, and the app needs a fixed port that
+  can already be taken. Mitigation: try the dynamic port in the first live session; if Dropbox
+  refuses it, fall back to a fixed registered port and report "port in use" as a clear error
+  instead of a hang.
+- **R10 — Dropbox's `client_modified` is client-claimed, and an identical-content write changes
+  nothing (§9.5).** Dropbox calls `client_modified` "display only." The app still uses it the
+  way it uses OneDrive's `fileSystemInfo` and Google's `modifiedTime`, because the content hash is
+  compared first. Also, re-uploading identical bytes with a new mtime leaves the old
+  `client_modified` in place. The reconciler compares hashes before mtimes, so this should be
+  harmless. A two-way pair must still be watched for a repeating upload during live verification.
 
 ## 7. Explicitly out of scope
 
@@ -1265,6 +1370,10 @@ should not imitate it.
   §8.4 has the reasoning), and Drive's delta query (`changes.list`) are all explicitly deferred
   past the initial Google Drive phase (P10), mirroring how OneDrive shipped its core provider in
   P6 and delta separately in P8.
+- **Dropbox, beyond the design in §9.** Delta via `list_folder/continue` cursors (a natural
+  `IDeltaSource`, deferred like OneDrive's P8 so P11 is not also a scanner change), `longpoll`,
+  team spaces and `Dropbox-API-Path-Root`, batch move/copy/upload, Paper and other
+  non-downloadable files beyond marking them remote-only, and file locking.
 
 ---
 
@@ -1469,6 +1578,209 @@ Shared Drives, Google-native-file export/sync, and delta (`changes.list`) are de
 provider's first phase — see §7. `IProviderPathSyntax.AllowsDuplicateNamesInSameParent` (§8.2) is
 the only new interface surface this design proposes; everything else reuses P1–P6's existing
 seam unchanged.
+
+---
+
+## 9. Dropbox (D) — HTTP API v2 design
+
+> **Provenance.** Taken 2026-12-04 from Dropbox's published API spec (the Stone files in
+> `github.com/dropbox/dropbox-api-spec`: `files`, `users`, `auth`, `sharing`), the OAuth guide,
+> the content-hash reference and the request/response format page on `docs.dropboxapi.com`.
+> **Nothing here has been checked against a live account.** The error-handling page returned 403
+> to this session, so the HTTP status table in §9.7 comes from the spec's error types plus
+> general knowledge of the API, and is marked *(unverified)*. The same rule as §4 and §8 applies:
+> every *(unverified)* item is confirmed or corrected in Appendix A3 before P11 is called done.
+
+### 9.1 Auth (D1)
+
+- **No CLI, no SDK.** Dropbox has no first-party Linux CLI, and its .NET SDK uses reflection in
+  ways Native AOT can't take (B9). Same shape as OneDrive and Google: `HttpClient` + typed DTOs.
+- **Flow.** Authorization code + PKCE (`code_challenge_method=S256`). Dropbox says desktop apps
+  should use this flow with refresh tokens, and that **no client secret is needed** with PKCE.
+  So the user only enters an **App key** (public, like OneDrive's client id), not a secret like
+  Google's. Authorize at `https://www.dropbox.com/oauth2/authorize` with
+  `token_access_type=offline`, which returns a refresh token. Exchange and refresh at
+  `https://api.dropboxapi.com/oauth2/token` (`grant_type=authorization_code`, then
+  `refresh_token`). Revoke on sign-out at `/2/auth/token/revoke`.
+  Access tokens are short-lived *(unverified: the lifetime; the code uses `expires_in`, never a
+  constant)*. Refreshing does not return a new refresh token *(unverified)*.
+- **Redirect URI — the open question (R9).** The OAuth guide does not say whether a `localhost`
+  redirect URI may use any port. If the match is exact, port included, the app needs a fixed
+  registered port, for example `http://127.0.0.1:53682/`, which rclone also uses for Dropbox.
+  *(unverified)*. Plan: build it like `GraphAuthenticator` (dynamic port), and if the first live
+  sign-in is refused, switch to a fixed port and make "port in use" a clear `DriveException`.
+- **Access type — a decision for the user.** A Dropbox app is either **App folder** (it sees only
+  `/Apps/<app name>/`) or **Full Dropbox**. Syncing a folder the user already has needs Full
+  Dropbox, the same reasoning as Google's `drive` scope (§8.1). Dropbox doesn't show Google's
+  "unverified app" screen for this. A new app is in development mode, which caps the number of
+  linked users *(unverified: the cap)*. That's fine for a single-user app.
+- **Scopes** (set in the app console, and requested with `scope=`):
+  `account_info.read files.metadata.read files.metadata.write files.content.read
+  files.content.write sharing.write`.
+- **Token storage.** `dropbox-token.json` in `AppSettingsService.BaseFolder`, chmod 600, written
+  via `AppJsonContext`. **This is at-rest plaintext, the same accepted risk as OneDrive and Google
+  (R3).**
+- **Identity.** `POST /2/users/get_current_account` → `email` for `DropboxAccountLabel`.
+  `account_id` (`dbid:…`) is stable, but `AccountKey` stays `dropbox:default`. Same-provider
+  multi-account is still P7's general form, not this phase.
+
+### 9.2 Transport (D2)
+
+- **Two hosts.** RPC endpoints are on `api.dropboxapi.com`: JSON body in, JSON out. Upload and
+  download endpoints are on `content.dropboxapi.com`, and their arguments go **in the
+  `Dropbox-API-Arg` request header** as JSON. A download's result metadata comes back in the
+  `Dropbox-API-Result` response header, and the body is the file.
+- **The header has to be HTTP-header safe.** Dropbox requires 0x7F and every non-ASCII character
+  in `Dropbox-API-Arg` to be escaped as `\uXXXX`. A file named `Café.txt` sent raw breaks the
+  request. One helper serializes the DTO through `AppJsonContext` and escapes everything above
+  0x7E. A unit test pins it with a non-ASCII name and a non-BMP character (surrogate pair).
+- Every call is a `POST`. An RPC call with no arguments (`get_space_usage`) sends the body `null`
+  *(unverified: whether an empty body is also accepted)*.
+- **Paths.** The API's root is the empty string `""`, not `"/"`, and every other path starts with
+  `/`. `DropboxOperations` maps the app's `/` to `""` in exactly one place. `id:…` addressing exists
+  but isn't needed, because Dropbox is path-addressed like Graph (§9.3).
+
+### 9.3 Path addressing (D3) — `DropboxPathSyntax`
+
+- **Case-insensitive, case-preserving** ("paths in the Dropbox API are case-insensitive").
+  `Comparison = OrdinalIgnoreCase`, like OneDrive, so `RemoteScanner`'s case-collision skip
+  applies unchanged. `AllowsDuplicateNamesInSameParent = false`.
+- **Root** `/` in the app, `""` on the wire (§9.2). Not Proton's `/my-files`. `_rootPath` already
+  handles this, since it is `"/"` for every provider except Proton (Appendix A #6).
+- **`Combine`** joins with `/`, no escaping. Dropbox `name` "never contains a slash."
+- **`IsRemoteNameMappableLocally`**: rejects only `/`, as for OneDrive.
+- **`IsLocalNameMappableRemotely`**: Dropbox rejects some names with `disallowed_name`, and its
+  desktop client ignores `desktop.ini`, `thumbs.db`, `.ds_store`, `icon\r`, `.dropbox` and
+  `.dropbox.attr`, plus names with trailing spaces or dots on some platforms *(unverified: the API's
+  real list, which the spec does not enumerate)*. The method rejects only that documented set.
+  Anything else Dropbox refuses becomes a per-file `InvalidArgument` through `disallowed_name`
+  (§9.7). The method is still not wired into the upload path for any provider (P6 follow-up), so
+  this changes nothing at runtime yet.
+- **Case-only rename isn't supported.** `move_v2`'s own doc: "we do not currently support
+  case-only renaming." `RenameItemAsync` detects a case-only change and does two moves,
+  `a.txt` → a unique temporary name → `A.txt`. If the second move fails, the first one is undone
+  *(unverified: confirm the single-move refusal and its error tag live)*.
+
+### 9.4 Content hash (D4) — `DropboxContentHasher`
+
+Dropbox returns exactly one hash, `content_hash`, with its own algorithm:
+
+1. Split the file into 4 MiB (4,194,304-byte) blocks. The last one may be shorter.
+2. SHA-256 each block.
+3. Concatenate the raw 32-byte digests.
+4. SHA-256 that concatenation and output lowercase hex. An empty file has no blocks, so its hash
+   is SHA-256 of the empty string, `e3b0c442…b855`. The spec's own example value is exactly that.
+
+This is not plain SHA-256 for any file over 4 MiB, so `Sha256ContentHasher` must not be reused.
+`RemoteHashAlgorithm` gets a new member, `DropboxContentHash`, appended so stored names are
+unaffected. `ContentHashers.For` gets the matching arm, and R2's no-fall-through switch already
+makes forgetting it visible. There is no fallback to any other algorithm: a file without
+`content_hash` gets no hash.
+
+**Golden vectors.** (a) Empty input → `e3b0c442…b855`. (b) Dropbox's published example: a
+9,711,423-byte image with block hashes `2a846fa6…`, `c6846902…`, `7376192d…` and final hash
+`485291fa0ee50c016982abbfa943957bcd231aae0492ccbaa22c58e3997b35e0`. The test checks the
+combining step by feeding in those three block digests, so the 9.7 MB image doesn't have to be
+committed. (c) Confirmed live: a deterministic 9 MiB + 123-byte buffer is uploaded and Dropbox's
+returned `content_hash` must equal the local one, then pinned as a unit test, the way
+`QuickXorGoldenVector` was. Vectors (a) and (b) come from Dropbox's documentation, and only (c)
+is proof against the real service.
+
+### 9.5 Operation mapping (D5)
+
+| `IDriveOperations` | Dropbox request | Notes |
+|---|---|---|
+| `ListFolderAsync` | `POST /2/files/list_folder` `{path, recursive:false, limit:2000, include_non_downloadable_files:true}`, then `/2/files/list_folder/continue {cursor}` while `has_more` | Must drain `has_more`: a partial listing reads as a remote deletion (§4.3). Dropbox may return `RateLimitError` for duplicate concurrent `list_folder` calls, so retry after the earlier call finishes. |
+| `DownloadFileAsync` | `POST content…/2/files/download`, `Dropbox-API-Arg: {"path":…}` | Streams the body to the temp file. Metadata comes in `Dropbox-API-Result`. |
+| `UploadFilesAsync` (≤ 8 MiB) | `POST content…/2/files/upload`, arg `{path, mode, autorename, client_modified, mute:true}` | The API allows up to 150 MiB here. 8 MiB is our threshold, so a large file is never read into one request. |
+| `UploadFilesAsync` (> 8 MiB) | `upload_session/start` (`close:false`) → `upload_session/append_v2 {cursor:{session_id, offset}}` per 8 MiB chunk → `upload_session/finish {cursor, commit}` | Sequential session. Chunks are a multiple of 4 MiB, the rule for concurrent sessions, so the same code would allow concurrent appends later. `incorrect_offset` carries `correct_offset`: resume from it, at most three times (Google's 308 lesson, Appendix A2 #9). |
+| `TrashItemAsync` | `POST /2/files/delete_v2 {path}` | Goes to Dropbox's deleted files and can be restored for the plan's retention window, so it counts as trash, not a hard delete. |
+| `RenameItemAsync` | `POST /2/files/move_v2 {from_path, to_path: parent/newName, autorename:false}` | Case-only rename is two moves (§9.3). |
+| `CreateFolderAsync` | `POST /2/files/create_folder_v2 {path, autorename:false}` | 409 `path/conflict/folder` → `AlreadyExists` |
+| `MoveItemsAsync` | `move_v2` per item, `to_path = target/name` | No target id to look up, unlike Graph. `move_batch_v2` exists but may run async, so it waits for a later phase (`SupportsBatchMove = false`). |
+| `CopyItemAsync` | `POST /2/files/copy_v2 {from_path, to_path}` | **Synchronous**: the spec gives `copy_v2` no async job, unlike `copy_batch_v2`. Fails with `too_many_files` over 10,000 entries. |
+| `CreateShareLinkAsync` | `POST /2/sharing/create_shared_link_with_settings {path}` | 409 `shared_link_already_exists` → use its metadata `url`, or, when absent, `list_shared_links {path, direct_only:true}` |
+| `GetStorageUsageAsync` | `POST /2/users/get_space_usage` | `used`, and `allocation.individual.allocated` or `allocation.team.allocated` |
+| `GetThumbnailAsync` | `POST content…/2/files/get_thumbnail_v2 {resource:{".tag":"path",path}, size:"w640h480", format:"jpeg", mode:"bestfit"}` | `w640h480` is the smallest size ≥ 512 px wide. Only jpg/jpeg/png/tiff/tif/gif/webp/ppm/bmp under 20 MB, so other files are filtered out before calling. A 409 is "no thumbnail" → `null`. |
+| version / update, cache invalidation, delta | — | `Diagnostics`, `RemoteView`, `DeltaSource` are all `null` (§9.6, §7) |
+
+**Conflict strategy → `WriteMode`.** Dropbox checks conflicts on the server, like Graph and unlike
+Google (R7):
+
+- `None` → `add`, `autorename:false`; a 409 `path/conflict/file` → `AlreadyExists`.
+- `Skip` → the same request, with that 409 treated as success. This is the Graph asymmetry from
+  §4.3.
+- `Replace` → `overwrite`.
+- `KeepBoth` → `add` with `autorename:true`.
+
+If the target holds **identical content, nothing is written and there's no conflict** in any
+mode, per `WriteMode`'s own doc (see R10).
+
+**`DriveItem` mapping:**
+
+| `DriveItem` | Dropbox |
+|---|---|
+| `NodeId` | `id` (`id:…`), documented as a stable unique identifier. B7 needs it to survive a rename and a move *(unverified: confirm live)*. |
+| `Name` | `name` |
+| `IsFolder` | `.tag == "folder"` |
+| `Size` | `size` |
+| `ModifiedAt` | `client_modified`, the client-claimed time (R10), **not** `server_modified` |
+| `ContentHash` | `content_hash`, tagged `DropboxContentHash` |
+| `IsShared` | `sharing_info` present |
+| `IsRemoteOnlyDocument` | `is_downloadable == false` (Paper/cloud docs that have to be exported), same skip as Google-native files |
+| `Path` | built by `DropboxPathSyntax.Combine`, not read from `path_display`, which can be wrongly cased "in rare instances" |
+
+`.tag == "deleted"` only appears with `include_deleted`, which a listing never sets, so it is
+ignored. A symlink (`symlink_info`) is listed as an ordinary file *(unverified: what downloading
+one returns)*.
+
+### 9.6 `ProviderCapabilities` (D6)
+
+| Field | Value | Why |
+|---|---|---|
+| `RemoteHash` | `DropboxContentHash` | The only hash Dropbox returns (§9.4). Fixed, with no per-item fallback. |
+| `SupportsServerSideMove` | `true` | `move_v2` |
+| `SupportsServerSideCopy` | `true` | `copy_v2` |
+| `CopyIsAsynchronous` | `false` | `copy_v2` answers synchronously. Only the batch route has a job to poll. |
+| `SupportsBatchMove` | `false` | `move_batch_v2` can go async and reports per entry. One `move_v2` per item is enough for P11. |
+| `SupportsDelta` | `false` | `list_folder` cursors would give it cheaply, but delta is a scanner-contract change, deferred to its own phase as with OneDrive (P8, §7). |
+| `RequiresRemoteViewInvalidation` | `false` | Listings come from the service, and the app keeps no cache to clear. |
+| `MaxSingleShotUploadBytes` | 8 MiB | Our choice, well under the API's 150 MiB, so a file over that goes through a session instead of being held in one request. |
+| `UploadChunkSizeBytes` | 8 MiB | A multiple of 4 MiB, the concurrent-session rule, and the same size as the hash blocks. |
+| `MaxRecommendedConcurrency` | 4 | Same as Google. Dropbox throttles concurrent writes to one account with `too_many_write_operations` (429). It is retried like any `RateLimited`, and lowered if live testing shows it repeating *(unverified)*. |
+| `UploadKeepsModificationTime` | `true` | `client_modified` in `CommitInfo` on both upload paths. The timestamp format has whole seconds, which is within `NodeFingerprintComparer`'s 2 s tolerance. |
+| `SupportsShareLinks` | `true` | `create_shared_link_with_settings` |
+| `BatchesTransfers` | `false` | Each file is its own HTTP call. There is no process start to amortize. |
+
+### 9.7 Error mapping (D7) — `DropboxErrorClassifier`
+
+Dropbox's 409 body is structured: `{"error_summary":"path/not_found/..","error":{".tag":"path",
+"path":{".tag":"not_found"}}}`. The classifier walks the **`.tag` chain** (`path` → `not_found`),
+the same idea as reading Graph's `error.code` (§4.7). It never substring-matches `error_summary`,
+which is meant for humans *(unverified: that Dropbox says not to parse it)*.
+
+| Signal | `DriveErrorKind` |
+|---|---|
+| 401 (`invalid_access_token`, `expired_access_token`) after one refresh | `NotAuthenticated` |
+| 400, a plain-text body (bad input) *(unverified: plain text, not JSON)* | `InvalidArgument` |
+| 403, or leaf `no_write_permission` / `access_denied` | `PermissionDenied` |
+| 409 leaf `not_found` / `not_file` / `not_folder` | `NotFound` |
+| 409 leaf `conflict` (`file`/`folder`/`file_ancestor`), `shared_link_already_exists` is handled before this | `AlreadyExists` |
+| 409 leaf `insufficient_space` | `Quota` |
+| 409 leaf `malformed_path`, `disallowed_name`, `cant_move_folder_into_itself`, `too_many_files` | `InvalidArgument` |
+| 409 leaf `incorrect_offset` | handled inside the upload loop (§9.5) and never surfaced |
+| 409 leaf `locked`, `too_many_write_operations` | `Busy` |
+| 429 (`too_many_requests`, `too_many_write_operations`), wait `Retry-After` or body `retry_after` | `RateLimited` |
+| 5xx | `Network` *(unverified: 503 also sends `Retry-After`)* |
+| `HttpRequestException`, DNS, TLS / client timeout | `Network` / `Timeout` |
+
+### 9.8 What P11 explicitly does not attempt
+
+Delta and `longpoll`, team spaces (`Dropbox-API-Path-Root`), batch move, copy and upload,
+exporting non-downloadable files, and file locks. See §7. No new interface surface on the shared
+seam: one enum member (`RemoteHashAlgorithm.DropboxContentHash`) and one `ContentHashers` arm are
+the only shared-code changes outside registration and UI. No new NuGet package either. The
+dependency-freshness rule therefore has nothing to check.
 
 ---
 

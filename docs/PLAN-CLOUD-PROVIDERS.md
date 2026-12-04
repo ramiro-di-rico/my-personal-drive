@@ -316,11 +316,18 @@
       **Not yet captured**: pagination past a folder's first page and moving an item between
       folders — see Appendix A2 for the exact list. The resumable (>5 MiB) upload, uncaptured here,
       turned out never to have worked; fixed 2026-12-01 (Appendix A2 #9).
-- [ ] **P11 — Dropbox provider.** Planned 2026-12-04, awaiting sign-off; no code yet. Design in
+- [ ] **P11 — Dropbox provider.** Planned 2026-12-04; **signed off 2026-12-04**, implementation
+      under way on `feature/dropbox-provider` (steps ticked in the table below). Design in
       [§9](#9-dropbox-d--http-api-v2-design), phase entry
-      [below](#p11--dropbox-provider--planned). Two decisions need an explicit yes before
-      implementation starts: **Full Dropbox** access (not App folder, §9.1) and a **fixed loopback
-      port** for the OAuth redirect unless live testing shows Dropbox accepts any port (§9.1, R9).
+      [below](#p11--dropbox-provider--planned). Decisions taken by the user:
+      - **Full Dropbox** access, not App folder (§9.1).
+      - A **fixed loopback port, 53682**, from the start. The R9 "try a random port first"
+        experiment is dropped. The redirect URI to register is `http://127.0.0.1:53682/`. Live
+        check at L1: confirm Dropbox accepts the `127.0.0.1` form (else register `localhost`).
+      - **Live writes stay inside one test folder**, `/MyPersonalDrive-test` (created if missing).
+        Reads may look at the root to confirm listing shapes. The L2 sync pair uses a folder
+        inside it unless the user names another.
+      - The loop pauses by itself at 85 % of the 5-hour window and resumes after the reset.
 
 ### Adversarial review of P1–P5 — 5 confirmed bugs fixed
 
@@ -1085,12 +1092,12 @@ Don't carry the old assumption forward.
 | [ ] **P11.2** | `DropboxPathSyntax`, the `/` ↔ `""` root mapping helper | `OneDrivePathSyntax` | Path-syntax tests: case-insensitive comparison, `Combine` at the root and below it, the documented name list. |
 | [ ] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. |
 | [ ] **P11.4** | `DropboxTokenStore` | `OneDriveTokenStore` | Round-trip test, file mode 0600 asserted. |
-| [ ] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI), then a real sign-in through `DropboxIntegrationFactAttribute`. This settles R9: dynamic port or fixed port. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. |
+| [ ] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. |
 | [ ] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. |
 | [ ] **P11.7** | `DropboxOperations` reads: `ListFolderAsync` (drain `has_more`), `DownloadFileAsync`, `GetStorageUsageAsync`, `GetThumbnailAsync` | `OneDriveOperations` | Request-shape tests (host, path, `Dropbox-API-Arg`) and a pagination test across three pages. **Live:** list the real root and a folder with more than one page (A3 #3: `FileMetadata` shape, `id` format, `client_modified` format, `is_downloadable`), download a file, fetch a thumbnail and storage usage. |
 | [ ] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. |
-| [ ] **P11.9** | `DropboxProvider` facade + `ProviderId.Dropbox` + `ProviderCatalog` + `AppSettings` fields and switch arms | `GoogleDriveProvider`, `CreateGoogleDrive` | `ProviderCatalogTests` gets a "Create_Dropbox returns a working provider" case. Every per-provider `switch` that lists `GoogleDrive` also lists `Dropbox`: grep for them, and check the build has no default-arm fall-through. |
-| [ ] **P11.10** | `MainWindowViewModel` bindings, `SettingsView.axaml` Dropbox card, strings in every locale | P10's Google card | ViewModel tests for `IsDropboxActive` and the account label. `UiTests` green. **Live:** `run-app`, sign in from Settings, browse, switch providers back and forth (Appendix A2 #4's lesson), `ui-review` in both themes. |
+| [ ] **P11.9** | `DropboxProvider` facade + `ProviderId.Dropbox` + `ProviderCatalog` + `AppSettings` fields and switch arms | `GoogleDriveProvider`, `CreateGoogleDrive` | `ProviderCatalogTests` gets a "Create_Dropbox returns a working provider" case. Every per-provider `switch` that lists `GoogleDrive` also lists `Dropbox`: grep for them, and check the build has no default-arm fall-through. Known places besides the catalog and `AppSettings`: `GenericCloudDriveProvider.cs` (its placeholder account-label switch) and `SidebarViewModel.cs` (the list of `Is…Authenticated` property names it watches, which refreshes the sign-in dots). In `ProviderCatalog.Available`, list Dropbox right after Google Drive so it sits with the real providers, not below the Nextcloud/S3 placeholders. `ProviderId.Dropbox` is still appended to the enum. |
+| [ ] **P11.10** | `MainWindowViewModel` bindings, `SettingsView.axaml` Dropbox account row and credentials block (Google has both: the account row and the client id/secret block; Dropbox needs only an App key, no secret), strings in every locale, `SidebarViewModelTests` for the new property name | P10's Google card | ViewModel tests for `IsDropboxActive` and the account label. `UiTests` green. **Live:** `run-app`, sign in from Settings, browse, switch providers back and forth (Appendix A2 #4's lesson), `ui-review` in both themes. |
 | [ ] **P11.11** | End-to-end | — | **Live gate L2 (user):** a two-way sync pair on a Dropbox folder that isn't shared with any other pair. Edit, rename and delete on each side. Watch two cycles for a repeating upload (R10). Then run `smoke-test` on Dropbox. Record the result as A3. |
 | [ ] **P11.12** | Docs | — | P11 flipped to `[x]` describing what shipped, Appendix B gets a P11 column, the `ARCHITECTURE.md` header commit is updated, and a README "Dropbox setup" section is written (App Console steps, the access type, scopes, redirect URI, and where to paste the App key). |
 
@@ -1347,9 +1354,9 @@ should not imitate it.
   same "don't touch what isn't proven to need it" principle P3 already applied to `PathMapper`.
 - **R9 — Dropbox redirect URIs may be exact-match, port included (§9.1).** If they are, the
   dynamic loopback port OneDrive and Google use won't work, and the app needs a fixed port that
-  can already be taken. Mitigation: try the dynamic port in the first live session; if Dropbox
-  refuses it, fall back to a fixed registered port and report "port in use" as a clear error
-  instead of a hang.
+  can already be taken. **Decided 2026-12-04: use the fixed port 53682 from the start** (the
+  port rclone uses for Dropbox) and report "port in use" as a clear `DriveException`, not a
+  hang. L1 still confirms live that Dropbox accepts the registered `127.0.0.1` URI.
 - **R10 — Dropbox's `client_modified` is client-claimed, and an identical-content write changes
   nothing (§9.5).** Dropbox calls `client_modified` "display only." The app still uses it the
   way it uses OneDrive's `fileSystemInfo` and Google's `modifiedTime`, because the content hash is
@@ -1604,11 +1611,11 @@ seam unchanged.
   `refresh_token`). Revoke on sign-out at `/2/auth/token/revoke`.
   Access tokens are short-lived *(unverified: the lifetime; the code uses `expires_in`, never a
   constant)*. Refreshing does not return a new refresh token *(unverified)*.
-- **Redirect URI — the open question (R9).** The OAuth guide does not say whether a `localhost`
-  redirect URI may use any port. If the match is exact, port included, the app needs a fixed
-  registered port, for example `http://127.0.0.1:53682/`, which rclone also uses for Dropbox.
-  *(unverified)*. Plan: build it like `GraphAuthenticator` (dynamic port), and if the first live
-  sign-in is refused, switch to a fixed port and make "port in use" a clear `DriveException`.
+- **Redirect URI — decided: fixed port (R9).** The OAuth guide does not say whether a `localhost`
+  redirect URI may use any port, so the app does not depend on that. It listens on the fixed
+  port **53682** and the app console registers `http://127.0.0.1:53682/`, the port rclone also
+  uses for Dropbox. *(unverified: that Dropbox accepts the `127.0.0.1` form; L1 confirms it.)*
+  A taken port is a clear `DriveException`, not a hang.
 - **Access type — a decision for the user.** A Dropbox app is either **App folder** (it sees only
   `/Apps/<app name>/`) or **Full Dropbox**. Syncing a folder the user already has needs Full
   Dropbox, the same reasoning as Google's `drive` scope (§8.1). Dropbox doesn't show Google's

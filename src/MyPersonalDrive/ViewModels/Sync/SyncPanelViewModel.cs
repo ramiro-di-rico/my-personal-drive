@@ -10,7 +10,7 @@ namespace MyPersonalDrive.ViewModels.Sync;
 
 /// <summary>
 /// Backs the Sync window: the list of configured pairs plus "add a pair" flow. See
-/// docs/PLAN-LOCAL-SYNC.md §12. All three directions and all four conflict policies are
+/// docs/archive/PLAN-LOCAL-SYNC.md §12. All three directions and all four conflict policies are
 /// selectable as of F2.
 /// </summary>
 public sealed class SyncPanelViewModel : ObservableObject
@@ -56,7 +56,7 @@ public sealed class SyncPanelViewModel : ObservableObject
         _activeSlotOverride = _slots.FirstOrDefault(slot => slot.DisplayName == displayName);
 
         // The empty-state prompt names the account a new pair would target, so it has to follow
-        // this (docs/PLAN-UX-ROUND-2.md §13).
+        // this (docs/archive/PLAN-UX-ROUND-2.md §13).
         OnPropertyChanged(nameof(EmptyStateMessage));
     }
 
@@ -80,7 +80,7 @@ public sealed class SyncPanelViewModel : ObservableObject
 
         // The sync view had no subscription at all, so every label in it — the pair directions,
         // the status lines, the account toggles, the filter chips — stayed in whichever language
-        // the panel was built in until the pairs were reloaded (docs/PLAN-UX-ROUND-3.md X8). Long
+        // the panel was built in until the pairs were reloaded (docs/archive/PLAN-UX-ROUND-3.md X8). Long
         // lived, like the window, so subscribing without unsubscribing is not a leak; the children
         // are told individually for the reason ObservableObject.RefreshLocalizedText explains.
         Localizer.Instance.LanguageChanged += (_, _) =>
@@ -133,7 +133,7 @@ public sealed class SyncPanelViewModel : ObservableObject
             // is looking at, or the panel would show stale "Up to date" times.
             slot.Scheduler.PairSynced += (_, _) => Dispatcher.UIThread.Post(() =>
             {
-                // The badges (docs/PLAN-SYNC-VISIBILITY.md S6) are derived from rows this cycle
+                // The badges (docs/archive/PLAN-SYNC-VISIBILITY.md S6) are derived from rows this cycle
                 // just rewrote, so the cached index has to go before anything re-reads it.
                 slot.StatusService.Invalidate();
                 _ = LoadPairsAsync();
@@ -150,7 +150,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// <summary>
     /// The toggles actually worth showing: every provider gets a scheduler at startup whether or
     /// not it is configured, so the unfiltered collection reported five accounts as "activada"
-    /// when only one was signed in (docs/PLAN-UX-ROUND-2.md §11). <see cref="AccountSyncToggles"/>
+    /// when only one was signed in (docs/archive/PLAN-UX-ROUND-2.md §11). <see cref="AccountSyncToggles"/>
     /// stays the unfiltered source of truth every existing caller reads, the same relationship
     /// <see cref="VisiblePairs"/> has to <see cref="Pairs"/>.
     /// </summary>
@@ -183,7 +183,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// Whether any pair needs attention, for the badge on the sync tab. Reads <see cref="Pairs"/>
     /// and not <see cref="VisiblePairs"/> on purpose: a failure hidden by the active filter chip is
     /// still a failure, and the whole point of the badge is to be visible from the other views
-    /// (docs/PLAN-UX-ROUND-2.md §5).
+    /// (docs/archive/PLAN-UX-ROUND-2.md §5).
     /// </summary>
     public bool HasFailingPairs => Pairs.Any(pair => pair.HasFailures);
 
@@ -208,7 +208,7 @@ public sealed class SyncPanelViewModel : ObservableObject
 
     public string AutomaticSyncLabel => Loc.T(IsAutomaticSyncRunning ? StringKeys.Sync.AutoSyncOn : StringKeys.Sync.AutoSyncOff);
 
-    /// <summary>The panel's status line — deferred, like every other one (docs/PLAN-I18N.md §6.3).</summary>
+    /// <summary>The panel's status line — deferred, like every other one (docs/archive/PLAN-I18N.md §6.3).</summary>
     public string StatusMessage => _statusMessage;
 
     /// <summary>The unrendered form, so tests can assert on a key instead of on prose.</summary>
@@ -227,7 +227,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// <see cref="StatusMessage"/>, which meant it was still on screen underneath three configured
     /// pairs, and still named whichever account happened to be primary at startup even after the
     /// header switched to another one — while "Agregar par" really would have created a pair on
-    /// that other account (docs/PLAN-UX-ROUND-2.md §13).
+    /// that other account (docs/archive/PLAN-UX-ROUND-2.md §13).
     /// </summary>
     public string EmptyStateMessage
         => Loc.F(StringKeys.Sync.EmptyState, ActiveSlot.DisplayName);
@@ -250,7 +250,7 @@ public sealed class SyncPanelViewModel : ObservableObject
 
     /// <summary>
     /// Prompts for a new pair's settings; null means the user canceled. Takes an optional prefill —
-    /// the "Sync Selected Path..." context-menu action (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6)
+    /// the "Sync Selected Path..." context-menu action (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6)
     /// already knows one side of the pair, the toolbar's plain "Add pair" button passes null.
     /// </summary>
     public Func<SyncPairPrefill?, Task<NewSyncPairRequest?>>? RequestNewPairAsync { get; set; }
@@ -268,7 +268,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// <summary>Shown the parked conflicts; returns a decision per queue row. Forwarded to every row.</summary>
     public Func<IReadOnlyList<QueuedSyncAction>, Task<IReadOnlyDictionary<long, ConflictResolution>>>? RequestConflictResolutionsAsync { get; set; }
 
-    /// <summary>Shown a pair's failed queue rows; returns a decision per row. Forwarded to every row (docs/PLAN-UX-ROUND-2.md §6).</summary>
+    /// <summary>Shown a pair's failed queue rows; returns a decision per row. Forwarded to every row (docs/archive/PLAN-UX-ROUND-2.md §6).</summary>
     public Func<IReadOnlyList<SyncFailureViewModel>, Task<IReadOnlyDictionary<long, SyncFailureDecision>>>? RequestFailureReviewAsync { get; set; }
 
     /// <summary>Shown a pair's current direction/conflict policy; returns the new values, or null if canceled. Forwarded to every row.</summary>
@@ -283,7 +283,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     private RelayPairsViewModel? _relayPairs;
 
     /// <summary>
-    /// The "Drive to drive" section (docs/PLAN-CLOUD-TRANSFER.md T3c). Set by the composition root;
+    /// The "Drive to drive" section (docs/archive/PLAN-CLOUD-TRANSFER.md T3c). Set by the composition root;
     /// null leaves the section out, as in tests that don't build a relay.
     /// </summary>
     public RelayPairsViewModel? RelayPairs
@@ -319,7 +319,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     public async Task InitializeAsync() => await LoadPairsAsync();
 
     /// <summary>
-    /// docs/PLAN-LOCAL-SYNC.md §7's startup step: requeue work a previous run died holding, and
+    /// docs/archive/PLAN-LOCAL-SYNC.md §7's startup step: requeue work a previous run died holding, and
     /// clear its half-downloaded temp files. Called once from the app's startup path (not from
     /// <see cref="InitializeAsync"/>, which runs every time the Sync window opens — re-running
     /// this while a sync is in flight would requeue rows that genuinely *are* running).
@@ -407,7 +407,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     {
         // Every path that changes a pair — adding, editing, pausing, removing, resolving a
         // conflict, retrying a failure — reloads through here, so this is the one place the
-        // badges' cached indexes have to be dropped (docs/PLAN-SYNC-VISIBILITY.md S6). Doing it
+        // badges' cached indexes have to be dropped (docs/archive/PLAN-SYNC-VISIBILITY.md S6). Doing it
         // per call site would mean finding all of them, and the next one would be forgotten.
         InvalidateStatuses();
 
@@ -585,7 +585,7 @@ public sealed class SyncPanelViewModel : ObservableObject
             // A chip for an account with no pairs is a filter whose only outcome is an empty list.
             // Every provider in the catalog gets a slot whether or not it is configured, so before
             // this the row offered "OneDrive (0)" and "Google Drive (0)" next to the one account
-            // that actually had pairs (docs/PLAN-UX-ROUND-2.md §11.4).
+            // that actually had pairs (docs/archive/PLAN-UX-ROUND-2.md §11.4).
             if (count == 0)
             {
                 continue;
@@ -628,7 +628,7 @@ public sealed class SyncPanelViewModel : ObservableObject
 
     /// <summary>
     /// Public (not just <see cref="AddPairCommand"/>) so the explorer's "Sync Selected Path..."
-    /// context-menu action (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6) can drive the exact same
+    /// context-menu action (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6) can drive the exact same
     /// validated create flow with a prefill, rather than duplicating it.
     /// </summary>
     public async Task AddPairAsync(SyncPairPrefill? prefill = null)
@@ -741,10 +741,10 @@ public sealed class SyncPanelViewModel : ObservableObject
         return all;
     }
 
-    /// <summary>Looks up the configured pair (if any) whose remote side is <paramref name="remotePath"/> — for the cloud pane's sync badges (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
+    /// <summary>Looks up the configured pair (if any) whose remote side is <paramref name="remotePath"/> — for the cloud pane's sync badges (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
     /// <summary>
     /// Every account's status service, in registration order — the cross-account view the
-    /// Properties dialog needs (docs/PLAN-SYNC-VISIBILITY.md S5). This panel is the only object
+    /// Properties dialog needs (docs/archive/PLAN-SYNC-VISIBILITY.md S5). This panel is the only object
     /// that holds every account's <see cref="SyncStateStore"/>, which is why the merge lives here
     /// and not inside a service that only ever sees one account.
     /// </summary>
@@ -752,7 +752,7 @@ public sealed class SyncPanelViewModel : ObservableObject
 
     /// <summary>
     /// What every signed-in provider has to say about one item, for the Properties dialog
-    /// (docs/PLAN-SYNC-VISIBILITY.md S5). Either path may be null — a cloud row knows its remote
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S5). Either path may be null — a cloud row knows its remote
     /// path and a local row its local one — and a provider with no pair covering the item still
     /// gets a row, because "not synced with this one" is the answer the dialog is opened for.
     ///
@@ -840,7 +840,7 @@ public sealed class SyncPanelViewModel : ObservableObject
     /// The pair that <paramref name="remotePath"/> lives inside — the pair root itself, or any
     /// descendant of it. <see cref="FindPairByRemotePath"/> only matches the root exactly, which is
     /// all the row badges need; the properties dialog needs to answer "is this file synced, and to
-    /// where" for a file several folders deep (docs/PLAN-UX-ROUND-2.md §12).
+    /// where" for a file several folders deep (docs/archive/PLAN-UX-ROUND-2.md §12).
     ///
     /// The longest matching root wins, so a nested pair beats the outer one it sits inside.
     /// </summary>

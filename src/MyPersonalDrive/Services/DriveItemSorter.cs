@@ -3,7 +3,7 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services;
 
 /// <summary>
-/// Orders a folder listing (docs/PLAN-BROWSER-VIEWS.md V4).
+/// Orders a folder listing (docs/archive/PLAN-BROWSER-VIEWS.md V4).
 ///
 /// Folders always come first, whatever the key and whatever the direction. That is not a detail:
 /// mixing them into a size ordering would scatter the folders through the list (they have no size

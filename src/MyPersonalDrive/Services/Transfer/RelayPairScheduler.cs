@@ -8,7 +8,7 @@ public sealed record RelayPairRunCompleted(RelayPair Pair, RelayRunResult Result
 
 /// <summary>
 /// Runs drive-to-drive pairs on a fixed interval while the app is open
-/// (docs/PLAN-CLOUD-TRANSFER.md §4.4), one run at a time. A pair is due when it has never run or its
+/// (docs/archive/PLAN-CLOUD-TRANSFER.md §4.4), one run at a time. A pair is due when it has never run or its
 /// last run is at least <see cref="DefaultInterval"/> old; it runs only while enabled, not paused, and
 /// with both of its accounts signed in. A pair waiting for a sign-in is simply not run: its status
 /// stays what it was, and the UI says why from <c>isSignedIn</c>.

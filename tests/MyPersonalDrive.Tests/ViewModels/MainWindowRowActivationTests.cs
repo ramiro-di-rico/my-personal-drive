@@ -11,7 +11,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-3.md X2. A plain click used to both select and open, which is why the icons
+/// docs/archive/PLAN-UX-ROUND-3.md X2. A plain click used to both select and open, which is why the icons
 /// and gallery modes could not select at all: their only gesture already meant "navigate", so the
 /// batch action bar and the details panel were unreachable from two of the three view modes.
 ///
@@ -128,7 +128,7 @@ public class MainWindowRowActivationTests : IDisposable
     /// <summary>
     /// This test used to assert that activating a file navigates nowhere, and stopped there — which
     /// described the defect rather than the intent: double-clicking a previewable file did nothing
-    /// at all, while X2's plan and commit message both said it previewed (docs/PLAN-UX-ROUND-4.md
+    /// at all, while X2's plan and commit message both said it previewed (docs/archive/PLAN-UX-ROUND-4.md
     /// Y1). A test that pins a gap as if it were a decision is worse than no test.
     /// </summary>
     [Fact]

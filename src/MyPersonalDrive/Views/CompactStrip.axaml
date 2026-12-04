@@ -4,7 +4,7 @@
              x:Class="MyPersonalDrive.Views.CompactStrip"
              x:DataType="vm:MainWindowViewModel">
   <!--
-    The compact strip (docs/PLAN-COMPACT-VIEW.md). The window collapses to this one row: the active
+    The compact strip (docs/archive/PLAN-COMPACT-VIEW.md). The window collapses to this one row: the active
     provider, the connection badge the full header already maintains, whatever is transferring, and
     the way back out. It is deliberately not a fourth view alongside Explorador/Previsualización/
     Sincronización — it replaces the whole window, tabs included, which is why it sits here as the

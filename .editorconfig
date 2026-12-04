@@ -2,7 +2,7 @@ root = true
 
 [*.cs]
 # Globalization analyzers, on because the interface language now moves CurrentCulture
-# (docs/PLAN-I18N.md §10). A Parse or ToString with no explicit provider is the hazard: under a
+# (docs/archive/PLAN-I18N.md §10). A Parse or ToString with no explicit provider is the hazard: under a
 # Spanish culture "1.5" parses as 15 and 1.5 formats as "1,5", which silently corrupts anything
 # read from or written to CLI output, an API payload, SQLite or settings.json.
 #

@@ -14,8 +14,8 @@ namespace MyPersonalDrive.Tests.ViewModels;
 /// <summary>
 /// The general form of a defect that has now shipped four separate times: a localized string
 /// computed once and stored, which then stays in whichever language was current when it was
-/// written. The chips did it (docs/PLAN-UX-ROUND-3.md X8), and six more properties were doing it
-/// underneath — found by comparing, not by reading (docs/PLAN-UX-ROUND-4.md Y7).
+/// written. The chips did it (docs/archive/PLAN-UX-ROUND-3.md X8), and six more properties were doing it
+/// underneath — found by comparing, not by reading (docs/archive/PLAN-UX-ROUND-4.md Y7).
 ///
 /// So this test does the comparison mechanically. Build the view model in English and switch it to
 /// Spanish; build a second one in Spanish from the start; every public string property has to
@@ -37,7 +37,7 @@ public class LanguageSwitchStalenessTests : IDisposable
     /// <summary>
     /// Empty, and worth keeping empty. It held CliVersion and CliUpdateStatus while their fix — a
     /// LocalizedText each, threaded through the CLI self-update flow — was tracked as
-    /// docs/PLAN-UX-ROUND-4.md Y7. Do not add an entry without a tracked reason: an allowlist is
+    /// docs/archive/PLAN-UX-ROUND-4.md Y7. Do not add an entry without a tracked reason: an allowlist is
     /// how a gate stops being one.
     /// </summary>
     private static readonly HashSet<string> KnownStale = new(StringComparer.Ordinal);
@@ -82,7 +82,7 @@ public class LanguageSwitchStalenessTests : IDisposable
     ///
     /// The children are not an optional extra. CliVersion and CliUpdateStatus were on
     /// MainWindowViewModel when this gate was written and moved to CliUpdateViewModel in
-    /// docs/PLAN-UX-ROUND-4.md Z5 step 1 — a gate that only looked at the parent would have gone on
+    /// docs/archive/PLAN-UX-ROUND-4.md Z5 step 1 — a gate that only looked at the parent would have gone on
     /// passing while quietly covering two properties fewer. Extracting a cluster must not shrink
     /// what is checked.
     /// </summary>

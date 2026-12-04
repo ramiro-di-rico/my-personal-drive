@@ -58,7 +58,7 @@ public class SyncPanelPairCreationTests : IDisposable
             return Task.FromResult<NewSyncPairRequest?>(new NewSyncPairRequest("/my-files/Docs", outer, SyncDirection.TwoWay, ConflictPolicy.Ask));
         };
 
-        // "Sync Selected Path..." on a cloud row (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6) only
+        // "Sync Selected Path..." on a cloud row (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6) only
         // knows the remote side — the local side is still the user's to fill in via the dialog.
         await panel.AddPairAsync(new SyncPairPrefill("/my-files/Docs", null));
 

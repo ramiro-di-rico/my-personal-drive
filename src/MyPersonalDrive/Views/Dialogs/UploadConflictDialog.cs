@@ -6,7 +6,7 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// What to do about files that already exist at the upload target: overwrite, skip, or cancel.
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6), which held seventeen
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6), which held seventeen
 /// dialogs and about eleven hundred lines of them.
 /// </summary>
 public static class UploadConflictDialog

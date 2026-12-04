@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
 /// <see cref="ProtonDriveService.UploadBatchAsync"/>/<see cref="ProtonDriveService.DownloadBatchAsync"/>
-/// against the outcomes captured from cli-drive 0.9.0 in docs/PLAN-LOCAL-SYNC.md Appendix A #18:
+/// against the outcomes captured from cli-drive 0.9.0 in docs/archive/PLAN-LOCAL-SYNC.md Appendix A #18:
 /// a `--json` summary naming per-file failures, and a call that stops before transferring anything
 /// when one path doesn't resolve.
 /// </summary>

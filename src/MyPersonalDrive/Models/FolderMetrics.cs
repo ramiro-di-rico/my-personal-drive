@@ -7,7 +7,7 @@ public sealed record FolderKindBucket(FileKind Kind, int Count, long TotalSize);
 
 /// <summary>
 /// What a directory contains. Two flavors, and the difference matters more than anything else here
-/// (docs/PLAN-BROWSER-VIEWS.md §5):
+/// (docs/archive/PLAN-BROWSER-VIEWS.md §5):
 ///
 /// <list type="bullet">
 /// <item><b>Shallow</b> (<see cref="IsDeep"/> false) — direct children only, computed for free from

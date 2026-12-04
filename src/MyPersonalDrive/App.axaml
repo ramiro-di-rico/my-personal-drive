@@ -41,7 +41,7 @@
     <Style Selector="Button.primary Path.icon">
       <Setter Property="Stroke" Value="{DynamicResource AccentForegroundBrush}" />
     </Style>
-    <!-- The shared control classes (Views/Styles/Controls.axaml, docs/PLAN-UX-ROUND-6.md F2) come
+    <!-- The shared control classes (Views/Styles/Controls.axaml, docs/archive/PLAN-UX-ROUND-6.md F2) come
          last: Avalonia resolves equal-priority style setters by declaration order, so anything
          before this include (Path.icon, Button.primary) is the base the classes refine, not a
          rule that overrides them. -->
@@ -109,7 +109,7 @@
           <SolidColorBrush x:Key="AccentSoftBrush" Color="#F0ECFF" />
           <SolidColorBrush x:Key="AccentTextBrush" Color="#5232E0" />
 
-          <!-- Status vocabulary (docs/PLAN-UX-ROUND-3.md X6). The solid brushes are for text, glyphs
+          <!-- Status vocabulary (docs/archive/PLAN-UX-ROUND-3.md X6). The solid brushes are for text, glyphs
                and dots and measure 4.5:1 or more on the canvas, the sidebar and SubtleBrush (lowest
                case: StatusOkBrush at 4.5 on the sidebar). The Soft brushes are alert backgrounds;
                text on them is TextPrimaryBrush in this theme and the matching solid brush in dark,

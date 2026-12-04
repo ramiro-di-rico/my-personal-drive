@@ -6,7 +6,7 @@ namespace MyPersonalDrive.Services.Sync;
 /// Pure reconciliation engine: three fingerprint maps in, a <see cref="SyncPlan"/> out. No IO,
 /// no wall-clock reads (the caller supplies <c>conflictTimestamp</c> so this stays
 /// deterministic and unit-testable without a CLI or a disk). Implements the decision table in
-/// docs/PLAN-LOCAL-SYNC.md §5.2, updated per Appendix A's F0 findings: change detection is
+/// docs/archive/PLAN-LOCAL-SYNC.md §5.2, updated per Appendix A's F0 findings: change detection is
 /// hash-first (§5.4) and folders are never diffed by content (only by presence/absence) since
 /// they carry no hash and their mtime jitters trivially whenever a child changes.
 /// </summary>
@@ -272,13 +272,13 @@ public static class SyncReconciler
     ///
     /// <paramref name="mirrorDeletes"/> is the opt-out from the "mirror" half of that: when
     /// false, a destination-only item is left alone instead of deleted, turning the pair into an
-    /// additive one-way copy (docs/INTERFACE_IMPROVEMENT_PLAN.md — "keep what's already there").
+    /// additive one-way copy (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md — "keep what's already there").
     /// Creates and transfers are unaffected either way; the source side is still authoritative
     /// for anything it actually has an opinion about.
     ///
     /// <paramref name="protectForeignDestinationFiles"/> is the opt-out from the *authoritative*
     /// half, and the one thing that makes two providers able to mirror into one local folder
-    /// (docs/PLAN-LOCAL-SYNC.md §12). When set — only for a pair with
+    /// (docs/archive/PLAN-LOCAL-SYNC.md §12). When set — only for a pair with
     /// <see cref="SyncPair.SharesLocalFolder"/> — a destination file this pair has no baseline row
     /// for is not overwritten; it raises <see cref="ConflictReason.ForeignDestinationFile"/>
     /// instead. Without it, two pairs sharing a folder overwrite each other's copy of any
@@ -505,7 +505,7 @@ public static class SyncReconciler
             else
             {
                 // Auto-resolved, not policy-gated: recreating it remotely can't lose data (the
-                // local copy is untouched either way). See docs/PLAN-LOCAL-SYNC.md §5.2.
+                // local copy is untouched either way). See docs/archive/PLAN-LOCAL-SYNC.md §5.2.
                 conflicts.Add(new SyncConflict(path, ConflictReason.RemoteDeletedLocalChanged));
                 var op = isFolder ? SyncOperation.CreateRemoteFolder : SyncOperation.UploadFile;
                 actions.Add(new SyncAction(op, path, null, l!.Size, PriorityFor(op, path)));
@@ -593,7 +593,7 @@ public static class SyncReconciler
 
     /// <summary>
     /// Delegates to <see cref="NodeFingerprintComparer"/>, which owns §5.4's comparison — the
-    /// badge layer (docs/PLAN-SYNC-VISIBILITY.md) needs the identical predicate, and two copies
+    /// badge layer (docs/archive/PLAN-SYNC-VISIBILITY.md) needs the identical predicate, and two copies
     /// of it would let a row's badge disagree with the plan the engine produced. Kept as private
     /// wrappers so the call sites below read the same as they did before the extraction.
     /// </summary>

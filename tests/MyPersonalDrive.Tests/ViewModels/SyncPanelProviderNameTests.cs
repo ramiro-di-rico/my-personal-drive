@@ -41,7 +41,7 @@ public class SyncPanelProviderNameTests : IDisposable
     }
 
     // The prompt moved off StatusMessage and onto EmptyStateMessage, which is shown only while
-    // there are no pairs (docs/PLAN-UX-ROUND-2.md §13). The behaviour these two guard — that the
+    // there are no pairs (docs/archive/PLAN-UX-ROUND-2.md §13). The behaviour these two guard — that the
     // name is interpolated, not hardcoded — is unchanged.
     [Fact]
     public void WithNoProviderNameGiven_DefaultsToProtonDrive()

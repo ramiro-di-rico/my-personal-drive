@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Services;
 /// Extracted because two callers need the same answer and had it in one of them: the row's preview
 /// button, and the open gesture (double click, Enter). While the rule lived only in
 /// <c>DriveNodeViewModel</c>'s constructor, opening a previewable file did nothing at all
-/// (docs/PLAN-UX-ROUND-4.md Y1).
+/// (docs/archive/PLAN-UX-ROUND-4.md Y1).
 /// </summary>
 public static class PreviewPolicy
 {

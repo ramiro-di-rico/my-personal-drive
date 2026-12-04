@@ -6,7 +6,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M4. A row here cost the user minutes of scanning, so the rules are
+/// docs/archive/PLAN-BROWSER-VIEWS.md M4. A row here cost the user minutes of scanning, so the rules are
 /// asymmetric on purpose: only a *complete deep* scan is ever written, and any change under (or
 /// above) a folder throws its number away rather than showing a total that no longer holds.
 /// </summary>

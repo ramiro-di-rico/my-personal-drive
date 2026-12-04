@@ -3,8 +3,8 @@
              xmlns:views="clr-namespace:MyPersonalDrive.Views"
              x:Class="MyPersonalDrive.Views.BreadcrumbBar">
 
-  <!-- One breadcrumb bar for both panes (docs/PLAN-UX-ROUND-2.md §10), restyled for the Workspace shell
-       (docs/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): 14 px TextSecondary crumbs on a 6,4 pad with an S radius
+  <!-- One breadcrumb bar for both panes (docs/archive/PLAN-UX-ROUND-2.md §10), restyled for the Workspace shell
+       (docs/archive/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): 14 px TextSecondary crumbs on a 6,4 pad with an S radius
        and a HoverBrush hover, chevron separators, the current folder in TextPrimary SemiBold, and the middle
        of a long path collapsed behind a "…" crumb. The collapse is decided in the code-behind from the width
        the bar is given; the ScrollViewer stays as the fallback that keeps the current folder in view if the

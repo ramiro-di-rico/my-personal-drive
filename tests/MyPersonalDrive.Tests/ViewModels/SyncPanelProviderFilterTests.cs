@@ -48,7 +48,7 @@ public class SyncPanelProviderFilterTests : IDisposable
         return new Account(store, executor);
     }
 
-    // U5 (docs/PLAN-UX-ROUND-2.md §5): the sync tab carries a badge so a pair that has been
+    // U5 (docs/archive/PLAN-UX-ROUND-2.md §5): the sync tab carries a badge so a pair that has been
     // failing since last week is discoverable without opening the view. It reads every pair, not
     // just the ones the active filter chip lets through.
     [Fact]
@@ -85,7 +85,7 @@ public class SyncPanelProviderFilterTests : IDisposable
         Assert.False(panel.HasFailingPairs);
     }
 
-    // U7 (docs/PLAN-UX-ROUND-2.md §7): the account toggles and the filter chips sat adjacent,
+    // U7 (docs/archive/PLAN-UX-ROUND-2.md §7): the account toggles and the filter chips sat adjacent,
     // same size, naming the same providers, while doing entirely different things. The toggle's
     // label no longer bakes the state and the action glyph into one string — the row is labelled
     // "Sincronización automática:" and the state has its own property.
@@ -107,7 +107,7 @@ public class SyncPanelProviderFilterTests : IDisposable
         Assert.Contains("Account A", toggle.ActionTooltip);
     }
 
-    // Regression, reported live (docs/PLAN-UX-ROUND-2.md §11): every configured provider gets a
+    // Regression, reported live (docs/archive/PLAN-UX-ROUND-2.md §11): every configured provider gets a
     // scheduler at startup and every scheduler is started, so the panel showed five accounts as
     // "on" when only one was signed in. The loop was indeed running; it just skipped every
     // cycle, which is not what "on" says to a user.
@@ -232,7 +232,7 @@ public class SyncPanelProviderFilterTests : IDisposable
         await panel.RefreshCommand.ExecuteAsync();
 
         // Only Account B still holds pairs, so the row collapses entirely rather than offering a
-        // choice between two identical lists (docs/PLAN-UX-ROUND-2.md §11.4). The point this test
+        // choice between two identical lists (docs/archive/PLAN-UX-ROUND-2.md §11.4). The point this test
         // has always guarded is unchanged and is the assertion below: the stale filter must not
         // survive and leave the list empty.
         Assert.Empty(panel.ProviderFilters);
@@ -243,7 +243,7 @@ public class SyncPanelProviderFilterTests : IDisposable
     // The chips exist to narrow a mixed list. An account with no pairs offers a filter whose only
     // outcome is an empty list, and every provider in the catalog gets a slot whether or not it is
     // configured — which is how "OneDrive (0)" and "Google Drive (0)" ended up on screen
-    // (docs/PLAN-UX-ROUND-2.md §11.4).
+    // (docs/archive/PLAN-UX-ROUND-2.md §11.4).
     [Fact]
     public async Task AccountsWithNoPairs_GetNoFilterChip()
     {

@@ -76,7 +76,7 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
     /// Graph's own <c>large</c> thumbnail (800 px bounding box) — the next size down, <c>medium</c>,
     /// is 176 px, exactly the tile width, and blurry on a high-DPI screen. By id when the listing
     /// supplied one, which skips Graph's path resolution. Like <c>/content</c>, the response is a
-    /// redirect the client follows without the auth header (docs/PLAN-THUMBNAILS.md Appendix A #1).
+    /// redirect the client follows without the auth header (docs/archive/PLAN-THUMBNAILS.md Appendix A #1).
     /// </summary>
     public async Task<byte[]?> GetThumbnailAsync(DriveItem item, CancellationToken cancellationToken = default)
     {
@@ -126,7 +126,7 @@ public sealed class OneDriveOperations : IDriveOperations, IDeltaSource, IStorag
         var conflictBehavior = ConflictBehaviorFor(strategy);
         var fileInfo = new FileInfo(localPath);
         // Without this Graph stamps the upload time, and the file looks remotely newer than the
-        // original it came from (docs/PLAN-CLOUD-PROVIDERS.md §4.5, docs/PLAN-CLOUD-TRANSFER.md A5).
+        // original it came from (docs/PLAN-CLOUD-PROVIDERS.md §4.5, docs/archive/PLAN-CLOUD-TRANSFER.md A5).
         var fileSystemInfo = new GraphFileSystemInfo { LastModifiedDateTime = new DateTimeOffset(fileInfo.LastWriteTimeUtc, TimeSpan.Zero) };
 
         try

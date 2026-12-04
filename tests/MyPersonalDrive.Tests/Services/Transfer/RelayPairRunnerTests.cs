@@ -13,7 +13,7 @@ namespace MyPersonalDrive.Tests.Services.Transfer;
 /// <see cref="RelayPairRunner"/> run after run, Google Drive-shaped → OneDrive-shaped over
 /// <see cref="FolderBackedDrive"/>s: the baseline it records has to make the next run see "nothing
 /// changed" when nothing did, which is the whole point of keeping one per side
-/// (docs/PLAN-CLOUD-TRANSFER.md T3b).
+/// (docs/archive/PLAN-CLOUD-TRANSFER.md T3b).
 /// </summary>
 public sealed class RelayPairRunnerTests : IDisposable
 {

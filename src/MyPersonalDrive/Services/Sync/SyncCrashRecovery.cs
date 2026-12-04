@@ -3,7 +3,7 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// The startup half of docs/PLAN-LOCAL-SYNC.md §7's crash safety. A desktop app gets closed
+/// The startup half of docs/archive/PLAN-LOCAL-SYNC.md §7's crash safety. A desktop app gets closed
 /// mid-transfer all the time, which leaves two kinds of debris behind: <c>SyncQueue</c> rows
 /// stuck in <c>Running</c> (nothing is running — the process that owned them is gone) and
 /// half-downloaded files under <c>.mypersonaldrive-tmp</c>. Both are cleaned up here, once,
@@ -15,7 +15,7 @@ public sealed class SyncCrashRecovery
 
     private readonly SyncStateStore _stateStore;
 
-    /// <param name="timeProvider">Recovery stamps the rows it revives; tests substitute a fake clock (docs/PLAN-UX-ROUND-4.md Z4).</param>
+    /// <param name="timeProvider">Recovery stamps the rows it revives; tests substitute a fake clock (docs/archive/PLAN-UX-ROUND-4.md Z4).</param>
     public SyncCrashRecovery(SyncStateStore stateStore, TimeProvider? timeProvider = null)
     {
         _stateStore = stateStore;

@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Views.Converters;
 
 /// <summary>
 /// The colour of a row's or tile's kind glyph: a <see cref="FileKind"/> mapped to one of the
-/// <c>Kind*Brush</c> theme brushes (docs/PLAN-UX-ROUND-6.md, 02-DESIGN-TOKENS §2.5). Never a
+/// <c>Kind*Brush</c> theme brushes (docs/archive/PLAN-UX-ROUND-6.md, 02-DESIGN-TOKENS §2.5). Never a
 /// literal colour, so both themes stay correct (the <c>a11y-theming</c> skill).
 ///
 /// Used as a <c>MultiBinding</c> converter over the kind and <c>$self.ActualThemeVariant</c>. The

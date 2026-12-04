@@ -6,9 +6,9 @@ using MyPersonalDrive.ViewModels;
 namespace MyPersonalDrive.Views.Shell;
 
 /// <summary>
-/// The drawer above the status bar with the Transfers and CLI log tabs (docs/PLAN-UX-ROUND-6.md, C6).
+/// The drawer above the status bar with the Transfers and CLI log tabs (docs/archive/PLAN-UX-ROUND-6.md, C6).
 /// Markup, plus the resize handle's drag gesture, moved here from the old console panel
-/// (docs/PLAN-UX-ROUND-3.md X7): pointer capture is a visual-tree concern the view model does not
+/// (docs/archive/PLAN-UX-ROUND-3.md X7): pointer capture is a visual-tree concern the view model does not
 /// know about; it only receives the resulting height steps.
 /// </summary>
 public partial class BottomDrawer : UserControl
@@ -62,7 +62,7 @@ public partial class BottomDrawer : UserControl
     private void OnConsoleResizeFinished(object? sender, PointerReleasedEventArgs e)
     {
         // The height is persisted here rather than on every move: one write per drag, not one per
-        // pointer event (docs/PLAN-UX-ROUND-4.md Y6).
+        // pointer event (docs/archive/PLAN-UX-ROUND-4.md Y6).
         if (_consoleResizeLastPoint is not null && DataContext is MainWindowViewModel viewModel)
         {
             viewModel.Console.CommitCommandConsoleHeight();

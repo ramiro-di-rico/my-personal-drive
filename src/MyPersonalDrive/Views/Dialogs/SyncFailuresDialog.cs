@@ -10,15 +10,15 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// The per-action detail behind a pair's failure count, with retry and discard
-/// (docs/PLAN-UX-ROUND-2.md §6).
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6).
+/// (docs/archive/PLAN-UX-ROUND-2.md §6).
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6).
 /// </summary>
 public static class SyncFailuresDialog
 {
     private static Localizer Loc => Localizer.Instance;
 
     /// <summary>
-    /// The failures view (docs/PLAN-UX-ROUND-2.md §6). Same shape as
+    /// The failures view (docs/archive/PLAN-UX-ROUND-2.md §6). Same shape as
     /// <see cref="ShowConflictsAsync"/>, because it is the same kind of decision: here is what
     /// happened per file, choose per file. The pair row previously showed only "N acción(es)
     /// fallaron" and a blind retry-everything button, while the per-action reason sat unread in

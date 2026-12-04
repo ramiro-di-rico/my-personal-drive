@@ -8,7 +8,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Localization;
 
 /// <summary>
-/// docs/PLAN-I18N.md §10. Switching the interface language moves the process's current culture,
+/// docs/archive/PLAN-I18N.md §10. Switching the interface language moves the process's current culture,
 /// and under a Spanish culture "1.5" parses as 15 while 1.5 formats as "1,5". Everything that
 /// touches machine data — a filename, a database value, a CLI or API payload — has to be immune to
 /// that; everything a person reads has to follow it. These tests pin both halves by running the

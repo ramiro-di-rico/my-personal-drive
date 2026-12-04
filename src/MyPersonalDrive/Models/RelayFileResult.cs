@@ -15,7 +15,7 @@ public enum RelayOutcome
     Failed
 }
 
-/// <summary>Why a file was skipped rather than copied. See docs/PLAN-CLOUD-TRANSFER.md §2.2/§2.5.</summary>
+/// <summary>Why a file was skipped rather than copied. See docs/archive/PLAN-CLOUD-TRANSFER.md §2.2/§2.5.</summary>
 public enum RelaySkipReason
 {
     None,
@@ -40,7 +40,7 @@ public enum RelaySkipReason
 /// <param name="DestinationHash">
 /// The content hash of what was uploaded, in the destination's own algorithm, computed from the
 /// staged bytes. Null when the file wasn't relayed or the destination reports no hash. A
-/// drive-to-drive pair keeps it as the destination's baseline (docs/PLAN-CLOUD-TRANSFER.md §4.2).
+/// drive-to-drive pair keeps it as the destination's baseline (docs/archive/PLAN-CLOUD-TRANSFER.md §4.2).
 /// </param>
 public sealed record RelayFileResult(
     DriveItem Source,

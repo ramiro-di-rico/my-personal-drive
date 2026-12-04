@@ -5,7 +5,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.ViewModels.Sync;
 
 /// <summary>
-/// One failed queue row, for the failures view (docs/PLAN-UX-ROUND-2.md §6).
+/// One failed queue row, for the failures view (docs/archive/PLAN-UX-ROUND-2.md §6).
 ///
 /// The data was always there — <see cref="QueuedSyncAction"/> carries the path, the operation, the
 /// attempt count and the provider's own error text, and

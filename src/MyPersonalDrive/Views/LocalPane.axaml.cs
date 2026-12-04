@@ -29,7 +29,7 @@ public partial class LocalPane : UserControl
         // on the row Button itself would give: ButtonBase marks these events Handled as part of
         // its own click tracking (RoutingStrategies.Bubble), so a same-strategy handler attached
         // on the Button never saw them at all — drag-and-drop never started, full stop. Attaching
-        // at the ListBox with Tunnel runs this before that happens (docs/INTERFACE_IMPROVEMENT_PLAN.md
+        // at the ListBox with Tunnel runs this before that happens (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md
         // Task 5).
         LocalListing.AddHandler(InputElement.PointerPressedEvent, OnLocalRowPointerPressed, RoutingStrategies.Tunnel);
         LocalListing.AddHandler(InputElement.PointerMovedEvent, _rowDrag.OnPointerMoved, RoutingStrategies.Tunnel);
@@ -62,7 +62,7 @@ public partial class LocalPane : UserControl
             return;
         }
 
-        // Ctrl/Shift+Click (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2) is a selection gesture, not an
+        // Ctrl/Shift+Click (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2) is a selection gesture, not an
         // activation or a drag start: handling it here, before the Button's own Click fires (this
         // handler runs on Tunnel — see the constructor's comment), stops it from also opening a
         // folder or resetting the multi-selection back down to one row.

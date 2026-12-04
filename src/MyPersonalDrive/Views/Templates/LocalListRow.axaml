@@ -4,7 +4,7 @@
                     xmlns:views="clr-namespace:MyPersonalDrive.Views"
                     xmlns:conv="clr-namespace:MyPersonalDrive.Views.Converters"
                     xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer">
-  <!-- The local pane's row (docs/PLAN-UX-ROUND-6.md C3): the same 38 px table line as the cloud
+  <!-- The local pane's row (docs/archive/PLAN-UX-ROUND-6.md C3): the same 38 px table line as the cloud
        pane's, without the Actions column (the local pane has no inline actions; its context menu
        carries them). Columns: Kind 24 | Name * | Sync 46 | Modified 136 | Size 76, a gap of 8
        in front of every column but Kind (carried by the column and the cell's Margin), side
@@ -17,7 +17,7 @@
 
        The whole row is the click target, as it was when the root was a Button, and it has to fill
        the width of its ListBoxItem: a row that hugs its own text puts Size and Modified at a
-       different x on every line (docs/PLAN-UX-ROUND-3.md X7). A Border stretches by default, which
+       different x on every line (docs/archive/PLAN-UX-ROUND-3.md X7). A Border stretches by default, which
        is what the old Button needed HorizontalAlignment="Stretch" to do.
 
        Gestures: a tap runs SelectCommand through RowTap (RowGestures.cs); Ctrl/Shift press, double
@@ -84,7 +84,7 @@
                answer "is this a pair, and is it running", the status glyph answers "is this
                row's content up to date", and both can be true. The status glyph is this row's
                own sync state across every provider that maps this folder
-               (docs/PLAN-SYNC-VISIBILITY.md S4): distinct shape per state, and an accessible
+               (docs/archive/PLAN-SYNC-VISIBILITY.md S4): distinct shape per state, and an accessible
                name because for a screen reader the glyph is all there is. -->
           <StackPanel Grid.Column="2"
                       Margin="8,0,0,0"

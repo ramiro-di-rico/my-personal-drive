@@ -8,7 +8,7 @@ using MyPersonalDrive.ViewModels.Sync;
 namespace MyPersonalDrive.ViewModels.Local;
 
 /// <summary>
-/// The local pane of the dual-pane explorer (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3) — the
+/// The local pane of the dual-pane explorer (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 3) — the
 /// filesystem-facing counterpart to the cloud pane already on <c>MainWindowViewModel</c>. Composed
 /// into it the same way <c>FolderMetricsViewModel</c>/<c>SyncPanelViewModel</c> already are, rather
 /// than folded into the parent VM directly: this is its own state machine (current path, listing,
@@ -71,7 +71,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
 
         // Long-lived, like the window itself, so subscribing without unsubscribing is not a leak.
         // Deliberately not done in ObservableObject: a row view model is recreated on every
-        // listing, and the singleton would accumulate a handler per row (docs/PLAN-I18N.md §3).
+        // listing, and the singleton would accumulate a handler per row (docs/archive/PLAN-I18N.md §3).
         Localizer.Instance.LanguageChanged += (_, _) =>
         {
             _statusMessage = _statusText.IsEmpty ? null : _statusText.Render();
@@ -140,7 +140,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     /// <summary>
     /// The local pane's status line. Same deferred shape as the cloud pane's
     /// (<c>MainWindowViewModel.StatusMessage</c>): the stored form is the key, so the line follows
-    /// the language picker instead of being frozen (docs/PLAN-I18N.md §6.3).
+    /// the language picker instead of being frozen (docs/archive/PLAN-I18N.md §6.3).
     /// </summary>
     public string? StatusMessage
     {
@@ -182,7 +182,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     /// <summary>Joins the selected PDFs and images into one PDF in the current folder.</summary>
     public AsyncCommand MergeSelectedCommand { get; }
 
-    /// <summary>Empties this pane's search box (docs/PLAN-UX-ROUND-2.md §9).</summary>
+    /// <summary>Empties this pane's search box (docs/archive/PLAN-UX-ROUND-2.md §9).</summary>
     public AsyncCommand ClearSearchCommand { get; }
 
     public AsyncCommand SortByNameCommand { get; }
@@ -242,7 +242,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
         return Task.CompletedTask;
     }
 
-    /// <summary>How many rows are currently selected — docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2.</summary>
+    /// <summary>How many rows are currently selected — docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2.</summary>
     public int SelectedCount => Items.Count(i => i.IsSelected);
 
     /// <summary>How many of the selected rows can go into a merge — PDFs and images alike (<see cref="PdfMergePolicy"/>). What gates <see cref="MergeSelectedCommand"/>. Folders and other kinds in the selection are simply not counted, the way the batch download already skips folders rather than refusing the whole action.</summary>
@@ -277,7 +277,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
 
     /// <summary>
     /// Shows the Properties dialog — see <c>MainWindowViewModel.RequestShowPropertiesAsync</c>.
-    /// The third argument is the per-provider sync section (docs/PLAN-SYNC-VISIBILITY.md S5), which
+    /// The third argument is the per-provider sync section (docs/archive/PLAN-SYNC-VISIBILITY.md S5), which
     /// matters most here: a local folder can be mapped by several providers at once, and this is
     /// the only place that says which.
     /// </summary>
@@ -291,14 +291,14 @@ public sealed class LocalExplorerViewModel : ObservableObject
 
     /// <summary>
     /// What every provider has to say about one item, for the Properties dialog
-    /// (docs/PLAN-SYNC-VISIBILITY.md S5). Supplied by <c>MainWindowViewModel</c> for the same
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S5). Supplied by <c>MainWindowViewModel</c> for the same
     /// reason the lookup below is.
     /// </summary>
     public Func<string, bool, Task<IReadOnlyList<SyncStatusRow>>>? DescribeSyncStatusAsync { get; set; }
 
     /// <summary>
     /// Every pair, on every account, covering a local path — the badges' source
-    /// (docs/PLAN-SYNC-VISIBILITY.md S4). Supplied by <c>MainWindowViewModel</c> for the same
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S4). Supplied by <c>MainWindowViewModel</c> for the same
     /// reason <see cref="FindSyncPairByPath"/> is: this pane holds no reference to the sync panel,
     /// and the cross-account merge only exists there.
     /// </summary>
@@ -307,13 +307,13 @@ public sealed class LocalExplorerViewModel : ObservableObject
     /// <summary>
     /// The remote path a local path maps to, or null when it is outside every sync pair. Supplied
     /// by <c>MainWindowViewModel</c> so this pane needs no reference to the sync panel or to
-    /// <c>PathMapper</c> (docs/PLAN-UX-ROUND-2.md §12).
+    /// <c>PathMapper</c> (docs/archive/PLAN-UX-ROUND-2.md §12).
     /// </summary>
     public Func<string, string?>? FindRemotePathFor { get; set; }
 
     /// <summary>
     /// A quick filter over the current folder's file/folder names (case-insensitive substring,
-    /// same rule as the cloud pane's own search — docs/INTERFACE_IMPROVEMENT_PLAN.md §2.1's "Global
+    /// same rule as the cloud pane's own search — docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.1's "Global
     /// Quick Search"). Reset on navigation: a search term belongs to the folder it was typed in, the
     /// same reasoning <c>MainWindowViewModel</c>'s kind filter already follows.
     /// </summary>
@@ -341,7 +341,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     /// <summary>
     /// Whether a search term is narrowing the list, for the clear button. A filter that hides rows
     /// without saying so — and with no way back but selecting the text and deleting it — was the
-    /// specific complaint (docs/PLAN-UX-ROUND-2.md §9).
+    /// specific complaint (docs/archive/PLAN-UX-ROUND-2.md §9).
     /// </summary>
     public bool HasSearchText => !string.IsNullOrWhiteSpace(_searchText);
 
@@ -359,7 +359,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
             }
 
             // Same plural key the cloud pane uses: this counter was two Spanish literals built by
-            // hand, in an interface that ships English by default (docs/PLAN-UX-ROUND-3.md X8).
+            // hand, in an interface that ships English by default (docs/archive/PLAN-UX-ROUND-3.md X8).
             return Loc.Plural(StringKeys.Explorer.SearchResults, Items.Count);
         }
     }
@@ -410,7 +410,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The local pane's half of docs/PLAN-UX-ROUND-3.md X3 — the same three situations as the cloud
+    /// The local pane's half of docs/archive/PLAN-UX-ROUND-3.md X3 — the same three situations as the cloud
     /// pane, minus the kind chips this pane does not have.
     /// </summary>
     public bool IsListingEmpty => _hasRenderedListing && !IsLoading && Items.Count == 0;
@@ -470,13 +470,13 @@ public sealed class LocalExplorerViewModel : ObservableObject
 
     /// <summary>
     /// Re-asks for the badges of the rows already on screen, without re-listing the folder — what a
-    /// sync cycle's completion triggers (docs/PLAN-SYNC-VISIBILITY.md S6).
+    /// sync cycle's completion triggers (docs/archive/PLAN-SYNC-VISIBILITY.md S6).
     /// </summary>
     public Task RefreshSyncStatusesAsync() => AnnotateSyncStatusesAsync(Items.ToList());
 
     /// <summary>
     /// Fills in each row's <see cref="LocalNodeViewModel.SyncStatus"/>
-    /// (docs/PLAN-SYNC-VISIBILITY.md S4). One lookup per row rather than one per pane, because a
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S4). One lookup per row rather than one per pane, because a
     /// local folder's children can each sit under a different set of pairs — the lookup itself is
     /// a cached in-memory match, so the cost is the two reads per pair, once.
     /// </summary>
@@ -515,7 +515,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// One badge for N providers (docs/PLAN-SYNC-VISIBILITY.md §4): all settled is settled, any
+    /// One badge for N providers (docs/archive/PLAN-SYNC-VISIBILITY.md §4): all settled is settled, any
     /// state demanding attention wins by <see cref="SyncStatusPrecedence"/>, and a mix of settled
     /// and merely-unsynced reads as partially synced — with the counts in the tooltip, because
     /// "partially" without "2 of 3" leaves the user to go looking.
@@ -551,7 +551,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
 
     /// <summary>
     /// The local row as the engine sees it. No content hash: hashing a file to draw a badge is
-    /// exactly the kind of work docs/PLAN-SYNC-VISIBILITY.md §8 rules out, so the comparison falls
+    /// exactly the kind of work docs/archive/PLAN-SYNC-VISIBILITY.md §8 rules out, so the comparison falls
     /// back to size and mtime — the same fallback the reconciler uses when a hash is missing.
     /// </summary>
     private static NodeFingerprint LocalFingerprintOf(DriveItem item, string relativePath)
@@ -573,7 +573,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A plain click: selection only, matching the cloud pane (docs/PLAN-UX-ROUND-3.md X2).
+    /// A plain click: selection only, matching the cloud pane (docs/archive/PLAN-UX-ROUND-3.md X2).
     /// Opening a folder is the double click.
     /// </summary>
     private async Task SelectRowAsync(DriveItem item)
@@ -901,7 +901,7 @@ public sealed class LocalExplorerViewModel : ObservableObject
             new(Loc.T(StringKeys.Common.Type), Loc.T(item.IsFolder ? StringKeys.Common.Folder : StringKeys.Common.File)),
         };
 
-        // The mirror of the remote pane's "Ruta local" (docs/PLAN-UX-ROUND-2.md §12). These two
+        // The mirror of the remote pane's "Ruta local" (docs/archive/PLAN-UX-ROUND-2.md §12). These two
         // panes were made consistent by construction in §10; shipping half of this feature would
         // put the asymmetry straight back.
         if (FindRemotePathFor?.Invoke(item.Path) is { } remotePath)

@@ -5,10 +5,10 @@
              x:DataType="vm:MainWindowViewModel">
   <!-- Métricas: computed from the listing already on screen, so it costs nothing.
        Shallow by design - a recursive total needs a multi-minute scan per folder on this
-       CLI (docs/PLAN-BROWSER-VIEWS.md M2/M3), which is why ScopeNote spells out what the
+       CLI (docs/archive/PLAN-BROWSER-VIEWS.md M2/M3), which is why ScopeNote spells out what the
        total leaves out instead of letting it read as recursive.
 
-       Styled for the inspector (docs/PLAN-UX-ROUND-6.md C4, 03-COMPONENTS §2.5): the type scale
+       Styled for the inspector (docs/archive/PLAN-UX-ROUND-6.md C4, 03-COMPONENTS §2.5): the type scale
        classes instead of inline sizes and opacities, a LineBrush rule on top, and no fixed width, so
        it fills the 268 px the inspector leaves after its padding (the bars' BarMaxWidth is 260). -->
   <StackPanel Spacing="10">
@@ -35,7 +35,7 @@
                  IsVisible="{Binding Metrics.ScopeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
       <!-- The recursive scan. Explicitly user-initiated and labelled with its cost: on this
-           CLI it is one ~3.5s process per subfolder (docs/PLAN-BROWSER-VIEWS.md M3), so it
+           CLI it is one ~3.5s process per subfolder (docs/archive/PLAN-BROWSER-VIEWS.md M3), so it
            must never fire on navigation. -->
       <Button Command="{Binding ScanFolderDeeplyCommand}"
               IsVisible="{Binding !Metrics.IsScanning}"

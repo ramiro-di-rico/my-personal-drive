@@ -7,12 +7,12 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M3. Two behaviors here are the whole point of the class: it must
+/// docs/archive/PLAN-BROWSER-VIEWS.md M3. Two behaviors here are the whole point of the class: it must
 /// aggregate across the *whole* subtree (a shallow total is what M2 already gives for free), and a
 /// cancelled scan must hand back what it has, marked incomplete, rather than throwing away minutes
 /// of the user's waiting.
 ///
-/// Field shapes below follow docs/PLAN-LOCAL-SYNC.md Appendix A, verified against a real account.
+/// Field shapes below follow docs/archive/PLAN-LOCAL-SYNC.md Appendix A, verified against a real account.
 /// </summary>
 public class FolderStatsScannerTests
 {

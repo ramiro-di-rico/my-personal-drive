@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Shared control classes for the Workspace shell (docs/PLAN-UX-ROUND-6.md, task F2): buttons,
+  <!-- Shared control classes for the Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, task F2): buttons,
        TextBox.field, combo, chips, segmented controls, toggle switch, dots, badges, meters.
        Every colour is a DynamicResource key from App.axaml (tokens, task F1); nothing here is a literal.
 

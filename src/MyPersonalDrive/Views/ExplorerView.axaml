@@ -7,7 +7,7 @@
              x:Class="MyPersonalDrive.Views.ExplorerView"
              x:DataType="vm:MainWindowViewModel"
              KeyboardNavigation.TabNavigation="Local">
-  <!-- The Explorer page of the Workspace shell (docs/PLAN-UX-ROUND-6.md, task I1; pack 04 §1): the top bar,
+  <!-- The Explorer page of the Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, task I1; pack 04 §1): the top bar,
        the alert strip, the kind filters, then the content area, which is the cloud table, the optional
        local pane and the inspector. The bottom drawer and the status bar are the window's, not this
        page's. The alert strip is hosted here, directly under the top bar, and by MainWindow for the other
@@ -70,7 +70,7 @@
                        TabIndex="1"
                        KeyboardNavigation.TabNavigation="Local" />
 
-      <!-- Adjustable split between the cloud and local panes (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3).
+      <!-- Adjustable split between the cloud and local panes (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 3).
            Drag resizes both star-sized columns automatically; double-click resets them to 50/50 via
            ExplorerSplitter_DoubleTapped (Avalonia's GridSplitter has no built-in reset gesture). -->
       <GridSplitter x:Name="ExplorerSplitter"

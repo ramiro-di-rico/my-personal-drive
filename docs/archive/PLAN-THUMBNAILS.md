@@ -1,5 +1,8 @@
 # Technical Plan — Image thumbnails in the gallery
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Show a real thumbnail instead of the kind glyph on image tiles in the cloud pane's **gallery**
 > view, for the providers whose backend generates thumbnails itself: **OneDrive** and **Google
 > Drive**. Lifts part of `PLAN-BROWSER-VIEWS.md` §7 (M6), which kept thumbnails out of scope because

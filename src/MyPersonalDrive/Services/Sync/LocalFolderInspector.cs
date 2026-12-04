@@ -3,7 +3,7 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// The docs/PLAN-LOCAL-SYNC.md §12 pair validations that need to touch the filesystem, kept out of
+/// The docs/archive/PLAN-LOCAL-SYNC.md §12 pair validations that need to touch the filesystem, kept out of
 /// the pure <see cref="SyncPairValidator"/> so that one stays exhaustively testable without IO.
 /// </summary>
 public static class LocalFolderInspector

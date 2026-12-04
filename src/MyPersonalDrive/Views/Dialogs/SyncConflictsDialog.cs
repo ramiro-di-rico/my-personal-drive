@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// Per-file conflict resolution — the flow U6 later copied for failures.
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6).
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6).
 /// </summary>
 public static class SyncConflictsDialog
 {

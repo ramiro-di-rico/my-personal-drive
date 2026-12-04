@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              x:Class="MyPersonalDrive.Views.Debug.IconGallery"
              x:DataType="vm:MainWindowViewModel">
-  <!-- Task F3 (docs/PLAN-UX-ROUND-6.md): every key in Assets/Icons.axaml, old and new, as Path.icon at
+  <!-- Task F3 (docs/archive/PLAN-UX-ROUND-6.md): every key in Assets/Icons.axaml, old and new, as Path.icon at
        16 px. No labels (NoHardcodedStringsTests): the order is the order of the file. Add a row when
        Icons.axaml gains a key. Not wired into MainWindow. -->
   <WrapPanel Margin="20">

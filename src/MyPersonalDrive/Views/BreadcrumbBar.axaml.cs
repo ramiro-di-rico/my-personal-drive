@@ -15,14 +15,14 @@ using MyPersonalDrive.ViewModels;
 namespace MyPersonalDrive.Views;
 
 /// <summary>
-/// The path bar shared by the remote and local panes (docs/PLAN-UX-ROUND-2.md §10). They were two
+/// The path bar shared by the remote and local panes (docs/archive/PLAN-UX-ROUND-2.md §10). They were two
 /// copies of the same markup, differing only in their heading, sharing only
 /// <c>BreadcrumbSegmentViewModel</c> — mirror panes that did not look like mirrors.
 ///
 /// The scroll-to-end behaviour moved in here from <see cref="MainWindow"/>'s code-behind, where it
 /// was wired to the remote bar by <c>x:Name</c> and so could only ever apply to one of the two.
 ///
-/// The Workspace shell (docs/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2) adds the collapse: when the whole path
+/// The Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2) adds the collapse: when the whole path
 /// does not fit the width the bar is given, the first crumb stays, the newest crumbs that fit stay, and
 /// everything between becomes one "…" crumb whose menu lists what it hides. The scroll to the current folder
 /// is kept as the fallback for a bar too narrow even for first, "…" and last.
@@ -43,7 +43,7 @@ public partial class BreadcrumbBar : UserControl
     public static readonly StyledProperty<IEnumerable?> ItemsSourceProperty =
         AvaloniaProperty.Register<BreadcrumbBar, IEnumerable?>(nameof(ItemsSource));
 
-    /// <summary>The heading above the segments — the provider's name, or the local pane's own label. Localizable, so it is bound rather than set (docs/PLAN-UX-ROUND-3.md X8).</summary>
+    /// <summary>The heading above the segments — the provider's name, or the local pane's own label. Localizable, so it is bound rather than set (docs/archive/PLAN-UX-ROUND-3.md X8).</summary>
     public static readonly StyledProperty<string?> LabelProperty =
         AvaloniaProperty.Register<BreadcrumbBar, string?>(nameof(Label));
 

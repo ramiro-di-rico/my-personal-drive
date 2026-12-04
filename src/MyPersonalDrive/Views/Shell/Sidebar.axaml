@@ -3,7 +3,7 @@
              xmlns:shell="clr-namespace:MyPersonalDrive.ViewModels.Shell"
              x:Class="MyPersonalDrive.Views.Shell.Sidebar"
              x:DataType="shell:SidebarViewModel">
-  <!-- The left sidebar (docs/PLAN-UX-ROUND-6.md, C1; pack 03 §2.1). Its DataContext is the shell's Sidebar
+  <!-- The left sidebar (docs/archive/PLAN-UX-ROUND-6.md, C1; pack 03 §2.1). Its DataContext is the shell's Sidebar
        property, which MainWindow binds in I1: until then the capture harness renders it standalone.
 
        Every nav item is a Button so it is focusable and announces itself. The active item is derived from

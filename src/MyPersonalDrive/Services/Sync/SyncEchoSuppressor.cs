@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Sync;
 /// <summary>
 /// Remembers, for a short window, what this engine just did to a node, so that observations which
 /// merely reflect our own action aren't mistaken for someone else's change. One mechanism for both
-/// halves of docs/PLAN-LOCAL-SYNC.md's echo problem — but deliberately <b>two separate registers</b>,
+/// halves of docs/archive/PLAN-LOCAL-SYNC.md's echo problem — but deliberately <b>two separate registers</b>,
 /// because the two halves need opposite treatment:
 ///
 /// <list type="bullet">

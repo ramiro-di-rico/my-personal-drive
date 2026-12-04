@@ -48,7 +48,7 @@ public class ProtonDriveCliExecutorTests : IDisposable
     [PosixFact]
     public async Task ConcurrentCalls_AreSerialized_SoTwoCliProcessesNeverOverlap()
     {
-        // Why this matters (docs/PLAN-LOCAL-SYNC.md §9 / Appendix A #11): concurrent `proton-drive`
+        // Why this matters (docs/archive/PLAN-LOCAL-SYNC.md §9 / Appendix A #11): concurrent `proton-drive`
         // processes crash each other on the CLI's own SQLite cache about one time in three. Three
         // unrelated parts of the app spawn CLI processes — the scheduler, the sync panel, and the
         // file browser — so the guarantee has to live in the executor they all share.

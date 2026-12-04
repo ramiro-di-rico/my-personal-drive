@@ -10,7 +10,7 @@ namespace MyPersonalDrive.Tests.Views;
 /// the handler is stored, and it is never invoked. Nothing warns, and the feature simply does not
 /// happen.
 ///
-/// That is not hypothetical — docs/PLAN-UX-ROUND-3.md X2 shipped its double-click-to-open with
+/// That is not hypothetical — docs/archive/PLAN-UX-ROUND-3.md X2 shipped its double-click-to-open with
 /// <c>RoutingStrategies.Tunnel</c>, copied from the pointer handlers beside it. PointerPressedEvent
 /// routes Tunnel and Bubble; DoubleTappedEvent routes Bubble alone. So double click did nothing in
 /// either pane and the context menu's "Open" was the only way to open a folder, which is how the

@@ -33,7 +33,7 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     public string DisplayName => "Proton Drive";
 
     /// <summary>
-    /// Capabilities as verified against the CLI in docs/PLAN-LOCAL-SYNC.md Appendix A.
+    /// Capabilities as verified against the CLI in docs/archive/PLAN-LOCAL-SYNC.md Appendix A.
     /// <c>SupportsDelta</c> is false because `filesystem list` has no recursive/delta mode (#4);
     /// <c>RequiresRemoteViewInvalidation</c> is true because of the stale-cache behavior in #16;
     /// <c>UploadKeepsModificationTime</c> is true because the CLI records the local file's own
@@ -68,10 +68,10 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     /// <summary>Usage only: the CLI has no account/quota command, so there is no total to report.</summary>
     public IStorageUsageSource? StorageUsage => this;
 
-    /// <summary>The CLI has no delta/events command (docs/PLAN-LOCAL-SYNC.md §6.2/Appendix A, docs/PLAN-CLOUD-PROVIDERS.md P8).</summary>
+    /// <summary>The CLI has no delta/events command (docs/archive/PLAN-LOCAL-SYNC.md §6.2/Appendix A, docs/PLAN-CLOUD-PROVIDERS.md P8).</summary>
     public IDeltaSource? DeltaSource => null;
 
-    /// <summary>The CLI has no thumbnail endpoint; a full download per image is out of scope (docs/PLAN-THUMBNAILS.md §4).</summary>
+    /// <summary>The CLI has no thumbnail endpoint; a full download per image is out of scope (docs/archive/PLAN-THUMBNAILS.md §4).</summary>
     public IThumbnailSource? Thumbnails => null;
 
     public event EventHandler<ProviderActivity>? Activity;
@@ -86,7 +86,7 @@ public sealed class ProtonDriveProvider : ICloudDriveProvider, IDriveOperations,
     Task IDriveOperations.UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, CancellationToken cancellationToken)
         => _service.UploadFilesAsync(localPaths, parentPath, strategy, cancellationToken);
 
-    /// <summary>One CLI process for the whole batch instead of the default one per file — the process start is Proton's cost (docs/PLAN-CLOUD-TRANSFER.md A6).</summary>
+    /// <summary>One CLI process for the whole batch instead of the default one per file — the process start is Proton's cost (docs/archive/PLAN-CLOUD-TRANSFER.md A6).</summary>
     Task<IReadOnlyList<FileTransferResult>> IDriveOperations.UploadBatchAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy, CancellationToken cancellationToken)
         => _service.UploadBatchAsync(localPaths, parentPath, strategy, cancellationToken);
 

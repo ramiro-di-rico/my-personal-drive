@@ -27,7 +27,7 @@ public interface IProtonDriveCliExecutor
     /// <b>Why this exists at all.</b> `filesystem list` is cache-authoritative — once a folder's
     /// children are cached the CLI never re-queries the API for them, and freshness rides entirely
     /// on an event subscription that a ~3.5s process is in no position to receive. Verified on a
-    /// real account (docs/PLAN-LOCAL-SYNC.md Appendix A #16): a folder listed 17 children from the
+    /// real account (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #16): a folder listed 17 children from the
     /// warm cache and 21 from a cold one, the four missing nodes being real and years old, and the
     /// warm answer never healed on its own. A scan that starts from a stale cache reports nodes as
     /// absent, which in a TwoWay pair reads as a remote deletion.

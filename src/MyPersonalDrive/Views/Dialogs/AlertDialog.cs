@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// A blocking, single-button notice — for a rejection the user has to actually see.
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6), which held seventeen
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6), which held seventeen
 /// dialogs and about eleven hundred lines of them.
 /// </summary>
 public static class AlertDialog

@@ -1,6 +1,6 @@
 namespace MyPersonalDrive.Models;
 
-/// <summary>A configured `{ remote folder ↔ local folder }` sync pair. See docs/PLAN-LOCAL-SYNC.md §3.</summary>
+/// <summary>A configured `{ remote folder ↔ local folder }` sync pair. See docs/archive/PLAN-LOCAL-SYNC.md §3.</summary>
 /// <param name="MirrorDeletes">
 /// Only consulted for a one-way pair (<see cref="SyncDirection.RemoteToLocal"/>/
 /// <see cref="SyncDirection.LocalToRemote"/>; ignored for <see cref="SyncDirection.TwoWay"/>,
@@ -26,7 +26,7 @@ namespace MyPersonalDrive.Models;
 /// different providers into one folder would otherwise overwrite each other's copy of any
 /// same-named file on every run, forever.</item>
 /// </list>
-/// See docs/PLAN-LOCAL-SYNC.md §12.
+/// See docs/archive/PLAN-LOCAL-SYNC.md §12.
 /// </param>
 public sealed record SyncPair(
     int Id,

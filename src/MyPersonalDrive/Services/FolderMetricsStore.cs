@@ -6,7 +6,7 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services;
 
 /// <summary>
-/// Persistence for recursive folder metrics (docs/PLAN-BROWSER-VIEWS.md M4). Deep, complete results
+/// Persistence for recursive folder metrics (docs/archive/PLAN-BROWSER-VIEWS.md M4). Deep, complete results
 /// only — see the migration comment for why shallow ones aren't stored.
 ///
 /// Follows the same rules as <see cref="DriveCacheService"/>: the shared migration list, work off

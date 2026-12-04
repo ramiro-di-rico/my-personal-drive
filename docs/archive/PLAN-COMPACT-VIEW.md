@@ -1,5 +1,8 @@
 # Technical Plan — The compact view
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > The app has one size: a 1280x800 window with a 960x600 floor, three view tabs and two file
 > panes. There is nothing between that and minimising it, and minimising it is not what the user
 > wants — a minimised window says nothing, and this app spends most of its life doing something

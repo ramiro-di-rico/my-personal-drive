@@ -27,10 +27,10 @@ public partial class App : Application
             var startupSettings = settings.Load();
             ApplyTheme(startupSettings.ThemeOrDefault());
             // Before any ViewModel is constructed, so the first labels they compute are already in
-            // the right language (docs/PLAN-I18N.md §2.5).
+            // the right language (docs/archive/PLAN-I18N.md §2.5).
             Localizer.Instance.SetLanguage(startupSettings.LanguageOrDefault());
             // Anything still staged is from a drive-to-drive relay that crashed mid-batch; every
-            // file there can be downloaded again (docs/PLAN-CLOUD-TRANSFER.md §2.4).
+            // file there can be downloaded again (docs/archive/PLAN-CLOUD-TRANSFER.md §2.4).
             var relayStaging = new RelayStaging(settings.BaseFolder);
             relayStaging.CleanUpLeftovers();
             var catalog = new ProviderCatalog();
@@ -63,7 +63,7 @@ public partial class App : Application
             }
 
             // One relay for both the one-time "Copy to another drive" and the drive-to-drive pairs, so
-            // they share one staging folder and its free-space check (docs/PLAN-CLOUD-TRANSFER.md).
+            // they share one staging folder and its free-space check (docs/archive/PLAN-CLOUD-TRANSFER.md).
             var cloudFileRelay = new CloudFileRelay(relayStaging);
 
             var mainWindowViewModel = new MainWindowViewModel(
@@ -181,7 +181,7 @@ public partial class App : Application
 
         // One suppressor per context, shared only by that context's own executor/scheduler pair
         // (which registers its own writes and deletions) and that pair's own watchers (which
-        // consult it). Two instances *within one account* would defeat it (docs/PLAN-LOCAL-SYNC.md
+        // consult it). Two instances *within one account* would defeat it (docs/archive/PLAN-LOCAL-SYNC.md
         // §9) — one per account is correct, not a violation of that rule.
         var echoSuppressor = new SyncEchoSuppressor();
         // Which hasher/algorithm-tag pair matches this provider's own Capabilities.RemoteHash —

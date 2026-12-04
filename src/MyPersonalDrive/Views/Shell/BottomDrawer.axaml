@@ -5,7 +5,7 @@
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="MyPersonalDrive.Views.Shell.BottomDrawer"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The drawer above the status bar (docs/PLAN-UX-ROUND-6.md C6, 03 §2.8): a 36 px header with the
+  <!-- The drawer above the status bar (docs/archive/PLAN-UX-ROUND-6.md C6, 03 §2.8): a 36 px header with the
        Transfers and CLI log tabs and the console controls, then the body of the active tab. Its height is
        the header plus Console.CommandConsoleHeight, the same persisted number the old console body used,
        dragged by the handle on its top edge (the old console body's resize logic).
@@ -181,7 +181,7 @@
     </Border>
 
     <!-- Drag handle on the top edge. Not a GridSplitter: the drawer is not in a resizable grid row, its
-         height is a view-model number, so the drag adjusts that number directly (docs/PLAN-UX-ROUND-3.md X7). -->
+         height is a view-model number, so the drag adjusts that number directly (docs/archive/PLAN-UX-ROUND-3.md X7). -->
     <Border x:Name="ConsoleResizeHandle"
             Height="6"
             VerticalAlignment="Top"

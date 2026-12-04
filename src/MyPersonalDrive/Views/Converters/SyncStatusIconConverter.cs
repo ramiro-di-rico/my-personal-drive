@@ -13,7 +13,7 @@ namespace MyPersonalDrive.Views.Converters;
 /// keep in step otherwise, and a view model here may not hand out an Avalonia <see cref="Geometry"/>.
 ///
 /// Every state has a distinct <em>shape</em>, not only a distinct colour
-/// (docs/PLAN-SYNC-VISIBILITY.md S3): colour alone would leave the badge meaningless to a
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md S3): colour alone would leave the badge meaningless to a
 /// colour-blind user at the size it is drawn.
 ///
 /// AOT-safe: a dictionary lookup by string key, no reflection.

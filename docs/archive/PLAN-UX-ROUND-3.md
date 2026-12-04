@@ -1,5 +1,8 @@
 # Technical Plan — UX Round 3
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Third round of user-experience work, driven by a source review of the app as it stands on
 > `feature/i18n` (2026-09-06), with the app running against the real Proton Drive CLI. Round 1 was
 > [INTERFACE_IMPROVEMENT_PLAN.md](INTERFACE_IMPROVEMENT_PLAN.md) (the dual-pane explorer), round 2
@@ -10,8 +13,8 @@
 >
 > Companions: [PLAN-BROWSER-VIEWS.md](PLAN-BROWSER-VIEWS.md) (the icons/gallery modes X2 is about),
 > [PLAN-I18N.md](PLAN-I18N.md#11-l9--the-no-literals-lint-gate) (the gate X8 widens),
-> [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md), and the
-> [`a11y-theming`](../.claude/skills/a11y-theming/SKILL.md) skill, which X4 and X6 exist to satisfy.
+> [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md), and the
+> [`a11y-theming`](../../.claude/skills/a11y-theming/SKILL.md) skill, which X4 and X6 exist to satisfy.
 >
 > Implementation branch: `feature/ux-round-3`, branched from `main` at `bc84166`.
 
@@ -378,7 +381,7 @@ for a 8px dot — but the two text/background pairs:
 1. Promote all of it into `App.axaml` as named brushes with a light and a dark value:
    `StatusOkBrush`, `StatusOfflineBrush`, `StatusWarningBrush`, `StatusDegradedBrush`,
    `StatusSyncingBrush`, `WarningCardBackgroundBrush`, `WarningCardForegroundBrush`. This is exactly
-   what the [`a11y-theming`](../.claude/skills/a11y-theming/SKILL.md) skill asks for, and the
+   what the [`a11y-theming`](../../.claude/skills/a11y-theming/SKILL.md) skill asks for, and the
    duplicated `#28A745`/`#6C757D` ring styles in three files collapse into one definition.
 2. Check the two attention colours against their actual backgrounds in both themes and pick values
    that clear 4.5:1, or restyle those two buttons as chips with a background rather than coloured

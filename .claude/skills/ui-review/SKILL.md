@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: Review the app's interface against the UX plans after a visual change — layout, states, empty/error/loading, theming and per-provider affordances, using real screenshots. Use when a change is visual rather than behavioral, or when working through docs/PLAN-UX-ROUND-2.md and INTERFACE_IMPROVEMENT_PLAN.md.
+description: Review the app's interface against the UX plans after a visual change — layout, states, empty/error/loading, theming and per-provider affordances, using real screenshots. Use when a change is visual rather than behavioral, or when working through docs/archive/PLAN-UX-ROUND-2.md and INTERFACE_IMPROVEMENT_PLAN.md.
 ---
 
 # UI review pass
@@ -54,8 +54,8 @@ in practice:
 
 ## Against the plan
 
-The visual work is tracked in `docs/PLAN-UX-ROUND-3.md` (current round),
-`docs/PLAN-UX-ROUND-2.md` and `docs/INTERFACE_IMPROVEMENT_PLAN.md`. Round 3's Appendix B lists the
+The visual work is tracked in `docs/archive/PLAN-UX-ROUND-3.md` (current round),
+`docs/archive/PLAN-UX-ROUND-2.md` and `docs/archive/INTERFACE_IMPROVEMENT_PLAN.md`. Round 3's Appendix B lists the
 five screenshots that would close its open items — if you can render a window in your environment,
 take those first. Review against the specific item you're implementing, tick
 its status block when it's genuinely done, and use the `debt` skill for anything you notice but

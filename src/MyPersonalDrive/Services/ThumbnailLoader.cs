@@ -7,7 +7,7 @@ namespace MyPersonalDrive.Services;
 /// Fetches gallery thumbnails through a provider's <see cref="IThumbnailSource"/>, a few at a time,
 /// and remembers the last <see cref="DefaultCapacity"/> of them in memory — the listing rebuilds
 /// every row on each refresh or filter change, and this is what makes that free
-/// (docs/PLAN-THUMBNAILS.md §2). Nothing is written to disk.
+/// (docs/archive/PLAN-THUMBNAILS.md §2). Nothing is written to disk.
 ///
 /// A thumbnail is decoration, so every failure except cancellation reads as "no thumbnail": the
 /// tile keeps its glyph and nothing reaches the status bar.

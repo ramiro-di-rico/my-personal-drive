@@ -7,7 +7,7 @@ namespace MyPersonalDrive.ViewModels;
 /// <summary>
 /// The in-app file viewer: text, images and PDFs, with the zoom that applies to the last two.
 ///
-/// Z5 step 3 (docs/PLAN-UX-ROUND-4.md#z5). The third cluster out of the view model. It owns the
+/// Z5 step 3 (docs/archive/PLAN-UX-ROUND-4.md#z5). The third cluster out of the view model. It owns the
 /// three preview loaders, the cancellation source for an in-flight preview — which was already
 /// disposed correctly here while two others in the parent were not (Z2) — and the panel's own
 /// state. What it needs from outside is somewhere to report and a way to download, both handed in.
@@ -22,7 +22,7 @@ public sealed class FilePreviewViewModel : ObservableObject
     /// <summary>
     /// How a provider failure is reported: the parent owns FormatDriveError, which turns a
     /// DriveException into the sentence the user reads and records the kind the alert strip's
-    /// remedy is chosen from (docs/PLAN-UX-ROUND-4.md Y3).
+    /// remedy is chosen from (docs/archive/PLAN-UX-ROUND-4.md Y3).
     /// </summary>
     private readonly Action<string, Exception> _reportFailure;
 
@@ -105,7 +105,7 @@ public sealed class FilePreviewViewModel : ObservableObject
         _pdfPreviewLoader = pdf;
     }
 
-    /// <summary>Re-renders the placeholder title after a language change (docs/PLAN-UX-ROUND-4.md Y7).</summary>
+    /// <summary>Re-renders the placeholder title after a language change (docs/archive/PLAN-UX-ROUND-4.md Y7).</summary>
     public void OnLanguageChanged()
     {
         if (!IsViewerVisible)
@@ -201,7 +201,7 @@ public sealed class FilePreviewViewModel : ObservableObject
         {
             // Not persisted here: AppSettingsService.Update reads settings.json and writes it
             // back, and a slider raises this on every intermediate value of a drag
-            // (docs/PLAN-UX-ROUND-4.md Y6). The view commits it when the drag ends, and closing the
+            // (docs/archive/PLAN-UX-ROUND-4.md Y6). The view commits it when the drag ends, and closing the
             // viewer commits it too, so a zoom set with the keyboard is not lost either.
             SetProperty(ref _viewerZoom, Math.Clamp(value, AppSettings.MinViewerZoom, AppSettings.MaxViewerZoom));
         }

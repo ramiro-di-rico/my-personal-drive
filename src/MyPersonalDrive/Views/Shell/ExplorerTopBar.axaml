@@ -4,7 +4,7 @@
              xmlns:views="clr-namespace:MyPersonalDrive.Views"
              x:Class="MyPersonalDrive.Views.Shell.ExplorerTopBar"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The Explorer's top bar (docs/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): h 52, pad 0,12, a LineBrush rule
+  <!-- The Explorer's top bar (docs/archive/PLAN-UX-ROUND-6.md, C5; pack 03 §2.2): h 52, pad 0,12, a LineBrush rule
        under it, gap 4. Back, the breadcrumb, the search field, the view-mode segments, then the split and
        details toggles, in that order, which is also the tab order (pack 04 §6). Its DataContext is the
        MainWindowViewModel; MainWindow places it in I1 and the capture harness renders it standalone until then.

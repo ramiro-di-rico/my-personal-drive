@@ -10,7 +10,7 @@ using Xunit;
 
 namespace MyPersonalDrive.Tests.ViewModels;
 
-/// <summary>Task 5 Phase 3 (docs/INTERFACE_IMPROVEMENT_PLAN.md): cloud pane rows dropped onto the local pane.</summary>
+/// <summary>Task 5 Phase 3 (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md): cloud pane rows dropped onto the local pane.</summary>
 [Collection(AppDataCollection.Name)]
 public class MainWindowDragDropDownloadTests : IDisposable
 {

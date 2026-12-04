@@ -7,7 +7,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Views;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-6.md C3. The kind glyph's colour is a theme brush chosen by a switch over
+/// docs/archive/PLAN-UX-ROUND-6.md C3. The kind glyph's colour is a theme brush chosen by a switch over
 /// <see cref="FileKind"/>. A kind added to the enum without a case would silently fall to "Other",
 /// and a key that is missing from one theme dictionary would render unpainted for half the users,
 /// so both are pinned here.

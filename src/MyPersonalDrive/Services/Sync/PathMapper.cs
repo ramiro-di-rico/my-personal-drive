@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Sync;
 /// identity — `/`-separated, no leading slash, exactly as the node names come back from the
 /// CLI, case-sensitive), a remote absolute path (rooted at the pair's <c>RemotePath</c>,
 /// Posix-style per the CLI's own path convention), and a local absolute path (rooted at the
-/// pair's <c>LocalPath</c>, OS-native separators). See docs/PLAN-LOCAL-SYNC.md §3.2's "golden
+/// pair's <c>LocalPath</c>, OS-native separators). See docs/archive/PLAN-LOCAL-SYNC.md §3.2's "golden
 /// rule" — nothing outside this class should combine or split these paths ad hoc.
 /// </summary>
 /// <remarks>

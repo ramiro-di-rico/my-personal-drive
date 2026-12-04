@@ -9,7 +9,7 @@ public sealed record PairScheduleState(
     bool IsPaused);
 
 /// <summary>
-/// Decides *when* a pair should next run — docs/PLAN-LOCAL-SYNC.md §6.4, rewritten after
+/// Decides *when* a pair should next run — docs/archive/PLAN-LOCAL-SYNC.md §6.4, rewritten after
 /// Appendix A #11b.
 ///
 /// The plan originally specified a fixed 5-minute poll. That is unusable here: #11b established

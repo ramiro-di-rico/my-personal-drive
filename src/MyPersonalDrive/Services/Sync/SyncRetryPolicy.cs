@@ -3,7 +3,7 @@ using MyPersonalDrive.Services.Providers;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// Decides whether a failed queue row gets another attempt and when — docs/PLAN-LOCAL-SYNC.md
+/// Decides whether a failed queue row gets another attempt and when — docs/archive/PLAN-LOCAL-SYNC.md
 /// §7's backoff schedule and error classification. Pure and clock-injected so the schedule is
 /// unit-testable; jitter is supplied by the caller for the same reason.
 /// </summary>

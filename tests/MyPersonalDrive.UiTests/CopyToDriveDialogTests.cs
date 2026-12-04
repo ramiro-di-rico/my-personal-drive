@@ -14,7 +14,7 @@ using Xunit;
 namespace MyPersonalDrive.UiTests;
 
 /// <summary>
-/// The "Copy to another drive" dialog (docs/PLAN-CLOUD-TRANSFER.md T2), opened over the real main
+/// The "Copy to another drive" dialog (docs/archive/PLAN-CLOUD-TRANSFER.md T2), opened over the real main
 /// window: nothing runs past its edge in any shipped language, and its two buttons return what the
 /// view model expects.
 /// </summary>

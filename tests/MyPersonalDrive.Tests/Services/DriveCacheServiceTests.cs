@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
 /// Covers docs/PLAN-TECH-DEBT.md B4.1 (schema versioning) and the NodeId/ContentHash/typed
-/// ModifiedAt round-trip added for sync (docs/PLAN-LOCAL-SYNC.md Appendix A).
+/// ModifiedAt round-trip added for sync (docs/archive/PLAN-LOCAL-SYNC.md Appendix A).
 /// </summary>
 public class DriveCacheServiceTests : IDisposable
 {

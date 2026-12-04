@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// The inspector's persisted width (docs/PLAN-UX-ROUND-6.md, 04 §5) and the rule that closes the inspector
+/// The inspector's persisted width (docs/archive/PLAN-UX-ROUND-6.md, 04 §5) and the rule that closes the inspector
 /// on a narrow window (decision D21). The first is a setting with a default, a clamp and a round trip
 /// through settings.json; the second is a pure layout decision, so it is checked without a window.
 /// </summary>

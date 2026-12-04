@@ -5,7 +5,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// Watches one pair's local folder and reports *settled* changes — docs/PLAN-LOCAL-SYNC.md §6.3.
+/// Watches one pair's local folder and reports *settled* changes — docs/archive/PLAN-LOCAL-SYNC.md §6.3.
 /// A thin adapter: the debounce lives in <see cref="ChangeDebouncer"/> and the decision to sync
 /// lives in <see cref="SyncScheduler"/>. Per §6.3 this class never starts a sync itself; it only
 /// marks the pair dirty, which is what keeps "something changed" separable from "now is a good

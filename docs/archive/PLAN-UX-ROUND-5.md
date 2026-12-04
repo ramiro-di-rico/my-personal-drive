@@ -1,19 +1,22 @@
 # Technical Plan — UX Round 5
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Everything rounds 3 and 4 left open, in one place, so the next session starts from a list rather
 > than from a re-audit. Nothing here is new work discovered by a fresh review: every item was found
 > in round 4, written down there, and deliberately not done.
 >
 > Companions: [PLAN-UX-ROUND-4.md](PLAN-UX-ROUND-4.md) (where these were found),
-> [PLAN-UX-ROUND-3.md](PLAN-UX-ROUND-3.md), [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md),
-> [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) (W1 belongs to the provider seam).
+> [PLAN-UX-ROUND-3.md](PLAN-UX-ROUND-3.md), [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md),
+> [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) (W1 belongs to the provider seam).
 >
 > Branch: not started. Round 4 shipped on `feature/ux-round-3`; this one wants its own.
 
 ## Status
 
 > **2026-12-04:** W1 and W2 were fixed after this was written. W3 and W6 moved to
-> [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) B7.1/B7.2. W4 is B3.1 there. W5 is obsolete, since Round 6
+> [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.1/B7.2. W4 is B3.1 there. W5 is obsolete, since Round 6
 > replaced the shell it wanted pictures of.
 >
 > **As written:** nothing here is implemented. Six items: two are UX defects with a known fix, one is a test

@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md V3/M1. The interesting cases are the ones that would otherwise be
+/// docs/archive/PLAN-BROWSER-VIEWS.md V3/M1. The interesting cases are the ones that would otherwise be
 /// wrong in a way nobody notices: dotfiles (a leading dot names the file, it doesn't type it),
 /// compound extensions, dates mistaken for extensions, and casing done culture-sensitively.
 /// </summary>

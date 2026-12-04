@@ -4,7 +4,7 @@
              xmlns:conv="using:Avalonia.Data.Converters"
              x:Class="MyPersonalDrive.Views.Shell.StatusBar"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The 30 px status bar (docs/PLAN-UX-ROUND-6.md C2, 03 §2.7): connection, current transfer, last CLI
+  <!-- The 30 px status bar (docs/archive/PLAN-UX-ROUND-6.md C2, 03 §2.7): connection, current transfer, last CLI
        command with its result, loading, and the CLI log toggle. Not wired into MainWindow until I1.
        Every value comes from a ViewModel property (D15): the exit code and duration are
        Console.LastExitCode / LastDuration, never read back out of the log text. -->

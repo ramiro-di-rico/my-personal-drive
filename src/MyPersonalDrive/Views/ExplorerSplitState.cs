@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Views;
 
 /// <summary>
 /// Remembers the explorer's column split across a hide/show of the local pane
-/// (docs/PLAN-UX-ROUND-2.md §15).
+/// (docs/archive/PLAN-UX-ROUND-2.md §15).
 ///
 /// Extracted from <see cref="MainWindow"/>'s code-behind so the rule can be tested: the bug it
 /// fixes was entirely in *which* widths get saved and restored, and nothing about it needs a

@@ -18,7 +18,7 @@ namespace MyPersonalDrive.Views;
 public partial class ExplorerView : UserControl
 {
     /// <summary>
-    /// D21 (docs/PLAN-UX-ROUND-6.md, pack 01): when showing the inspector would leave a listing pane
+    /// D21 (docs/archive/PLAN-UX-ROUND-6.md, pack 01): when showing the inspector would leave a listing pane
     /// narrower than this, the inspector column closes for layout only and comes back when there is room.
     /// It is what the table needs to keep Kind, a 160 px Name and Sync once it has hidden Modified, Actions
     /// and Size (<see cref="Explorer.ListingColumnPlan"/>, 278 px). It is a layout rule: it never writes
@@ -169,7 +169,7 @@ public partial class ExplorerView : UserControl
     /// <summary>
     /// Avalonia's <see cref="GridSplitter"/> drags star-sized columns for free but has no built-in
     /// reset gesture; double-click puts the cloud/local split back to 50/50
-    /// (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3). Code-behind because it manipulates the visual
+    /// (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 3). Code-behind because it manipulates the visual
     /// tree's own `Grid.ColumnDefinitions`, not view-model state.
     /// </summary>
     private void ExplorerSplitter_DoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)

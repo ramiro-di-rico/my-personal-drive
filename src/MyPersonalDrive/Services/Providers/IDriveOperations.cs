@@ -42,7 +42,7 @@ public interface IDriveOperations
 
     /// <summary>
     /// Uploads several files into one folder and reports each one, instead of one failure for the
-    /// lot (docs/PLAN-CLOUD-TRANSFER.md §2.3). Throws only for what fails every file alike — see
+    /// lot (docs/archive/PLAN-CLOUD-TRANSFER.md §2.3). Throws only for what fails every file alike — see
     /// <see cref="DriveBatch.IsPerFileFailure"/>. The default is one <see cref="UploadFilesAsync"/>
     /// per file; Proton overrides it with one CLI call, since its cost is the process start.
     /// <see cref="UploadFilesAsync"/> keeps throwing on any failure, for the callers that rely on that.
@@ -58,7 +58,7 @@ public interface IDriveOperations
     /// Downloads several files into one local folder and reports each one; same contract as
     /// <see cref="UploadBatchAsync"/>. A success means the provider reported none: a caller that needs
     /// the file checks it is there (Proton skips some nodes and still reports success, Appendix A #17
-    /// of docs/PLAN-LOCAL-SYNC.md).
+    /// of docs/archive/PLAN-LOCAL-SYNC.md).
     /// </summary>
     Task<IReadOnlyList<FileTransferResult>> DownloadBatchAsync(
         IReadOnlyList<string> paths,

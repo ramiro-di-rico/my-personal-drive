@@ -26,7 +26,7 @@ public enum NodeSkipReason
     /// A remote-only node with no binary content to sync against — a Google-native file (Docs,
     /// Sheets, Slides, Forms, Drawings), which has no checksum at all
     /// (docs/PLAN-CLOUD-PROVIDERS.md §8.4/G4), or a Proton Doc/Sheet, which the CLI's `download`
-    /// skips (docs/PLAN-LOCAL-SYNC.md Appendix A #17). See <see cref="Models.DriveItem.IsRemoteOnlyDocument"/>.
+    /// skips (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #17). See <see cref="Models.DriveItem.IsRemoteOnlyDocument"/>.
     /// </summary>
     RemoteOnlyDocument
 }
@@ -67,7 +67,7 @@ public interface IRemoteScanner
 ///
 /// The walk itself — BFS wave by wave, its concurrency, and why that is safe on this CLI — lives in
 /// <see cref="RemoteTreeWalker"/>, shared with the folder-metrics scanner
-/// (docs/PLAN-BROWSER-VIEWS.md M3). What stays here is the part that is specific to sync: the
+/// (docs/archive/PLAN-BROWSER-VIEWS.md M3). What stays here is the part that is specific to sync: the
 /// identity model, the exclusions, and the cache reset below.
 /// </summary>
 public sealed class RemoteScanner : IRemoteScanner

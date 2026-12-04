@@ -5,7 +5,7 @@ description: Add a new interface language to the app, or fill in missing transla
 
 # Add an interface language
 
-The localization seam is specified in [docs/PLAN-I18N.md](../../../docs/PLAN-I18N.md). Read §1
+The localization seam is specified in [docs/archive/PLAN-I18N.md](../../../docs/archive/PLAN-I18N.md). Read §1
 (target shape) and §8 (key naming) before starting. **English (`en`) is the reference locale**:
 every key exists there first, and every other locale is measured against it.
 
@@ -24,7 +24,7 @@ fixing properly, or the language needs something the seam does not cover (see "W
 strings" below).
 
 One thing legitimately outside those three steps: a gate written when only two languages existed may
-need widening to keep covering the new one. Adding Italian needed exactly that (docs/PLAN-I18N.md,
+need widening to keep covering the new one. Adding Italian needed exactly that (docs/archive/PLAN-I18N.md,
 Appendix B). Widening a gate's *coverage* is fine; weakening its *assertion* to make your locale
 pass is the anti-pattern.
 
@@ -145,7 +145,7 @@ to that pile.
 
 ### 7. Document it
 
-- Tick or extend the language list in `docs/PLAN-I18N.md`.
+- Tick or extend the language list in `docs/archive/PLAN-I18N.md`.
 - If `docs/ARCHITECTURE.md` enumerates the supported languages, update it and its commit header.
 - Commit with the [`commit`](../commit/SKILL.md) skill — **no AI co-author trailer in this repo.**
 

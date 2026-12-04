@@ -5,7 +5,7 @@ using MyPersonalDrive.Services.Sync;
 
 namespace MyPersonalDrive.Services.Transfer;
 
-/// <summary>What one run of a drive-to-drive pair did (docs/PLAN-CLOUD-TRANSFER.md T3b).</summary>
+/// <summary>What one run of a drive-to-drive pair did (docs/archive/PLAN-CLOUD-TRANSFER.md T3b).</summary>
 /// <param name="NotCopied">Files the relay skipped or failed, with the reason.</param>
 /// <param name="Failures">Folders that couldn't be created and items that couldn't be trashed, by relative path.</param>
 /// <param name="Error">Why the whole run failed (signed out, folder gone, …); null otherwise.</param>
@@ -20,7 +20,7 @@ public sealed record RelayRunResult(
     string? Error = null);
 
 /// <summary>
-/// Runs a drive-to-drive pair once (docs/PLAN-CLOUD-TRANSFER.md T3b): scans both sides with
+/// Runs a drive-to-drive pair once (docs/archive/PLAN-CLOUD-TRANSFER.md T3b): scans both sides with
 /// <see cref="RemoteScanner"/>, decides with <see cref="RelayReconciler"/>, then creates folders,
 /// relays files folder by folder through <see cref="CloudFileRelay"/>, trashes what the source no
 /// longer has, and records each settled path in the baseline. A path that fails is left out of the

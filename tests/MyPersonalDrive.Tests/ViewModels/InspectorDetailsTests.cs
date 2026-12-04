@@ -12,7 +12,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// The inspector's data (docs/PLAN-UX-ROUND-6.md C4): <c>InspectorProperties</c> and
+/// The inspector's data (docs/archive/PLAN-UX-ROUND-6.md C4): <c>InspectorProperties</c> and
 /// <c>InspectorSyncRows</c> on the main view model, filled for exactly one selected item and cleared
 /// for none or several, and built by the same method the Properties dialog uses. The sync lookup is
 /// asynchronous, so the interesting case is a selection that moves on while it is still pending.

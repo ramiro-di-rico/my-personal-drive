@@ -43,7 +43,7 @@ public sealed class QuickXorHasher : IContentHasher
     ///
     /// The fix then XORed one bit at a time, which was correct and slow: 37 MB/s, slower than a
     /// fast connection, measured while checking whether staging was a relay's bottleneck
-    /// (docs/PLAN-CLOUD-TRANSFER.md T4). This version keeps what made that one safe — the wrap is
+    /// (docs/archive/PLAN-CLOUD-TRANSFER.md T4). This version keeps what made that one safe — the wrap is
     /// done at the same granularity as the storage — by working in bytes: 160 bits is exactly 20
     /// bytes, so a byte XORed in at bit <c>p</c> touches byte <c>p / 8</c> and, when <c>p</c> isn't
     /// byte-aligned, the next byte <i>modulo 20</i>, and the wrap from bit 159 to bit 0 is simply byte

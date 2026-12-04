@@ -8,7 +8,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// How file names survive the CLI, per docs/PLAN-LOCAL-SYNC.md Appendix A #19 (cli-drive 0.9.0):
+/// How file names survive the CLI, per docs/archive/PLAN-LOCAL-SYNC.md Appendix A #19 (cli-drive 0.9.0):
 /// upload reads local paths as globs, and download writes Windows-forbidden characters as <c>_</c>.
 /// Found by a real "Copy to another drive" that failed on <c>…[859].docx</c>.
 /// </summary>

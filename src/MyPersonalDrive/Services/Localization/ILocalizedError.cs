@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// <see cref="Exception.Message"/>, so the interface can show one and the console and crash log
 /// can keep the other.
 ///
-/// This is the resolution of the tension in docs/PLAN-I18N.md §9: the console and the crash log
+/// This is the resolution of the tension in docs/archive/PLAN-I18N.md §9: the console and the crash log
 /// want a stable, greppable English sentence that never moves with the user's language, while the
 /// screen wants the user's language. Those are two different requirements on one string, so the
 /// exception carries both — <c>Message</c> stays English, <see cref="Detail"/> is the key.

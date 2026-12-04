@@ -12,7 +12,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// The point of docs/PLAN-I18N.md §6.3: a status line written before the language changed has to
+/// The point of docs/archive/PLAN-I18N.md §6.3: a status line written before the language changed has to
 /// follow it, and the picker has to persist.
 ///
 /// These tests drive <see cref="Localizer.Instance"/>, which is process-wide — every one of them
@@ -65,7 +65,7 @@ public class MainWindowLanguageTests : IDisposable
     /// OnAllPropertiesChanged never reached them. Switching to Spanish left "All (14) Folders (8)"
     /// sitting over a fully translated toolbar until something re-listed the folder — visible in a
     /// screenshot, invisible to every test, because the tests all asserted on the window view
-    /// model, which was the one object that did update (docs/PLAN-UX-ROUND-3.md X8).
+    /// model, which was the one object that did update (docs/archive/PLAN-UX-ROUND-3.md X8).
     /// </summary>
     [Fact]
     public void TheTypeFilterChips_FollowTheLanguage()

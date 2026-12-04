@@ -18,7 +18,7 @@ follow it, don't invent a parallel path.
    ```
 
    If you can't run it (no auth), say so and stop — a guessed parser is worse than no command.
-2. Check `docs/PLAN-LOCAL-SYNC.md` Appendix A. Most CLI behavior is already documented there
+2. Check `docs/archive/PLAN-LOCAL-SYNC.md` Appendix A. Most CLI behavior is already documented there
    (stable `uid` across move/rename, `activeRevision.value.claimedDigests.sha1`, recursive
    folder download, ~3.5s process cold start). Reuse those findings instead of re-investigating.
 

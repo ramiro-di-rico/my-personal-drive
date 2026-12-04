@@ -3,10 +3,10 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// The checks from docs/PLAN-LOCAL-SYNC.md §12 that need no IO, so they can be tested exhaustively:
+/// The checks from docs/archive/PLAN-LOCAL-SYNC.md §12 that need no IO, so they can be tested exhaustively:
 /// path shape, the refuse-to-sync-your-whole-home rule, and overlap against pairs that already
 /// exist. Returns the typed reason to show the user, or null when the pair is acceptable — the
-/// wording lives in <c>ViewModels.SyncIssuePresenter</c>, not here (docs/PLAN-I18N.md §9).
+/// wording lives in <c>ViewModels.SyncIssuePresenter</c>, not here (docs/archive/PLAN-I18N.md §9).
 /// </summary>
 public static class SyncPairValidator
 {
@@ -169,7 +169,7 @@ public static class SyncPairValidator
     /// independently, so a shared folder is only ever made of pairs that each pass on their own.
     ///
     /// Two conditions, each closing a distinct way of destroying data
-    /// (docs/PLAN-LOCAL-SYNC.md §12):
+    /// (docs/archive/PLAN-LOCAL-SYNC.md §12):
     ///
     /// <list type="number">
     /// <item><b>No two-way pair.</b> Its local side is authoritative too, so it would upload the

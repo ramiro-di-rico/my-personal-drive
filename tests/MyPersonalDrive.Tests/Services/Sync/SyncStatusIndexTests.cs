@@ -6,7 +6,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Sync;
 
 /// <summary>
-/// The table of (baseline, queue, listing) → status from docs/PLAN-SYNC-VISIBILITY.md §1.2,
+/// The table of (baseline, queue, listing) → status from docs/archive/PLAN-SYNC-VISIBILITY.md §1.2,
 /// including every precedence pair that matters. Pure function, no IO and no fakes: this is where
 /// the bulk of the feature's test value lives, because every pane above it only forwards.
 /// </summary>

@@ -24,12 +24,12 @@ internal static class RowGestures
     internal static readonly DataFormat<string[]> LocalPathsDataFormat = DataFormat.CreateInProcessFormat<string[]>("application/x-mypersonaldrive-local-paths");
 
     // How far the pointer has to move, while pressed, before a local-pane row press is treated as
-    // a drag rather than the click that navigates into a folder (docs/INTERFACE_IMPROVEMENT_PLAN.md
+    // a drag rather than the click that navigates into a folder (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md
     // Task 5 Phase 2). Below this, the release still reaches the row and its tap (RowTap) runs normally.
     internal const double DragStartThresholdPixels = 4;
 
     // Same in-process-only reasoning as LocalPathsDataFormat, for the opposite direction
-    // (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 3).
+    // (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 3).
     internal static readonly DataFormat<DriveItem[]> CloudItemsDataFormat = DataFormat.CreateInProcessFormat<DriveItem[]>("application/x-mypersonaldrive-cloud-items");
 
     /// <summary>
@@ -132,7 +132,7 @@ internal static class RowGestures
 /// The plain click on a table row, attached to the row surface instead of a Button inside it.
 ///
 /// A row used to be a <c>Button</c> whose <c>Command</c> was <c>SelectCommand</c>; the table rows
-/// (docs/PLAN-UX-ROUND-6.md C3) have no button chrome, so the row is a plain panel and this does what
+/// (docs/archive/PLAN-UX-ROUND-6.md C3) have no button chrome, so the row is a plain panel and this does what
 /// the Button's Click did: a left tap on the row runs the command. It is an attached property so the
 /// row templates, which are resource dictionaries with no code-behind, can declare it
 /// (<c>views:RowTap.Command="{Binding SelectCommand}"</c>) in both panes.

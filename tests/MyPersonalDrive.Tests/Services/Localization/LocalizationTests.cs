@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Tests.Services.Localization;
 /// <summary>
 /// The safety net that makes adding a language a data change: if every locale is provably
 /// key-for-key identical to English, a translator cannot half-finish one and ship a blank screen.
-/// See docs/PLAN-I18N.md §2.7 and .claude/skills/add-language/SKILL.md.
+/// See docs/archive/PLAN-I18N.md §2.7 and .claude/skills/add-language/SKILL.md.
 /// </summary>
 public class LocalizationTests
 {

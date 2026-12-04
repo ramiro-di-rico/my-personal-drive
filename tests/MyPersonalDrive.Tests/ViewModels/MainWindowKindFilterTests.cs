@@ -12,7 +12,7 @@ using MyPersonalDrive.Tests;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M6, type filtering. The rules that matter: the filter is a view of
+/// docs/archive/PLAN-BROWSER-VIEWS.md M6, type filtering. The rules that matter: the filter is a view of
 /// what was already loaded (so clearing it needs no CLI call), it never touches the metrics panel
 /// (which answers "what is in this folder", not "what am I looking at"), and it does not survive
 /// into a listing where the chosen kind doesn't exist — a folder that opens empty because of a
@@ -179,7 +179,7 @@ public class MainWindowKindFilterTests : IDisposable
         Assert.Equal(string.Empty, viewModel.FilterSummary);
     }
 
-    // ---------------------------------------------------------------- search (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.1)
+    // ---------------------------------------------------------------- search (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.1)
 
     [Fact]
     public void SearchText_NarrowsToMatchingNames_CaseInsensitively()

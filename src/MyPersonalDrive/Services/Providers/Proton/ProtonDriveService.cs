@@ -147,7 +147,7 @@ public sealed class ProtonDriveService
         => _executor.ExecuteAsync(["filesystem", "create-folder", parentPath, name], cancellationToken);
 
     /// <summary>
-    /// Moves nodes into another folder, keeping their names. Per docs/PLAN-LOCAL-SYNC.md
+    /// Moves nodes into another folder, keeping their names. Per docs/archive/PLAN-LOCAL-SYNC.md
     /// Appendix A #3/#8 this preserves each node's <c>uid</c> (only <c>parentUid</c> changes),
     /// which is what makes a remote move a single cheap call instead of copy+trash. The CLI
     /// takes the target parent folder last, after one or more source paths.
@@ -218,7 +218,7 @@ public sealed class ProtonDriveService
     {
         var arguments = new List<string> { "filesystem", "upload" };
         // `--json` only works after the subcommand; before the command group the CLI rejects it as
-        // `Command not found: --json filesystem` (docs/PLAN-LOCAL-SYNC.md Appendix A #18).
+        // `Command not found: --json filesystem` (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #18).
         if (json)
         {
             arguments.Add("--json");
@@ -254,7 +254,7 @@ public sealed class ProtonDriveService
     }
 
     /// <summary>
-    /// `filesystem upload` reads each local path as a glob pattern (docs/PLAN-LOCAL-SYNC.md
+    /// `filesystem upload` reads each local path as a glob pattern (docs/archive/PLAN-LOCAL-SYNC.md
     /// Appendix A #19): <c>a[859].txt</c> matches nothing and fails, and <c>w*.txt</c> uploads every
     /// sibling it matches as well as itself. Wrapping each metacharacter in a one-character class
     /// makes it literal — the one escape that works; a backslash does not. A lone <c>]</c>,
@@ -372,7 +372,7 @@ public sealed class ProtonDriveService
 
     /// <summary>
     /// Runs one multi-path transfer and turns its outcome into one result per input, per
-    /// docs/PLAN-LOCAL-SYNC.md Appendix A #18:
+    /// docs/archive/PLAN-LOCAL-SYNC.md Appendix A #18:
     /// <list type="bullet">
     /// <item>exit 0: every input succeeded (a skip of identical content included, which `--json`
     /// only counts);</item>
@@ -596,7 +596,7 @@ public sealed class ProtonDriveService
 
     /// <summary>
     /// Reads one entry using the real shape verified against cli-drive@0.4.2 in
-    /// docs/PLAN-LOCAL-SYNC.md Appendix A. Fields are read by their confirmed real names, not
+    /// docs/archive/PLAN-LOCAL-SYNC.md Appendix A. Fields are read by their confirmed real names, not
     /// guessed aliases (see B2.4 in docs/PLAN-TECH-DEBT.md) — an entry whose shape doesn't
     /// match is skipped rather than silently fabricated, since a wrong guess here is exactly
     /// the class of bug that made an empty folder look non-empty before B2.1.
@@ -635,7 +635,7 @@ public sealed class ProtonDriveService
 
         // A Proton Doc or Sheet is listed as an ordinary `file` whose activeRevision carries no
         // claimedSize, claimedModificationTime or sha1, and `filesystem download` skips it while
-        // still exiting 0 (docs/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, a sync pair planned a
+        // still exiting 0 (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, a sync pair planned a
         // download for it on every run and failed when no file appeared. The media type is the one
         // signal that names it; only `application/vnd.proton.sheet` has been observed, and the
         // CLI's help names Docs too, hence the prefix.

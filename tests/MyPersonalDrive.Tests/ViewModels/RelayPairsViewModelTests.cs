@@ -11,7 +11,7 @@ using Xunit;
 
 namespace MyPersonalDrive.Tests.ViewModels;
 
-/// <summary>The Sync page's "Drive to drive" section (docs/PLAN-CLOUD-TRANSFER.md T3c).</summary>
+/// <summary>The Sync page's "Drive to drive" section (docs/archive/PLAN-CLOUD-TRANSFER.md T3c).</summary>
 public sealed class RelayPairsViewModelTests : IDisposable
 {
     private readonly FolderBackedDrive _google = new(ProviderId.GoogleDrive, RemoteHashAlgorithm.Sha256, new GoogleDrivePathSyntax());

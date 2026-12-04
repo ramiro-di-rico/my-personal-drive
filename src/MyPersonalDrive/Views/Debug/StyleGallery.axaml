@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              x:Class="MyPersonalDrive.Views.Debug.StyleGallery"
              x:DataType="vm:MainWindowViewModel">
-  <!-- Every control class of Views/Styles/Controls.axaml in every reachable state (docs/PLAN-UX-ROUND-6.md,
+  <!-- Every control class of Views/Styles/Controls.axaml in every reachable state (docs/archive/PLAN-UX-ROUND-6.md,
        task F2). Debug only: not wired into MainWindow, rendered by the capture harness.
 
        Labels must be bindings to existing keys (Loc[...]): NoHardcodedStringsTests scans every .axaml, so

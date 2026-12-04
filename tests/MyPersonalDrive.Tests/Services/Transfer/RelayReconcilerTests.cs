@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Transfer;
 
 /// <summary>
-/// <see cref="RelayReconciler"/>, row by row of its decision table (docs/PLAN-CLOUD-TRANSFER.md §4.3).
+/// <see cref="RelayReconciler"/>, row by row of its decision table (docs/archive/PLAN-CLOUD-TRANSFER.md §4.3).
 /// The source hashes with SHA-256 and the destination with QuickXor, as Google Drive → OneDrive would:
 /// the two never compare by content, only each against its own baseline.
 /// </summary>

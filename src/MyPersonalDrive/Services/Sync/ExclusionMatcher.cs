@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// Decides whether a relative path should be skipped by the local scanner. See
-/// docs/PLAN-LOCAL-SYNC.md §6.1 for the default exclusion list. A pattern ending in <c>/</c>
+/// docs/archive/PLAN-LOCAL-SYNC.md §6.1 for the default exclusion list. A pattern ending in <c>/</c>
 /// excludes a directory (by name, at any depth) and everything under it; anything else is a
 /// glob matched against the final path segment's file name.
 /// </summary>

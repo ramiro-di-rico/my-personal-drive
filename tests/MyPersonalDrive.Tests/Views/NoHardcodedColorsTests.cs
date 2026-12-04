@@ -4,7 +4,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Views;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-3.md X6. A colour literal in a view is a colour that cannot follow the theme,
+/// docs/archive/PLAN-UX-ROUND-3.md X6. A colour literal in a view is a colour that cannot follow the theme,
 /// and it is invisible in review because it looks like every other attribute — the same failure
 /// shape the localization gate exists for, one dimension over.
 ///

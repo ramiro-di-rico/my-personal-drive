@@ -7,7 +7,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.ViewModels.Local;
 
 /// <summary>
-/// One row in the local pane. Navigation-only until docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6 gave
+/// One row in the local pane. Navigation-only until docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6 gave
 /// it a context menu (<see cref="LocalNodeSyncActions"/>) — download/upload still don't belong
 /// here (drag-and-drop already covers file transfer for this pane), but copy-path, rename, delete,
 /// and sync-pair management do.
@@ -35,7 +35,7 @@ public sealed class LocalNodeViewModel : ObservableObject
 
     public DriveItem Item { get; }
 
-    /// <summary>Driven by <c>LocalExplorerViewModel</c>'s multi-select (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2), mirrors <c>DriveNodeViewModel.IsSelected</c>.</summary>
+    /// <summary>Driven by <c>LocalExplorerViewModel</c>'s multi-select (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2), mirrors <c>DriveNodeViewModel.IsSelected</c>.</summary>
     public bool IsSelected
     {
         get => _isSelected;
@@ -64,7 +64,7 @@ public sealed class LocalNodeViewModel : ObservableObject
     private SyncNodeStatus _syncStatus = SyncNodeStatus.NotInPair;
 
     /// <summary>
-    /// This row's own sync state (docs/PLAN-SYNC-VISIBILITY.md S4). Unlike the cloud pane's, it is
+    /// This row's own sync state (docs/archive/PLAN-SYNC-VISIBILITY.md S4). Unlike the cloud pane's, it is
     /// an aggregate: several pairs — possibly on different providers — can be configured against
     /// one local folder, and the row has to answer for all of them at once.
     /// </summary>
@@ -96,7 +96,7 @@ public sealed class LocalNodeViewModel : ObservableObject
 
     public bool CanCreateSyncPair => IsFolder && !HasSyncPair;
 
-    /// <summary>Opens: into the folder, or nothing for a file. Double click or Enter (docs/PLAN-UX-ROUND-3.md X2).</summary>
+    /// <summary>Opens: into the folder, or nothing for a file. Double click or Enter (docs/archive/PLAN-UX-ROUND-3.md X2).</summary>
     public AsyncCommand ActivateCommand { get; }
 
     /// <summary>A plain click. Marks this row and clears the rest; opens nothing.</summary>

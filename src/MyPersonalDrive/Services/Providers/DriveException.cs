@@ -37,7 +37,7 @@ public class DriveException : InvalidOperationException, Localization.ILocalized
     /// <summary>
     /// This app's own sentence about the failure, translatable, when the failure is one we can
     /// describe rather than one we are quoting. Empty when <see cref="Exception.Message"/> is the
-    /// provider's own words — those are shown verbatim (docs/PLAN-I18N.md §9, PLAN-TECH-DEBT.md
+    /// provider's own words — those are shown verbatim (docs/archive/PLAN-I18N.md §9, PLAN-TECH-DEBT.md
     /// B6.5). <see cref="Exception.Message"/> stays English either way, because it is what reaches
     /// the CLI console and the crash log.
     /// </summary>

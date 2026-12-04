@@ -2,7 +2,7 @@ namespace MyPersonalDrive.Models;
 
 /// <summary>
 /// What one file or folder's sync situation is, for the badge each browser row draws
-/// (docs/PLAN-SYNC-VISIBILITY.md §1.1). Derived entirely from data the app already holds when it
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md §1.1). Derived entirely from data the app already holds when it
 /// draws the row — the <c>SyncState</c> baseline, the <c>SyncQueue</c> rows and the listing
 /// itself — never from a fresh remote call or a fresh scan.
 ///

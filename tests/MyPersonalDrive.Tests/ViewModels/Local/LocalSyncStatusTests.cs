@@ -9,7 +9,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels.Local;
 
 /// <summary>
-/// S4 of docs/PLAN-SYNC-VISIBILITY.md: one badge for N providers. The aggregation is the whole of
+/// S4 of docs/archive/PLAN-SYNC-VISIBILITY.md: one badge for N providers. The aggregation is the whole of
 /// what the local pane adds over the cloud pane's single-pair case, so it is what is pinned here.
 /// </summary>
 [Collection(AppDataCollection.Name)]

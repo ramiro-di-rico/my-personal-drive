@@ -9,7 +9,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// §12 (docs/PLAN-UX-ROUND-2.md): the properties dialog answers "is this synced, and to where" for
+/// §12 (docs/archive/PLAN-UX-ROUND-2.md): the properties dialog answers "is this synced, and to where" for
 /// any item inside a pair, not just the pair root. <c>FindPairByRemotePath</c> matches the root
 /// exactly, which is all the row badges ever needed.
 /// </summary>
@@ -150,7 +150,7 @@ public class SyncPairPathLookupTests : IDisposable
     }
 
     // The mapping itself goes through PathMapper, so the dialog cannot disagree with the path the
-    // sync engine actually writes to (docs/PLAN-LOCAL-SYNC.md §3.2's golden rule).
+    // sync engine actually writes to (docs/archive/PLAN-LOCAL-SYNC.md §3.2's golden rule).
     [Fact]
     public async Task TheMappedLocalPath_IsTheOneTheSyncEngineWouldUse()
     {

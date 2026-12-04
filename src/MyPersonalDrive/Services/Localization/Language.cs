@@ -6,7 +6,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// and the culture used to format dates and numbers, so the three cannot drift apart.
 /// </summary>
 /// <param name="Code">"en", "es".</param>
-/// <param name="EnglishName">For logs and the CLI console, which stay English by decision (docs/PLAN-I18N.md §9).</param>
+/// <param name="EnglishName">For logs and the CLI console, which stay English by decision (docs/archive/PLAN-I18N.md §9).</param>
 /// <param name="NativeName">What the Settings picker shows — a speaker scans for their own language's name for itself.</param>
 public sealed record Language(string Code, string EnglishName, string NativeName)
 {

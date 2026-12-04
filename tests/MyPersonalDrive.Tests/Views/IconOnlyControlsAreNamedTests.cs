@@ -4,7 +4,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Views;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-3.md X4. A button whose entire content is a <c>Path</c> has no text for an
+/// docs/archive/PLAN-UX-ROUND-3.md X4. A button whose entire content is a <c>Path</c> has no text for an
 /// automation client to fall back on, so without <c>AutomationProperties.Name</c> it is announced
 /// as "button" and nothing else. <c>ToolTip.Tip</c> does not close that gap: a tooltip is a pointer
 /// affordance.

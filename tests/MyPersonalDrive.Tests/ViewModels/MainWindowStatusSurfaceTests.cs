@@ -12,7 +12,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-3.md X1 and X3 — the two "the app has something to say and no place to say
+/// docs/archive/PLAN-UX-ROUND-3.md X1 and X3 — the two "the app has something to say and no place to say
 /// it" items.
 ///
 /// X1 splits one status line across two surfaces: warnings go to a window-level alert strip that no
@@ -202,7 +202,7 @@ public class MainWindowStatusSurfaceTests : IDisposable
     }
 
     /// <summary>
-    /// docs/PLAN-UX-ROUND-4.md Y3. HasStatusAction was `_isWarning`, so every warning got a
+    /// docs/archive/PLAN-UX-ROUND-4.md Y3. HasStatusAction was `_isWarning`, so every warning got a
     /// recovery button — including refusals the button cannot do anything about, where "Retry"
     /// re-runs a refresh and the same refusal comes back.
     /// </summary>

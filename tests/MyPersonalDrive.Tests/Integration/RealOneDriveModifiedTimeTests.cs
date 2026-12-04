@@ -7,7 +7,7 @@ namespace MyPersonalDrive.Tests.Integration;
 
 /// <summary>
 /// Live check that an upload keeps the local file's modified time on OneDrive, through both the
-/// small `PUT` + `PATCH` path and the chunked upload-session path (docs/PLAN-CLOUD-TRANSFER.md A5).
+/// small `PUT` + `PATCH` path and the chunked upload-session path (docs/archive/PLAN-CLOUD-TRANSFER.md A5).
 /// Unlike <see cref="RealOneDriveAuthTests"/> it signs in with nothing: it reuses a token store that
 /// is already signed in, normally the app's own folder (<c>~/.config/MyPersonalDrive</c>), so
 /// <see cref="TokenDirectoryEnvironmentVariable"/> must be set too. Uploads two files to the

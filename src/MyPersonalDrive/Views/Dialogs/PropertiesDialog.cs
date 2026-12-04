@@ -8,18 +8,18 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// An item's metadata, with the path copyable because it is the only value here anyone needs
-/// elsewhere (docs/PLAN-UX-ROUND-2.md §12).
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6), which held seventeen
+/// elsewhere (docs/archive/PLAN-UX-ROUND-2.md §12).
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6), which held seventeen
 /// dialogs and about eleven hundred lines of them.
 /// </summary>
 public static class PropertiesDialog
 {
     private static Localizer Loc => Localizer.Instance;
 
-    /// <summary>A read-only "Properties" info panel — "Propiedades" (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
+    /// <summary>A read-only "Properties" info panel — "Propiedades" (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
     /// <param name="syncStatuses">
     /// One row per signed-in provider, rendered as its own titled block below the fields
-    /// (docs/PLAN-SYNC-VISIBILITY.md S5). Optional and additive, the way
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S5). Optional and additive, the way
     /// <see cref="PropertyField.IsCopyable"/> was: every existing call site is unaffected, and a
     /// per-provider breakdown is a section rather than a label/value pair, which is the one thing
     /// this dialog otherwise only knows how to draw.
@@ -43,7 +43,7 @@ public static class PropertiesDialog
             }
 
             // Paths are the only values here anyone needs elsewhere, and the only ones long enough
-            // that retyping them is not an option (docs/PLAN-UX-ROUND-2.md §12).
+            // that retyping them is not an option (docs/archive/PLAN-UX-ROUND-2.md §12).
             var copyButton = new Button
             {
                 Content = Loc.T(StringKeys.Common.Copy),

@@ -43,7 +43,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// True for the duration of <see cref="SwitchBrowserAccountAsync"/>. Guards
     /// <see cref="SelectedProviderIndex"/>'s setter against the header ComboBox writing its own
-    /// transient selection back mid-switch (docs/PLAN-UX-ROUND-2.md §11.3).
+    /// transient selection back mid-switch (docs/archive/PLAN-UX-ROUND-2.md §11.3).
     /// </summary>
     private bool _isSwitchingProvider;
 
@@ -90,7 +90,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private DriveItem? _selectedItem;
     private MainView _activeView = MainView.Explorer;
     private DriveViewMode _viewMode = DriveViewMode.List;
-    /// <summary>Null when the browsed provider generates no thumbnails (docs/PLAN-THUMBNAILS.md).</summary>
+    /// <summary>Null when the browsed provider generates no thumbnails (docs/archive/PLAN-THUMBNAILS.md).</summary>
     private ThumbnailLoader? _thumbnails;
     /// <summary>One per gallery tile still waiting for its thumbnail, so a tile that scrolls away stops waiting.</summary>
     private readonly Dictionary<DriveNodeViewModel, CancellationTokenSource> _thumbnailLoads = [];
@@ -117,7 +117,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     // Tri-state, because a long defaulting to 0 cannot tell "empty account" from "the provider
     // never told us" — and the app was rendering both as "0 B / 500 GB (0% used)" above a folder
-    // full of files (docs/PLAN-UX-ROUND-2.md §3).
+    // full of files (docs/archive/PLAN-UX-ROUND-2.md §3).
     private bool _quotaUsedIsKnown;
     private bool _quotaUsedIsPartial;
 
@@ -200,7 +200,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 // what perturbs the ComboBox's selection (see the raise at the end of this
                 // method), and a provider *switch* changes no descriptor's fields at all — so
                 // before this check every switch pointlessly replaced all five entries and made
-                // the control fight the view model for the selection (docs/PLAN-UX-ROUND-2.md
+                // the control fight the view model for the selection (docs/archive/PLAN-UX-ROUND-2.md
                 // §11.3). ProviderDescriptor.Equals is Id-only by design, so it cannot answer
                 // this; the displayed fields have to be compared by hand.
                 var current = AvailableProviders[i];
@@ -224,13 +224,13 @@ public sealed class MainWindowViewModel : ObservableObject
         // header ComboBox renders blank while the view model still knows exactly which provider is
         // active. Raised here rather than at the call sites because two of the four already did it
         // and the sign-in path did not, which is precisely how the bug got in
-        // (docs/PLAN-UX-ROUND-2.md §11; same family as PLAN-CLOUD-PROVIDERS.md P10 Appendix A2 #4).
+        // (docs/archive/PLAN-UX-ROUND-2.md §11; same family as PLAN-CLOUD-PROVIDERS.md P10 Appendix A2 #4).
         OnPropertyChanged(nameof(SelectedProvider));
         OnPropertyChanged(nameof(SelectedProviderIndex));
         RaiseProviderAuthStates();
     }
 
-    /// <summary>Notifies the Conexión tabs' auth dots (docs/PLAN-UX-ROUND-2.md §8).</summary>
+    /// <summary>Notifies the Conexión tabs' auth dots (docs/archive/PLAN-UX-ROUND-2.md §8).</summary>
     private void RaiseProviderAuthStates()
     {
         OnPropertyChanged(nameof(IsProtonAuthenticated));
@@ -289,7 +289,7 @@ public sealed class MainWindowViewModel : ObservableObject
             // A write arriving mid-switch is the control echoing its own transient state, not the
             // user choosing anything — and acting on it starts a *second* switch from inside the
             // first. That re-entrancy is what left the picker blank after switching provider from
-            // the settings view (docs/PLAN-UX-ROUND-2.md §11.3).
+            // the settings view (docs/archive/PLAN-UX-ROUND-2.md §11.3).
             if (_isSwitchingProvider)
             {
                 return;
@@ -306,7 +306,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public string ActiveProviderDisplayName => _provider.DisplayName;
 
     /// <summary>
-    /// The explorer search box's placeholder, "Search {folder}" in the current language (docs/PLAN-UX-ROUND-6.md, C5).
+    /// The explorer search box's placeholder, "Search {folder}" in the current language (docs/archive/PLAN-UX-ROUND-6.md, C5).
     /// The folder is the last breadcrumb: the browsed folder's own name, or the root's label at the root. Derived,
     /// so a language switch reaches it through <see cref="OnLanguageChanged"/> and a navigation through
     /// <c>UpdateBreadcrumbs</c>, which raises it.
@@ -339,7 +339,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// Whether each provider has a stored session, for the dot on its Conexión tab. The tabs
     /// previously showed only which one was *selected* (<see cref="IsProtonActive"/> and friends),
     /// so a provider that had never been configured looked identical to a signed-in one
-    /// (docs/PLAN-UX-ROUND-2.md §8). The state itself is not new — it is the same
+    /// (docs/archive/PLAN-UX-ROUND-2.md §8). The state itself is not new — it is the same
     /// <c>AppSettings.IsProviderAuthenticated</c> the header dropdown's dot already reads through
     /// <see cref="ProviderDescriptor.IsAuthenticated"/>; it just never reached these buttons.
     /// Spelled out per provider to match the <c>Is*Active</c> family directly above.
@@ -411,7 +411,7 @@ public sealed class MainWindowViewModel : ObservableObject
         // Optional for the same reason: a test that never opens the viewer shouldn't have to supply
         // a loader, and when it's absent the viewer simply can't open (see CanOpenViewer).
         _timeProvider = timeProvider ?? TimeProvider.System;
-        // Built first: the three child view models below all take it (docs/PLAN-UX-ROUND-4.md Z5).
+        // Built first: the three child view models below all take it (docs/archive/PLAN-UX-ROUND-4.md Z5).
         _status = new StatusSurface(LocalizedText.Of(StringKeys.Status.PickCliInitial), RaiseStatusSurfaceChanged);
         Console = new ActivityConsoleViewModel(settings, _status, HandleUnexpectedError);
         Preview = new FilePreviewViewModel(
@@ -456,7 +456,7 @@ public sealed class MainWindowViewModel : ObservableObject
         {
             RequestSyncSelectedPathAsync = localPath => SyncPanel.AddPairAsync(new SyncPairPrefill(null, localPath)),
             FindSyncPairByPath = SyncPanel.FindPairByLocalPath,
-            // The cross-account merge the local badges need (docs/PLAN-SYNC-VISIBILITY.md S4):
+            // The cross-account merge the local badges need (docs/archive/PLAN-SYNC-VISIBILITY.md S4):
             // one local folder can be mapped by pairs on several providers at once, and only the
             // sync panel holds every account's store.
             LookupSyncStatusesAsync = LookupLocalSyncStatusesAsync,
@@ -553,7 +553,7 @@ public sealed class MainWindowViewModel : ObservableObject
         LoadStoredAccountUsage();
 
         // Every derived label on this view model reads through Loc at get time, so a language
-        // change only has to tell the bindings to re-read (docs/PLAN-I18N.md §3). The view model
+        // change only has to tell the bindings to re-read (docs/archive/PLAN-I18N.md §3). The view model
         // outlives the window, so there is nothing to unsubscribe from.
         Localizer.Instance.LanguageChanged += (_, _) => OnLanguageChanged();
 
@@ -583,32 +583,32 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// The type filters worth offering for the folder on screen — one per kind actually present,
-    /// plus "Todos". Rebuilt with the listing (docs/PLAN-BROWSER-VIEWS.md M6).
+    /// plus "Todos". Rebuilt with the listing (docs/archive/PLAN-BROWSER-VIEWS.md M6).
     /// </summary>
     public ObservableCollection<KindFilterViewModel> KindFilters { get; }
 
     public Sync.SyncPanelViewModel SyncPanel { get; }
 
-    /// <summary>The left sidebar's state (docs/PLAN-UX-ROUND-6.md, C1).</summary>
+    /// <summary>The left sidebar's state (docs/archive/PLAN-UX-ROUND-6.md, C1).</summary>
     public Shell.SidebarViewModel Sidebar { get; }
 
     public LocalExplorerViewModel LocalExplorer { get; }
 
     /// <summary>
-    /// The CLI's installed version and its self-update (docs/PLAN-UX-ROUND-4.md Z5 step 1). Its own
+    /// The CLI's installed version and its self-update (docs/archive/PLAN-UX-ROUND-4.md Z5 step 1). Its own
     /// view model: everything it does needs the release feed, the installer and somewhere to
     /// report, and nothing else here needs any of those.
     /// </summary>
     public CliUpdateViewModel CliUpdate { get; }
 
     /// <summary>
-    /// The CLI activity console (docs/PLAN-UX-ROUND-4.md Z5 step 2). Consumes provider activity and
+    /// The CLI activity console (docs/archive/PLAN-UX-ROUND-4.md Z5 step 2). Consumes provider activity and
     /// produces text; it never touches a provider itself.
     /// </summary>
     public ActivityConsoleViewModel Console { get; }
 
     /// <summary>
-    /// The in-app file viewer (docs/PLAN-UX-ROUND-4.md Z5 step 3): text, images and PDFs, plus the
+    /// The in-app file viewer (docs/archive/PLAN-UX-ROUND-4.md Z5 step 3): text, images and PDFs, plus the
     /// zoom that applies to the last two.
     /// </summary>
     public FilePreviewViewModel Preview { get; }
@@ -617,7 +617,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Statistics for the folder on screen, recomputed from the listing on every load
-    /// (docs/PLAN-BROWSER-VIEWS.md M2). Shallow only: direct children, no CLI calls.
+    /// (docs/archive/PLAN-BROWSER-VIEWS.md M2). Shallow only: direct children, no CLI calls.
     /// </summary>
     public FolderMetricsViewModel Metrics { get; }
 
@@ -656,18 +656,18 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public AsyncCommand ToggleLocalExplorerPanelCommand { get; }
 
-    /// <summary>Collapses the window to the compact strip, or expands it back (docs/PLAN-COMPACT-VIEW.md).</summary>
+    /// <summary>Collapses the window to the compact strip, or expands it back (docs/archive/PLAN-COMPACT-VIEW.md).</summary>
     public AsyncCommand ToggleCompactModeCommand { get; }
 
     public AsyncCommand ShowExplorerCommand { get; }
 
-    /// <summary>Empties the folder search box (docs/PLAN-UX-ROUND-2.md §9).</summary>
+    /// <summary>Empties the folder search box (docs/archive/PLAN-UX-ROUND-2.md §9).</summary>
     public AsyncCommand ClearSearchCommand { get; }
 
-    /// <summary>Clears the search box and the kind chip together, from the empty state (docs/PLAN-UX-ROUND-3.md X3).</summary>
+    /// <summary>Clears the search box and the kind chip together, from the empty state (docs/archive/PLAN-UX-ROUND-3.md X3).</summary>
     public AsyncCommand ClearFiltersCommand { get; }
 
-    /// <summary>Takes the alert strip down without resolving what it reported (docs/PLAN-UX-ROUND-3.md X1).</summary>
+    /// <summary>Takes the alert strip down without resolving what it reported (docs/archive/PLAN-UX-ROUND-3.md X1).</summary>
     public AsyncCommand DismissStatusBannerCommand { get; }
 
     public AsyncCommand ShowSettingsCommand { get; }
@@ -678,7 +678,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>Opens the text viewer on the row currently selected in the listing.</summary>
     public AsyncCommand ViewSelectedFileCommand { get; }
 
-    /// <summary>Ctrl/Cmd+A over the listing — docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2.</summary>
+    /// <summary>Ctrl/Cmd+A over the listing — docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2.</summary>
     public AsyncCommand SelectAllRowsCommand { get; }
 
     /// <summary>Downloads every selected file (folders are skipped, same restriction as the single-row <see cref="DownloadItemAsync"/>) into one picked destination.</summary>
@@ -745,7 +745,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// The languages the Settings picker offers. A fixed list from
     /// <see cref="LanguageCatalog"/> — adding one is a row there plus a locale file, and this
-    /// property needs no change (docs/PLAN-I18N.md, Appendix B).
+    /// property needs no change (docs/archive/PLAN-I18N.md, Appendix B).
     /// </summary>
     public IReadOnlyList<Language> Languages => LanguageCatalog.Available;
 
@@ -819,7 +819,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Authenticated, but the last operation against the provider failed for a reason that makes
     /// the connection itself suspect. Exists so the header stops claiming "Online" in the same
-    /// frame the body reports a failed load (docs/PLAN-UX-ROUND-2.md §2).
+    /// frame the body reports a failed load (docs/archive/PLAN-UX-ROUND-2.md §2).
     /// </summary>
     public bool IsDegraded => _connectionStatusKind == "Degraded";
 
@@ -831,13 +831,13 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Whether the standing warning has a remedy the app can offer. A warning the user cannot act
-    /// on is a dead end, which is the whole point of U1 (docs/PLAN-UX-ROUND-2.md §1).
+    /// on is a dead end, which is the whole point of U1 (docs/archive/PLAN-UX-ROUND-2.md §1).
     /// </summary>
     public bool HasStatusAction => _status.HasAction;
 
 
     /// <summary>
-    /// Whether the window-level alert strip is up (docs/PLAN-UX-ROUND-3.md X1). U1's recovery
+    /// Whether the window-level alert strip is up (docs/archive/PLAN-UX-ROUND-3.md X1). U1's recovery
     /// button lived inside the status panel, which is an optional preference and belongs to the
     /// explorer view — so a failure was invisible to anyone who had hidden the panel, and to
     /// everyone while they were in Settings or Sync. Only warnings get the strip: routine progress
@@ -866,7 +866,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Whether there is anything to show at all. Drives the whole gauge's visibility now, not just
     /// the bar inside it: with no usage figure there is nothing left to render, because the
-    /// denominator is gone (docs/PLAN-UX-ROUND-4.md Y2).
+    /// denominator is gone (docs/archive/PLAN-UX-ROUND-4.md Y2).
     /// </summary>
     public bool IsQuotaUsageKnown => _quotaUsedIsKnown;
 
@@ -875,7 +875,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// (<see cref="IStorageUsageSource"/>) it is the real figure, with a total when the backend
     /// has one. Otherwise — or until the first answer arrives — it falls back to what was measured
     /// from the root listing, labelled as a lower bound. Never a per-provider constant: the old
-    /// "— / 500 GB" asserted a quota nobody had reported (docs/PLAN-UX-ROUND-4.md Y2).
+    /// "— / 500 GB" asserted a quota nobody had reported (docs/archive/PLAN-UX-ROUND-4.md Y2).
     /// </summary>
     public string QuotaDisplay
     {
@@ -956,7 +956,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// A quick filter over the current folder's file/folder names (case-insensitive substring) —
-    /// docs/INTERFACE_IMPROVEMENT_PLAN.md §2.1's "Global Quick Search". Combines with the kind
+    /// docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.1's "Global Quick Search". Combines with the kind
     /// filter chips rather than replacing them: both narrow the same underlying <see cref="_loadedItems"/>.
     /// </summary>
     public string SearchText
@@ -977,7 +977,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Whether a search term is narrowing the listing, for the clear button. A filter that hides
     /// rows without saying so — and with no way back but selecting the text and deleting it — was
-    /// the specific complaint (docs/PLAN-UX-ROUND-2.md §9).
+    /// the specific complaint (docs/archive/PLAN-UX-ROUND-2.md §9).
     /// </summary>
     public bool HasSearchText => !string.IsNullOrWhiteSpace(_searchText);
 
@@ -985,7 +985,7 @@ public sealed class MainWindowViewModel : ObservableObject
     public bool HasActiveFilters => HasSearchText || _kindFilter is not null;
 
     /// <summary>
-    /// Nothing on screen (docs/PLAN-UX-ROUND-3.md X3). Before this the pane simply went blank: an
+    /// Nothing on screen (docs/archive/PLAN-UX-ROUND-3.md X3). Before this the pane simply went blank: an
     /// empty folder, a search that matched nothing and a filter that hid everything all rendered as
     /// the same empty rectangle, and the only wording for any of them lived in the metrics headline
     /// inside the optional status panel. Gated on a finished load and a live session so it cannot
@@ -1093,7 +1093,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// Which top-level view is on screen. One value rather than the pair of independent booleans
     /// this used to be: with a third view (sync, promoted out of the settings scroll in
-    /// docs/PLAN-UX-ROUND-2.md §5) two booleans can represent "both" and "neither", neither of
+    /// docs/archive/PLAN-UX-ROUND-2.md §5) two booleans can represent "both" and "neither", neither of
     /// which is a screen. The viewer is deliberately not a member — it is an overlay on the
     /// explorer, not a sibling of it.
     /// </summary>
@@ -1175,7 +1175,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Shows the Properties dialog. The third argument is the per-provider sync section
-    /// (docs/PLAN-SYNC-VISIBILITY.md S5) — always passed, because a signed-in provider that does
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S5) — always passed, because a signed-in provider that does
     /// not sync this item is itself the answer someone opens this dialog for.
     /// </summary>
     public Func<string, IReadOnlyList<PropertyField>, IReadOnlyList<SyncStatusRow>, Task>? RequestShowPropertiesAsync { get; set; }
@@ -1276,7 +1276,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// (the view's own drag handlers do this); everything inside this view model goes through
     /// <see cref="SetStatus(LocalizedText)"/> instead, so the line can be re-rendered when the
     /// interface language changes rather than being frozen in the language it was written in
-    /// (docs/PLAN-I18N.md §6.3).
+    /// (docs/archive/PLAN-I18N.md §6.3).
     /// </summary>
     public string StatusMessage
     {
@@ -1334,7 +1334,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// A provider operation failed: the message, the warning, and the kind that decides which
     /// remedy — if any — the alert strip offers. Kept as one call because the three were three
     /// statements at twenty call sites, and the third was simply missing
-    /// (docs/PLAN-UX-ROUND-4.md Y3).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y3).
     /// </summary>
     private void SetFailure(LocalizedText text, Exception ex) => _status.Fail(text, ex);
 
@@ -1357,7 +1357,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
         // Every child that owns localized state re-derives it. Six string properties were stored
         // once and stayed in the language they were written in until this existed — measured, not
-        // guessed (docs/PLAN-UX-ROUND-4.md Y7).
+        // guessed (docs/archive/PLAN-UX-ROUND-4.md Y7).
         CliUpdate.OnLanguageChanged();
         Metrics.OnLanguageChanged();
         Console.OnLanguageChanged();
@@ -1368,7 +1368,7 @@ public sealed class MainWindowViewModel : ObservableObject
         // above reaches bindings whose source is this view model, and a chip's LabelWithCount and
         // a row's tooltips are bound against the chip and the row. Switching to Spanish used to
         // leave "All (14) Folders (8)" over a fully translated toolbar until something re-listed
-        // the folder (docs/PLAN-UX-ROUND-3.md X8).
+        // the folder (docs/archive/PLAN-UX-ROUND-3.md X8).
         foreach (var chip in KindFilters)
         {
             chip.RefreshLocalizedText();
@@ -1400,7 +1400,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// The floating status line's count. Was a <c>StringFormat</c> in the markup reading
     /// "{0} operación(es) activa(s)" — a Spanish-specific plural hack that no other language can
     /// reproduce, and which a XAML format string has no way to express. Plural selection belongs
-    /// here (docs/PLAN-I18N.md §5).
+    /// here (docs/archive/PLAN-I18N.md §5).
     /// </summary>
     /// <summary>The most recent line added to the log, regardless of the search/warnings filter below — always the real last event, not whatever the filter happens to be hiding.</summary>
     /// <summary>Task 4's "Filter: Toggle error/warning-only log views" — matches lines carrying this app's own <c>[warn]</c>/<c>[err]</c>/<c>[fail]</c> markers (see <see cref="OnActivity"/>/<see cref="HandleUnexpectedError"/>).</summary>
@@ -1455,7 +1455,7 @@ public sealed class MainWindowViewModel : ObservableObject
         private set => SetProperty(ref _hasSelection, value);
     }
 
-    /// <summary>docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2 — how many rows Ctrl/Shift-click or Ctrl+A currently have marked.</summary>
+    /// <summary>docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2 — how many rows Ctrl/Shift-click or Ctrl+A currently have marked.</summary>
     public int SelectedCount => RootItems.Count(node => node.IsSelected);
 
     /// <summary>How many selected rows can go into a merge — PDFs and images alike (<see cref="PdfMergePolicy"/>). What gates <see cref="MergeSelectedCommand"/>. Other kinds and folders in the selection are ignored rather than refused, matching how the batch download quietly skips folders.</summary>
@@ -1484,7 +1484,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private int _inspectorGeneration;
 
     /// <summary>
-    /// The inspector's property list for the single selected item (docs/PLAN-UX-ROUND-6.md C4): the
+    /// The inspector's property list for the single selected item (docs/archive/PLAN-UX-ROUND-6.md C4): the
     /// same fields the Properties dialog shows, built by the same method, minus the name and type the
     /// inspector already shows as its title. Empty for none or several selected.
     /// </summary>
@@ -1528,7 +1528,7 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Whether the local filesystem pane (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3) is expanded.</summary>
+    /// <summary>Whether the local filesystem pane (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 3) is expanded.</summary>
     public bool IsLocalExplorerPanelVisible
     {
         get => _isLocalExplorerPanelVisible;
@@ -1542,7 +1542,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Whether the window is collapsed to the compact strip (docs/PLAN-COMPACT-VIEW.md). Everything
+    /// Whether the window is collapsed to the compact strip (docs/archive/PLAN-COMPACT-VIEW.md). Everything
     /// below the strip — the header, the view tabs, the alert banner and whichever view is active —
     /// binds its visibility to the negation of this, so the strip is not a fourth view but the
     /// absence of all of them.
@@ -1626,7 +1626,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private bool _syncStatusSubscribed;
 
     /// <summary>
-    /// Keeps the badges honest while a sync runs (docs/PLAN-SYNC-VISIBILITY.md S6). Subscribed at
+    /// Keeps the badges honest while a sync runs (docs/archive/PLAN-SYNC-VISIBILITY.md S6). Subscribed at
     /// initialization rather than in the constructor because the composition root registers the
     /// other accounts on the sync panel after this view model is built.
     ///
@@ -1656,7 +1656,7 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         SubscribeToSyncStatusChanges();
 
-        // Sync's crash recovery (docs/PLAN-LOCAL-SYNC.md §7) belongs at app startup, before the
+        // Sync's crash recovery (docs/archive/PLAN-LOCAL-SYNC.md §7) belongs at app startup, before the
         // user can trigger a sync — but it must never keep the browser from loading, so a
         // failure here is reported and swallowed rather than propagated.
         try
@@ -1700,7 +1700,7 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// The recursive scan of the folder on screen. One at a time, app-wide: every folder is a ~3.5 s
-    /// CLI process (docs/PLAN-BROWSER-VIEWS.md M3), and two scans would compete for the executor's
+    /// CLI process (docs/archive/PLAN-BROWSER-VIEWS.md M3), and two scans would compete for the executor's
     /// concurrency ceiling with each other, with the sync engine, and with the user's own browsing.
     /// </summary>
     private async Task ScanFolderDeeplyAsync()
@@ -1714,7 +1714,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _deepScanCts?.Cancel();
         // Disposed, not just dropped: a replaced CancellationTokenSource keeps its registrations
         // and its timer alive until finalization, and this one is replaced per scan
-        // (docs/PLAN-UX-ROUND-4.md Z2). BeginPreview already got this right.
+        // (docs/archive/PLAN-UX-ROUND-4.md Z2). BeginPreview already got this right.
         _deepScanCts?.Dispose();
         _deepScanCts = new CancellationTokenSource();
         var token = _deepScanCts.Token;
@@ -2249,7 +2249,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A local pane row (or rows) dropped onto the cloud pane (docs/INTERFACE_IMPROVEMENT_PLAN.md
+    /// A local pane row (or rows) dropped onto the cloud pane (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md
     /// Task 5, Phase 2) — the code-behind drag/drop handlers translate the gesture into this call
     /// and do nothing else, per the MVVM rule that view-model business logic stays out of
     /// code-behind. Routes through <see cref="TransferQueue"/> rather than blocking on
@@ -2297,10 +2297,10 @@ public sealed class MainWindowViewModel : ObservableObject
         => localPaths.Count == 1 ? Path.GetFileName(localPaths[0]) : $"{localPaths.Count} elementos";
 
     /// <summary>
-    /// A cloud pane row (or rows) dropped onto the local pane (docs/INTERFACE_IMPROVEMENT_PLAN.md
+    /// A cloud pane row (or rows) dropped onto the local pane (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md
     /// Task 5, Phase 3) — mirrors <see cref="HandleLocalFilesDroppedAsync"/> for the other
     /// direction. Files and folders both download (`filesystem download` is recursive for folders,
-    /// verified in docs/PLAN-LOCAL-SYNC.md — the row's own manual <c>DownloadCommand</c> disables
+    /// verified in docs/archive/PLAN-LOCAL-SYNC.md — the row's own manual <c>DownloadCommand</c> disables
     /// folders for an unrelated, app-level reason, see docs/ARCHITECTURE.md §9 item 11).
     ///
     /// Unlike upload, the download operation itself has no conflict-strategy parameter — the CLI's
@@ -2715,7 +2715,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// "Copy to another drive" (docs/PLAN-CLOUD-TRANSFER.md T2): asks where, then runs the copy as one
+    /// "Copy to another drive" (docs/archive/PLAN-CLOUD-TRANSFER.md T2): asks where, then runs the copy as one
     /// item in the transfer queue, with its progress on that item, and reports what was and wasn't
     /// copied. The source account is captured up front, so switching accounts mid-copy changes
     /// nothing for a copy already running.
@@ -2764,7 +2764,7 @@ public sealed class MainWindowViewModel : ObservableObject
         ReportCopyToDrive(settled, results, target);
 
         // Only after a copy that ran to the end: the pair's first run then adopts what was just
-        // copied instead of copying it again (docs/PLAN-CLOUD-TRANSFER.md T3c).
+        // copied instead of copying it again (docs/archive/PLAN-CLOUD-TRANSFER.md T3c).
         if (request.KeepInSync && canKeepInSync && settled.Status == TransferStatus.Done && SyncPanel.RelayPairs is { } relayPairs)
         {
             var folder = items[0];
@@ -2920,7 +2920,7 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>"Copiar ruta" (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6) — puts the cloud item's path on the system clipboard.</summary>
+    /// <summary>"Copiar ruta" (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6) — puts the cloud item's path on the system clipboard.</summary>
     public async Task CopyPathAsync(DriveItem item)
     {
         var copy = RequestCopyToClipboardAsync;
@@ -3046,7 +3046,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// <summary>
     /// The local path a remote path maps to, or null when it is not inside any sync pair. Routed
     /// through <see cref="PathMapper"/> rather than composed here: that class is the single place
-    /// allowed to convert between the three path shapes (docs/PLAN-LOCAL-SYNC.md §3.2's golden
+    /// allowed to convert between the three path shapes (docs/archive/PLAN-LOCAL-SYNC.md §3.2's golden
     /// rule), and its <c>ToLocalAbsolute</c> is what already produces the paths the sync engine
     /// actually writes to — so the dialog cannot disagree with what sync does.
     /// </summary>
@@ -3086,7 +3086,7 @@ public sealed class MainWindowViewModel : ObservableObject
         var path = new PropertyField(Loc.T(StringKeys.Common.Path), item.Path, IsCopyable: true);
 
         // Where this lives on the machine, when it is inside a sync pair. The pair already knows;
-        // the dialog just never asked (docs/PLAN-UX-ROUND-2.md §12).
+        // the dialog just never asked (docs/archive/PLAN-UX-ROUND-2.md §12).
         PropertyField? local = LocalPathFor(item.Path) is { } localPath
             ? new PropertyField(Loc.T(StringKeys.Explorer.LocalPath), localPath, IsCopyable: true)
             : null;
@@ -3157,7 +3157,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// A plain click. Selection only, in every view mode (docs/PLAN-UX-ROUND-3.md X2) — opening
+    /// A plain click. Selection only, in every view mode (docs/archive/PLAN-UX-ROUND-3.md X2) — opening
     /// moved to the double click. Before this, a single click both selected and opened, which is
     /// why the tile modes could not select at all: their only gesture already meant "navigate".
     /// </summary>
@@ -3184,7 +3184,7 @@ public sealed class MainWindowViewModel : ObservableObject
             return;
         }
 
-        // Opening a file opens it (docs/PLAN-UX-ROUND-4.md Y1). This returned here, which was
+        // Opening a file opens it (docs/archive/PLAN-UX-ROUND-4.md Y1). This returned here, which was
         // invisible while a click both selected and opened — X2 made the double click the open
         // gesture, and then double-clicking a file did nothing at all while the plan and the commit
         // message both said it previewed. A file with no preview still just selects: there is
@@ -3219,7 +3219,7 @@ public sealed class MainWindowViewModel : ObservableObject
         RaiseSelectionSummaryChanged();
     }
 
-    /// <summary>Ctrl/Cmd+Click: adds or removes just this row, leaving every other row's selection untouched (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2).</summary>
+    /// <summary>Ctrl/Cmd+Click: adds or removes just this row, leaving every other row's selection untouched (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2).</summary>
     public void ToggleSelection(DriveNodeViewModel node)
     {
         node.IsSelected = !node.IsSelected;
@@ -3814,17 +3814,17 @@ public sealed class MainWindowViewModel : ObservableObject
         // paint without waiting on the database.
         _ = AnnotateFolderSizesAsync(CurrentPath, RootItems.Where(node => node.IsFolder).ToList());
 
-        // Same shape, same reason (docs/PLAN-SYNC-VISIBILITY.md S3): the badges come from two
+        // Same shape, same reason (docs/archive/PLAN-SYNC-VISIBILITY.md S3): the badges come from two
         // whole-pair reads of cache.db, and a row must never wait on a database to appear.
         _ = AnnotateSyncStatusesAsync(CurrentPath, RootItems.ToList());
     }
 
     /// <summary>
     /// Fills in <see cref="DriveNodeViewModel.SyncStatus"/> for the rows on screen
-    /// (docs/PLAN-SYNC-VISIBILITY.md S3). One lookup for the folder, then a pure per-row question
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S3). One lookup for the folder, then a pure per-row question
     /// answered from the index it returns — no query per row, and no remote call at all.
     ///
-    /// Pairs cannot nest (docs/PLAN-LOCAL-SYNC.md §12 makes that a hard validation error), so at
+    /// Pairs cannot nest (docs/archive/PLAN-LOCAL-SYNC.md §12 makes that a hard validation error), so at
     /// most one pair covers this folder and every row in it has exactly one status.
     /// </summary>
     private async Task AnnotateSyncStatusesAsync(string path, IReadOnlyList<DriveNodeViewModel> rows)
@@ -3867,9 +3867,9 @@ public sealed class MainWindowViewModel : ObservableObject
 
     /// <summary>
     /// Every pair, on every signed-in account, that covers a local path
-    /// (docs/PLAN-SYNC-VISIBILITY.md S4/S5). Unlike the remote side this is legitimately plural:
+    /// (docs/archive/PLAN-SYNC-VISIBILITY.md S4/S5). Unlike the remote side this is legitimately plural:
     /// two providers can be configured against the same local folder
-    /// (<c>SyncPair.SharesLocalFolder</c>, docs/PLAN-LOCAL-SYNC.md §12).
+    /// (<c>SyncPair.SharesLocalFolder</c>, docs/archive/PLAN-LOCAL-SYNC.md §12).
     /// </summary>
     private async Task<IReadOnlyList<SyncStatusLookup>> LookupLocalSyncStatusesAsync(string localPath)
     {
@@ -4431,7 +4431,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Fills in a gallery tile's thumbnail (docs/PLAN-THUMBNAILS.md §1). Called by the view when the
+    /// Fills in a gallery tile's thumbnail (docs/archive/PLAN-THUMBNAILS.md §1). Called by the view when the
     /// tile is realized — the gallery virtualizes, so that is "on screen" — which is why it decides
     /// here, not there, whether there is anything to do. Never throws: the view fires and forgets it.
     /// </summary>
@@ -4504,7 +4504,7 @@ public sealed class MainWindowViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Both filters at once, from the empty state itself (docs/PLAN-UX-ROUND-3.md X3). The kind
+    /// Both filters at once, from the empty state itself (docs/archive/PLAN-UX-ROUND-3.md X3). The kind
     /// chip clears by clicking the active chip, which is only discoverable to someone who already
     /// knows it — and someone staring at an empty pane does not.
     /// </summary>
@@ -4531,7 +4531,7 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
-    /// <summary>Switches to the sync pair list, now a top-level view (docs/PLAN-UX-ROUND-2.md §5).</summary>
+    /// <summary>Switches to the sync pair list, now a top-level view (docs/archive/PLAN-UX-ROUND-2.md §5).</summary>
     private async Task ShowSyncAsync()
     {
         if (await Preview.CloseAsync())
@@ -4579,7 +4579,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// The same sink <see cref="AsyncCommand"/> uses, for the view's own <c>async void</c> event
     /// handlers. They are not commands, so nothing routes their exceptions anywhere: an exception
     /// escaping one of them terminates the process (AGENTS.md's own non-negotiable, and
-    /// docs/PLAN-UX-ROUND-4.md Z1 for the four that had no guard at all).
+    /// docs/archive/PLAN-UX-ROUND-4.md Z1 for the four that had no guard at all).
     /// </summary>
     internal void ReportHandlerFailure(Exception ex) => HandleUnexpectedError(ex);
 
@@ -4602,7 +4602,7 @@ public sealed class MainWindowViewModel : ObservableObject
     /// The framing sentence around a provider failure. Returns an unrendered
     /// <see cref="LocalizedText"/> so a status line holding one follows the language picker; the
     /// provider's own message goes in verbatim as an argument, untranslated, because that sentence
-    /// is the provider's and not ours (docs/PLAN-I18N.md §9).
+    /// is the provider's and not ours (docs/archive/PLAN-I18N.md §9).
     /// </summary>
     private LocalizedText FormatDriveError(string path, Exception ex)
     {

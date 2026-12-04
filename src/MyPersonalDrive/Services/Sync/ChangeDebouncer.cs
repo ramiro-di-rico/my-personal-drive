@@ -2,7 +2,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// Collects raw filesystem events and holds each path back until it has been quiet for a while —
-/// docs/PLAN-LOCAL-SYNC.md §6.3's mandatory debounce. A single editor save produces 3–6 events
+/// docs/archive/PLAN-LOCAL-SYNC.md §6.3's mandatory debounce. A single editor save produces 3–6 events
 /// (write, truncate, rename-into-place, attribute change), and an unfiltered watcher would kick off
 /// a sync per event, each one racing the still-unfinished write.
 ///

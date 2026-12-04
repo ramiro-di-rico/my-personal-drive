@@ -3,7 +3,7 @@
              xmlns:vm="clr-namespace:MyPersonalDrive.ViewModels"
              x:Class="MyPersonalDrive.Views.AlertStrip"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The alert strip (docs/PLAN-UX-ROUND-3.md X1, restyled by docs/PLAN-UX-ROUND-6.md C7). Belongs to
+  <!-- The alert strip (docs/archive/PLAN-UX-ROUND-3.md X1, restyled by docs/archive/PLAN-UX-ROUND-6.md C7). Belongs to
        the window, not to a view and not to the status panel: U1 put the recovery button inside that
        panel, which is a preference the user can switch off and which only exists in the explorer view —
        so a failed load was silent for anyone who had hidden it, and every failure raised while the

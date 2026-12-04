@@ -9,7 +9,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// U6 (docs/PLAN-UX-ROUND-2.md §6): the per-action failure review. The detail was always in the
+/// U6 (docs/archive/PLAN-UX-ROUND-2.md §6): the per-action failure review. The detail was always in the
 /// durable queue — <see cref="QueuedSyncAction"/> carries a path, an operation and the provider's
 /// own error per row — and the panel collapsed it to a count, then asked the user to retry blind.
 /// Same seam as <c>SyncConflictFlowTests</c>: the dialog is replaced by a function returning
@@ -199,7 +199,7 @@ public class SyncFailureReviewTests : IDisposable
     /// The regression U4 exposed: <c>HasFailures</c> used to substring-match the pair's LastError
     /// for failure wording, so translating <c>SyncExecutor.BuildStatusMessage</c> silently changed
     /// which pairs looked broken. It now reads the durable queue, which is the only thing that
-    /// actually knows (docs/PLAN-UX-ROUND-2.md §6).
+    /// actually knows (docs/archive/PLAN-UX-ROUND-2.md §6).
     /// </summary>
     [Fact]
     public async Task HasFailures_IgnoresTheWordingOfLastError_AndReadsTheQueue()

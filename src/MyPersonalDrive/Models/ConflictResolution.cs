@@ -1,7 +1,7 @@
 namespace MyPersonalDrive.Models;
 
 /// <summary>
-/// What the user chose for one parked conflict — docs/PLAN-LOCAL-SYNC.md §5.6's manual resolution.
+/// What the user chose for one parked conflict — docs/archive/PLAN-LOCAL-SYNC.md §5.6's manual resolution.
 /// Distinct from <see cref="ConflictPolicy"/>, which is the standing preference configured per pair:
 /// this is a one-off decision about a specific file, and it has no <c>Ask</c> member because asking
 /// is what produced the parked row in the first place.

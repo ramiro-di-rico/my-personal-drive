@@ -2,7 +2,7 @@ namespace MyPersonalDrive.Models;
 
 /// <summary>
 /// A snapshot of one node (file or folder) on one side (local or remote), comparable across
-/// scans. Per docs/PLAN-LOCAL-SYNC.md Appendix A (verified against the real CLI): on the
+/// scans. Per docs/archive/PLAN-LOCAL-SYNC.md Appendix A (verified against the real CLI): on the
 /// remote side, <see cref="NodeId"/> is the CLI's stable `uid` (survives rename/move) and
 /// <see cref="ContentHash"/> is `activeRevision.value.claimedDigests.sha1` when present. On the
 /// local side, <see cref="ContentHash"/> is a locally-computed hash so the two sides compare

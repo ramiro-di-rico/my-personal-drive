@@ -8,7 +8,7 @@ using MyPersonalDrive.ViewModels;
 namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
-/// "Copy to another drive" (docs/PLAN-CLOUD-TRANSFER.md T2): which signed-in account, which folder
+/// "Copy to another drive" (docs/archive/PLAN-CLOUD-TRANSFER.md T2): which signed-in account, which folder
 /// there, and what to do with a file that is already there. The folder is chosen with
 /// <see cref="RemoteFolderPickerDialog"/> over the chosen account, starting at its root; each
 /// account remembers its own pick while the dialog is open. Skip is the default because it makes

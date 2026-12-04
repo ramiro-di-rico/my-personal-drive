@@ -68,7 +68,7 @@
                     IsVisible="{Binding Preview.HasViewerZoomableContent}">
           <TextBlock VerticalAlignment="Center" FontSize="12" Opacity="0.7" Text="{Binding Loc[viewer.zoom.label]}" />
           <!-- Named so the code-behind can commit the value when the drag ends: the setter no
-               longer writes settings.json on every tick (docs/PLAN-UX-ROUND-4.md Y6). -->
+               longer writes settings.json on every tick (docs/archive/PLAN-UX-ROUND-4.md Y6). -->
           <Slider x:Name="ViewerZoomSlider"
                   Width="140"
                   VerticalAlignment="Center"

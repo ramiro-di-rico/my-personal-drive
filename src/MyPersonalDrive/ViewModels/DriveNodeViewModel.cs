@@ -91,7 +91,7 @@ public sealed class DriveNodeViewModel : ObservableObject
 
     /// <summary>
     /// A folder's recursive size, once someone has paid for the scan that produced it
-    /// (docs/PLAN-BROWSER-VIEWS.md M4/M5). Null for files, and for folders nobody has analyzed —
+    /// (docs/archive/PLAN-BROWSER-VIEWS.md M4/M5). Null for files, and for folders nobody has analyzed —
     /// the browser gradually learns these rather than computing them on sight, because each one
     /// costs ~3.5 s per subfolder.
     /// </summary>
@@ -110,7 +110,7 @@ public sealed class DriveNodeViewModel : ObservableObject
     public bool HasDeepSize => !string.IsNullOrEmpty(DeepSizeText);
 
     /// <summary>
-    /// The provider's own thumbnail for an image tile in the gallery (docs/PLAN-THUMBNAILS.md), as
+    /// The provider's own thumbnail for an image tile in the gallery (docs/archive/PLAN-THUMBNAILS.md), as
     /// encoded bytes — decoding them is the view's job (<c>Views.Converters.ThumbnailBitmapConverter</c>).
     /// Null, and the tile draws its kind glyph, until <c>MainWindowViewModel.LoadThumbnailAsync</c>
     /// fills it in, and for good when the provider has none.
@@ -135,7 +135,7 @@ public sealed class DriveNodeViewModel : ObservableObject
 
     public bool SharedText => Item.IsShared;
 
-    /// <summary>The configured sync pair whose remote side is this row, or null if none exists (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
+    /// <summary>The configured sync pair whose remote side is this row, or null if none exists (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6).</summary>
     public SyncPairViewModel? SyncPair { get; }
 
     public bool HasSyncPair => SyncPair is not null;
@@ -147,7 +147,7 @@ public sealed class DriveNodeViewModel : ObservableObject
     private SyncNodeStatus _syncStatus = SyncNodeStatus.NotInPair;
 
     /// <summary>
-    /// This row's own sync state (docs/PLAN-SYNC-VISIBILITY.md S3) — distinct from
+    /// This row's own sync state (docs/archive/PLAN-SYNC-VISIBILITY.md S3) — distinct from
     /// <see cref="HasSyncPair"/>, which says the row *is* a pair's root. Settable so a sync event
     /// can update a visible row in place: re-listing the pane instead would cost a provider round
     /// trip every time the queue moves.
@@ -221,7 +221,7 @@ public sealed class DriveNodeViewModel : ObservableObject
 
     /// <summary>
     /// Opens: into the folder, or the preview for a file. Double click, Enter, or the context
-    /// menu's own entry — never a plain click any more (docs/PLAN-UX-ROUND-3.md X2).
+    /// menu's own entry — never a plain click any more (docs/archive/PLAN-UX-ROUND-3.md X2).
     /// </summary>
     public AsyncCommand ActivateCommand { get; }
 

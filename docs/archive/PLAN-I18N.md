@@ -1,16 +1,19 @@
 # Technical Plan — Interface Localization (i18n)
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > The interface is currently single-language Spanish by decision — [PLAN-UX-ROUND-2.md](PLAN-UX-ROUND-2.md)
 > **U4** swept 419 lines to make it so, and a residue of English survives in places U4's scoping
 > missed. This plan **supersedes U4's premise**: the UI becomes translatable, ships English and
 > Spanish, defaults to **English**, and lets the user pick the language in Settings without
 > restarting. It also defines the seam that makes a third language a data change rather than a
 > code change — the procedure for that lives in
-> [`.claude/skills/add-language/SKILL.md`](../.claude/skills/add-language/SKILL.md).
+> [`.claude/skills/add-language/SKILL.md`](../../.claude/skills/add-language/SKILL.md).
 >
-> Companions: [ARCHITECTURE.md](ARCHITECTURE.md), [PLAN-UX-ROUND-2.md](PLAN-UX-ROUND-2.md) (§U4),
-> [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) (the `ProviderCatalog` shape `LanguageCatalog`
-> copies), [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md).
+> Companions: [ARCHITECTURE.md](../ARCHITECTURE.md), [PLAN-UX-ROUND-2.md](PLAN-UX-ROUND-2.md) (§U4),
+> [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) (the `ProviderCatalog` shape `LanguageCatalog`
+> copies), [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md).
 >
 > Implementation branch: not started. Branch from `main` after `feature/ux-round-2` merges.
 
@@ -27,7 +30,7 @@
 >
 > **Italian added 2026-09-06** — `it.json`, one row in `LanguageCatalog`, no other code. The seam
 > held: the whole change was the file plus the row, which is what
-> [`.claude/skills/add-language/SKILL.md`](../.claude/skills/add-language/SKILL.md) promises. Two
+> [`.claude/skills/add-language/SKILL.md`](../../.claude/skills/add-language/SKILL.md) promises. Two
 > gates were widened rather than satisfied — see [Appendix B](#appendix-b--adding-the-next-language).
 >
 > **Final state: 620 keys, English, Spanish and Italian, 1104 tests passing (from 1001).** Every phase's AOT
@@ -86,7 +89,7 @@
       demand, so nothing here needed a language-change subscription. The one design decision is the
       preview summary — see [§6.4](#64-l4s-one-design-decision-the-preview-summarys-two-counts).
       Two findings parked rather than fixed inline:
-      [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) **B6.3** (the sync dialogs name Proton Drive whichever
+      [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) **B6.3** (the sync dialogs name Proton Drive whichever
       provider is syncing) and **B6.4** (a second byte formatter disagreeing with `ByteSize`).
 - [x] **L5 — `MainWindowViewModel`, and the rest of the non-sync view models.**
       `MainWindowViewModel` (183 sites), `LocalExplorerViewModel`, `FolderMetricsViewModel`,
@@ -115,7 +118,7 @@
       (invariant) or presentation (`Localizer.Culture`). `ByteSize` moved from invariant to the
       interface language's culture — it is presentation, and a Spanish interface should say
       "1,2 GB". `CultureHazardTests` pins both halves. Also folded in
-      [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) **B6.4**, the third byte formatter. The audit found
+      [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) **B6.4**, the third byte formatter. The audit found
       **two real latent bugs**, both machine data formatted through the ambient culture: the local
       trash folder's `yyyy-MM-dd` name and the corrupt-settings quarantine file's timestamp.
 - [x] **L9 — The no-literals lint gate.** Three tests in
@@ -150,7 +153,7 @@ This is not a one-commit change and must not be attempted as one.
 ### 0.2 The five decisions this plan makes
 
 1. **No `.resx`, no `ResourceManager`, no satellite assemblies.** The app is `PublishAot=true` /
-   `TrimMode=partial` (see [AGENTS.md](../AGENTS.md) non-negotiables). `ResourceManager` resolves
+   `TrimMode=partial` (see [AGENTS.md](../../AGENTS.md) non-negotiables). `ResourceManager` resolves
    satellite assemblies by culture through reflection and assembly probing — exactly the pattern
    AOT and trimming are hostile to. Instead: **one flat JSON file per language, embedded, loaded
    through `AppJsonContext`**, which is the mechanism this codebase already uses for every other
@@ -636,7 +639,7 @@ Concretely, still untranslated on purpose: `CommandLogBuffer`, `SyncLogEntry` an
 
 **Superseded, after the fact.** This section originally also excluded every `DriveException` message
 the three providers throw, on the grounds that localizing them meant changing the exception
-contract. That was parked as [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) B6.5 and then done — see
+contract. That was parked as [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B6.5 and then done — see
 [§9.2](#92-b65-an-exception-carries-both-sentences). The rule that survives is the *reason* for the
 original exclusion, not the exclusion: a sentence bound for the console or the crash log must be
 stable English, and a provider's own words are shown verbatim.
@@ -744,13 +747,13 @@ untranslated copy pasted between files.
 
 Every phase: `./scripts/run-tests.sh` green, plus —
 
-- **L0, L1, L8:** the [`aot-check`](../.claude/skills/aot-check/SKILL.md) skill. L1 adds a
+- **L0, L1, L8:** the [`aot-check`](../../.claude/skills/aot-check/SKILL.md) skill. L1 adds a
   `[JsonSerializable]` type, L0 adds a markup extension, L8 changes formatting paths; all three are
   exactly what AOT breaks on. Tests run on the JIT host and prove nothing here.
-- **L2 onwards:** [`run-app`](../.claude/skills/run-app/SKILL.md) with the stub CLI, switch the
+- **L2 onwards:** [`run-app`](../../.claude/skills/run-app/SKILL.md) with the stub CLI, switch the
   language, look at the phase's surface in both. A phase with no visual pass is not done —
   PLAN-UX-ROUND-2's follow-up section is the standing evidence for why.
-- **Before merge:** [`smoke-test`](../.claude/skills/smoke-test/SKILL.md), run once end-to-end in
+- **Before merge:** [`smoke-test`](../../.claude/skills/smoke-test/SKILL.md), run once end-to-end in
   **English**, since it will have been developed against Spanish muscle memory.
 
 ## Appendix A — Rejected alternatives
@@ -770,8 +773,8 @@ Every phase: `./scripts/run-tests.sh` green, plus —
 ## Appendix B — Adding the *next* language
 
 Not in this document, on purpose. The procedure is
-[`.claude/skills/add-language/SKILL.md`](../.claude/skills/add-language/SKILL.md), which is the
-single source of truth per [AGENTS.md](../AGENTS.md). The two-line summary: drop
+[`.claude/skills/add-language/SKILL.md`](../../.claude/skills/add-language/SKILL.md), which is the
+single source of truth per [AGENTS.md](../../AGENTS.md). The two-line summary: drop
 `Locales/<code>.json`, add one row to `LanguageCatalog.Available`, run the tests. If it needs more
 than that, L1 built the seam wrong.
 

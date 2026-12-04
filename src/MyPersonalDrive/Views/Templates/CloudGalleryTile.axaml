@@ -52,7 +52,7 @@
               VerticalAlignment="Stretch">
         <StackPanel Spacing="10" VerticalAlignment="Center">
           <!-- The preview well: SubtleBrush on a hairline, RadiusLarge (class tileWell). An image
-               tile shows the provider's own thumbnail once it arrives (docs/PLAN-THUMBNAILS.md) —
+               tile shows the provider's own thumbnail once it arrives (docs/archive/PLAN-THUMBNAILS.md) —
                OneDrive and Google Drive only; Proton's CLI has none. Until then, and for every
                other tile, the glyph in its kind colour. -->
           <Border Classes="tileWell"
@@ -102,7 +102,7 @@
                      Opacity="0.7"
                      FontSize="12"
                      IsVisible="{Binding HasDeepSize}" />
-          <!-- This row's own sync state (docs/PLAN-SYNC-VISIBILITY.md S3). Distinct shape per
+          <!-- This row's own sync state (docs/archive/PLAN-SYNC-VISIBILITY.md S3). Distinct shape per
                state, not just a distinct colour, and an accessible name because for a screen
                reader the glyph is the only thing saying it. -->
           <Path Classes="icon"

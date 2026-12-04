@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Services.Localization;
 ///
 /// Deliberately not <c>ResourceManager</c>/<c>.resx</c>: satellite assemblies are resolved by
 /// culture through reflection and assembly probing, which is exactly what <c>PublishAot</c> /
-/// <c>TrimMode=partial</c> is hostile to (docs/PLAN-I18N.md §0.2).
+/// <c>TrimMode=partial</c> is hostile to (docs/archive/PLAN-I18N.md §0.2).
 /// </summary>
 internal static class LocaleCatalogLoader
 {

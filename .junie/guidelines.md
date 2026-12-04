@@ -48,7 +48,7 @@ plain Markdown procedures, not Claude-specific — they apply to you unchanged.
 - `AsyncCommand` always gets an `onError` callback — an escaping `async void` exception kills the
   process.
 - Use `TimeProvider`, not `DateTime.Now`.
-- Never invent CLI output shapes. Capture real output, or cite `docs/PLAN-LOCAL-SYNC.md`
+- Never invent CLI output shapes. Capture real output, or cite `docs/archive/PLAN-LOCAL-SYNC.md`
   Appendix A.
 
 ## Verify before reporting done

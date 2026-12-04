@@ -7,7 +7,7 @@ description: Change the local-sync engine in Services/Sync — reconciler, execu
 
 `Services/Sync/` is the largest and least forgiving part of the app: a wrong decision here does
 not throw, it deletes a file or loops forever. The design and its decision table live in
-`docs/PLAN-LOCAL-SYNC.md` — **§5.2 (decision table), §5.3 (execution bands), §5.4 (hash-first
+`docs/archive/PLAN-LOCAL-SYNC.md` — **§5.2 (decision table), §5.3 (execution bands), §5.4 (hash-first
 change detection), §7 (atomicity and crash safety), §9 (echo), Appendix A (verified CLI
 behavior)**. Read the relevant section before changing behavior; the code's doc comments cite it
 and are meant to be kept in sync with it.

@@ -11,13 +11,13 @@ public interface ILocalScanner
 /// Enumerates a local directory tree into <see cref="NodeFingerprint"/>s, keyed by the
 /// relative path (see <see cref="PathMapper"/>'s convention). Stat-only: never opens file
 /// contents, so <see cref="NodeFingerprint.ContentHash"/> is always null here — hashing is a
-/// separate, selective step (see <see cref="LocalFileHasher"/>). See docs/PLAN-LOCAL-SYNC.md §6.1.
+/// separate, selective step (see <see cref="LocalFileHasher"/>). See docs/archive/PLAN-LOCAL-SYNC.md §6.1.
 /// </summary>
 public sealed class LocalScanner : ILocalScanner
 {
     private readonly TimeProvider _timeProvider;
 
-    /// <param name="timeProvider">The scan stamps what it finds; tests substitute a fake clock (docs/PLAN-UX-ROUND-4.md Z4).</param>
+    /// <param name="timeProvider">The scan stamps what it finds; tests substitute a fake clock (docs/archive/PLAN-UX-ROUND-4.md Z4).</param>
     public LocalScanner(TimeProvider? timeProvider = null) => _timeProvider = timeProvider ?? TimeProvider.System;
 
     /// <summary>

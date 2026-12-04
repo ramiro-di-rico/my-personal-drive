@@ -14,7 +14,7 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-  <!-- Local pane (docs/PLAN-UX-ROUND-6.md C11; pack 03 §2.6, decision D1): the split's right half. A slim header
+  <!-- Local pane (docs/archive/PLAN-UX-ROUND-6.md C11; pack 03 §2.6, decision D1): the split's right half. A slim header
        (h 42: "This computer" micro label, the inline breadcrumb, the quick filter, home, hidden files, refresh),
        the shared ListingHeader without its Actions column, the rows, and a caption footer with the free space.
        Shown or hidden by IsVisible on the <views:LocalPane> element in ExplorerView (still bound to the window's
@@ -100,7 +100,7 @@
                  IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
       <!-- Batch action bar — the local pane's counterpart to the cloud pane's own
-           (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2). -->
+           (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2). -->
       <Border Grid.Row="1"
               Padding="10,8"
               Margin="12,8,12,0"
@@ -134,7 +134,7 @@
                DragDrop.DragLeave="OnLocalListingDragLeave"
                DragDrop.Drop="OnLocalListingDrop" />
 
-      <!-- Empty state, mirroring the cloud pane's (docs/PLAN-UX-ROUND-3.md X3). No filter
+      <!-- Empty state, mirroring the cloud pane's (docs/archive/PLAN-UX-ROUND-3.md X3). No filter
            button: this pane has a search box and no kind chips, so clearing the box is the
            whole remedy and its own control is right there above the listing. -->
       <StackPanel Grid.Row="3"

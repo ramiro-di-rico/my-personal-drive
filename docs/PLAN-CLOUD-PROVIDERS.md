@@ -16,9 +16,9 @@
 > P1–P6 is designed so P7 is additive and needs no second migration of user data.
 >
 > Companions: [ARCHITECTURE.md](ARCHITECTURE.md) (current state, commit `8637915`),
-> [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) (the sync engine this seam sits under; **Appendix A** is
+> [PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md) (the sync engine this seam sits under; **Appendix A** is
 > the verified Proton CLI behavior that several of the abstractions below exist to contain),
-> [PLAN-BROWSER-VIEWS.md](PLAN-BROWSER-VIEWS.md) (the metrics scanners that also hold a service),
+> [PLAN-BROWSER-VIEWS.md](archive/PLAN-BROWSER-VIEWS.md) (the metrics scanners that also hold a service),
 > [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md).
 > No implementation branch yet.
 
@@ -943,7 +943,7 @@ for flagging a Google-native file (Docs/Sheets/Slides/…, no binary content or 
 them, and `RemoteScanner` skips a marked item during a *sync* scan the same way it already skips an
 unmappable name. `Services/Sync/RemoteScanner.cs`'s `NodeSkipReason` gained two values —
 `GoogleNativeFile` (for the above; renamed `RemoteOnlyDocument` on 2026-12-01 once Proton
-Docs/Sheets used it too, [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) B11) and `DuplicateName` (for two Drive siblings sharing an exact
+Docs/Sheets used it too, [PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md) B11) and `DuplicateName` (for two Drive siblings sharing an exact
 name, §8.2) — and its sibling-collision filter (`DropCaseCollisions`, renamed `DropNameCollisions`)
 now also fires when `Paths.AllowsDuplicateNamesInSameParent` is true, not only when `Comparison`
 is case-insensitive; the same exact-duplicate-name group it already detected via
@@ -1824,7 +1824,7 @@ Captured 2026-08-27, live session against a real personal Microsoft account, via
    *2026-12-01:* the per-bit accumulator was replaced by a byte-wise one (two byte XORs per input
    byte, the wrap from byte 19 to byte 0) after it measured 37 MB/s; it is now about 14× faster.
    The per-bit version lives on as the oracle in `QuickXorReferenceTests`, and the golden vector
-   above still pins the result ([PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) T4).
+   above still pins the result ([PLAN-CLOUD-TRANSFER.md](archive/PLAN-CLOUD-TRANSFER.md) T4).
 4. **Upload (small-file path)**: `PUT .../content?@microsoft.graph.conflictBehavior=replace`
    succeeded for a short text file and the resulting item's `quickXorHash` was readable on the very
    next listing call with no propagation delay observed.
@@ -1858,7 +1858,7 @@ Captured 2026-08-27, live session against a real personal Microsoft account, via
    as **`2020-01-02T03:04:05Z`, whole seconds**, on both paths, within
    `NodeFingerprintComparer`'s 2 s tolerance. The capability was renamed
    `CanSetRemoteModificationTime` → `UploadKeepsModificationTime` at the same time
-   ([PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) A5).
+   ([PLAN-CLOUD-TRANSFER.md](archive/PLAN-CLOUD-TRANSFER.md) A5).
 
 **Not yet captured**: pagination (`@odata.nextLink`) against a folder with more than `$top=200`
 children, async copy monitoring, 429/503 rate-limiting

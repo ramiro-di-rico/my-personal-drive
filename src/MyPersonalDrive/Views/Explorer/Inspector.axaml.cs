@@ -11,7 +11,7 @@ using MyPersonalDrive.ViewModels;
 namespace MyPersonalDrive.Views.Explorer;
 
 /// <summary>
-/// The details panel on the right of the explorer (docs/PLAN-UX-ROUND-6.md, C4). The layout and the
+/// The details panel on the right of the explorer (docs/archive/PLAN-UX-ROUND-6.md, C4). The layout and the
 /// states are in <c>Inspector.axaml</c>; the DataContext is the <see cref="MainWindowViewModel"/>.
 ///
 /// Code-behind only for what the view model does not expose: the one selected row. The row owns the

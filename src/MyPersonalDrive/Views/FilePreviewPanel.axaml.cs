@@ -16,7 +16,7 @@ public partial class FilePreviewPanel : UserControl
         InitializeComponent();
 
         // One write per gesture, not one per tick — the same reasoning as the console's resize
-        // handle (docs/PLAN-UX-ROUND-4.md Y6). PointerCaptureLost is the slider's end-of-drag;
+        // handle (docs/archive/PLAN-UX-ROUND-4.md Y6). PointerCaptureLost is the slider's end-of-drag;
         // LostFocus covers the arrow keys, which change the value without a pointer ever being
         // involved.
         ViewerZoomSlider.PointerCaptureLost += (_, _) => CommitZoom();

@@ -59,7 +59,7 @@ public sealed class GoogleDriveAuthenticator : IDriveAuthenticator
     /// Token expiry and the refresh margin are clock decisions, and AGENTS.md's rule exists so they
     /// can be tested: "a token that expired while the app was open" and "a margin off by a minute"
     /// are the failures a user reads as being signed out for no reason
-    /// (docs/PLAN-UX-ROUND-4.md Z4).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Z4).
     /// </summary>
     private readonly TimeProvider _timeProvider;
     private readonly bool _ownsClient;

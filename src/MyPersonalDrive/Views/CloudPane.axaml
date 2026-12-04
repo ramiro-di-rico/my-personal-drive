@@ -5,7 +5,7 @@
              xmlns:explorer="clr-namespace:MyPersonalDrive.Views.Explorer"
              x:Class="MyPersonalDrive.Views.CloudPane"
              x:DataType="vm:MainWindowViewModel">
-  <!-- The cloud table (docs/PLAN-UX-ROUND-6.md, task I1; pack 04 §1): the sortable column header and the
+  <!-- The cloud table (docs/archive/PLAN-UX-ROUND-6.md, task I1; pack 04 §1): the sortable column header and the
        listing, which carries the empty state. What this pane used to hold has moved: the toolbar, the
        search box and the view modes to Shell/ExplorerTopBar, the sort buttons to the column header, the
        kind chips to KindFilterBar and the multi-select bar to the inspector.

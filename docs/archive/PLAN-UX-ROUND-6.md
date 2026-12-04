@@ -1,5 +1,8 @@
 # Technical Plan — UX Round 6: the Workspace shell (Option B)
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Move navigation out of the header into a left sidebar, turn the cloud listing into a table with
 > sortable column headers, put details in an inspector, and fold the CLI console into a 30 px
 > status bar with a drawer. Same features, same commands, same ViewModels underneath. What changes

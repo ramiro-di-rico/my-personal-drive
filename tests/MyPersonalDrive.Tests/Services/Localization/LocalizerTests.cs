@@ -118,7 +118,7 @@ public class LocalizerTests
     /// re-reads a key when the object it came from is a *different* one — so the façade is
     /// replaced and the notification names it. Naming the indexer instead was the original
     /// mistake, and it produced an interface that rendered correctly once and then never changed
-    /// again (docs/PLAN-I18N.md §3).
+    /// again (docs/archive/PLAN-I18N.md §3).
     /// </summary>
     [Fact]
     public void SetLanguageReplacesTheStringsFacadeThenRaisesLanguageChanged()
@@ -172,7 +172,7 @@ public class AppSettingsLanguageTests
         => Assert.Equal("en", new AppSettings().LanguageOrDefault());
 
     /// <summary>
-    /// docs/PLAN-I18N.md §2.6 option A: a settings file written before this field existed
+    /// docs/archive/PLAN-I18N.md §2.6 option A: a settings file written before this field existed
     /// deserializes to the default, and the interface switches to English once. Deliberate — there
     /// is no migration branch preserving the previous Spanish-only build's appearance.
     /// </summary>
@@ -190,7 +190,7 @@ public class AppSettingsLanguageTests
 }
 
 /// <summary>
-/// docs/PLAN-I18N.md §6.3's third case: a message that stays on screen has to store its key, not
+/// docs/archive/PLAN-I18N.md §6.3's third case: a message that stays on screen has to store its key, not
 /// its rendered text, or it stays frozen in whatever language it was written in.
 /// </summary>
 public class LocalizedTextTests
@@ -246,7 +246,7 @@ public class LocalizedTextTests
 }
 
 /// <summary>
-/// docs/PLAN-I18N.md §9's boundary, from the other side: <c>Services/</c> names a reason and the
+/// docs/archive/PLAN-I18N.md §9's boundary, from the other side: <c>Services/</c> names a reason and the
 /// presenter words it, so the check and the copy stop being the same thing.
 /// </summary>
 public class IssuePresenterTests

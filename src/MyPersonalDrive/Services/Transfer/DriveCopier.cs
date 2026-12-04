@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Services.Transfer;
 public readonly record struct DriveCopyProgress(int FilesDone, int FilesFound);
 
 /// <summary>
-/// "Copy to another drive" (docs/PLAN-CLOUD-TRANSFER.md T2): copies a selection of files and folders
+/// "Copy to another drive" (docs/archive/PLAN-CLOUD-TRANSFER.md T2): copies a selection of files and folders
 /// from one provider into a folder on another, keeping the folder structure. Folders are created at
 /// the destination top-down, or reused when the destination already has one by that name, so a
 /// re-run continues where the last one stopped instead of creating a second tree (Google Drive

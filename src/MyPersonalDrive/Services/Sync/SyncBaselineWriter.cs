@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// Writes the three-way baseline (<c>SyncState</c>) after an action succeeds, per
-/// docs/PLAN-LOCAL-SYNC.md §7: "only after confirmed success, and by re-reading the real
+/// docs/archive/PLAN-LOCAL-SYNC.md §7: "only after confirmed success, and by re-reading the real
 /// fingerprint of both sides." Re-reading matters because neither side's post-transfer state is
 /// predictable from the plan — an upload mints a new remote revision with a server-assigned
 /// `uid`/hash, and a download's local mtime is whatever the executor just set.

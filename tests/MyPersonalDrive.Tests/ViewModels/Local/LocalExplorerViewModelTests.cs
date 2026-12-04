@@ -38,7 +38,7 @@ public class LocalExplorerViewModelTests : IDisposable
     /// <summary>
     /// The free-space line used to be a XAML StringFormat of "{0} free" — English that survived
     /// the Spanish-only round because a format string inside a binding does not read as a literal
-    /// (docs/PLAN-I18N.md §5). It is a view-model property now, so it is testable at all.
+    /// (docs/archive/PLAN-I18N.md §5). It is a view-model property now, so it is testable at all.
     /// </summary>
     [Fact]
     public async Task FreeSpaceLabel_RendersThroughTheStringTable_AndFollowsFreeSpaceText()
@@ -97,7 +97,7 @@ public class LocalExplorerViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// docs/PLAN-UX-ROUND-3.md X2: a plain click selects, in both panes. Opening the folder is the
+    /// docs/archive/PLAN-UX-ROUND-3.md X2: a plain click selects, in both panes. Opening the folder is the
     /// double click, which <see cref="LocalNodeViewModel.ActivateCommand"/> carries.
     /// </summary>
     [Fact]
@@ -260,7 +260,7 @@ public class LocalExplorerViewModelTests : IDisposable
         Assert.Equal(Path.Combine(_root, "note.txt"), copied);
     }
 
-    // ---------------------------------------------------------------- multi-select (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2)
+    // ---------------------------------------------------------------- multi-select (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2)
 
     /// <summary>Four files, alphabetically named so the default name sort leaves them in this exact order — folders sort first (see <see cref="NavigateAsync_ListsAndSortsWithFoldersFirst"/>), so mixing one in would make the indices these tests depend on unpredictable.</summary>
     private async Task<LocalExplorerViewModel> LoadFourFilesAsync()
@@ -432,7 +432,7 @@ public class LocalExplorerViewModelTests : IDisposable
     }
 
     /// <summary>
-    /// docs/PLAN-UX-ROUND-3.md X3, the local pane's half. An empty directory rendered as a blank
+    /// docs/archive/PLAN-UX-ROUND-3.md X3, the local pane's half. An empty directory rendered as a blank
     /// rectangle with no wording anywhere — this pane has no metrics panel to carry it, so there
     /// was nothing at all.
     /// </summary>

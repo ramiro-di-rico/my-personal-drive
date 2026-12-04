@@ -15,7 +15,7 @@ using Xunit;
 namespace MyPersonalDrive.UiTests;
 
 /// <summary>
-/// The Workspace shell's own promises (docs/PLAN-UX-ROUND-6.md, task I2; pack 02 and 04 §1): the numbers
+/// The Workspace shell's own promises (docs/archive/PLAN-UX-ROUND-6.md, task I2; pack 02 and 04 §1): the numbers
 /// the design tokens fix, the table's header and rows lining up inside the real window, nothing running
 /// off the edge at the smallest size, and the inspector's width and its automatic closing (decision D21).
 ///

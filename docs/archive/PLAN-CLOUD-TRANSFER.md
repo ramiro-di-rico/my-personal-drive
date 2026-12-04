@@ -1,12 +1,15 @@
 # Technical Plan — Drive-to-Drive Transfer and Sync
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Copy, and then keep copying, a folder tree from one connected provider to another (Google Drive →
 > Proton Drive, OneDrive → Google Drive, …), keeping the folder structure, **without leaving the
 > files on the local disk** once a transfer is done. The machine running the app acts only as a
 > relay. First, the desktop app relays while it is open (T1–T4). Later, the same engine runs with
 > no UI on an always-on machine (T5). A hosted multi-user service is explicitly not the goal (§7).
 >
-> Companions: [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) (the `ICloudDriveProvider` seam,
+> Companions: [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) (the `ICloudDriveProvider` seam,
 > capabilities, per-provider naming rules, P7's one-session-per-provider model),
 > [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) (the reconciler, baselines, crash recovery, and
 > Appendix A, the verified CLI behavior this plan leans on, including the new #17).

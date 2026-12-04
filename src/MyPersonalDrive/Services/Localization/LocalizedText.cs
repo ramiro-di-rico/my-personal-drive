@@ -7,7 +7,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// Needed for messages that stay on screen: a status line saying "Uploaded 3 files" is written
 /// once and then sits there indefinitely, so storing the *rendered* sentence freezes it in
 /// whatever language was current when the operation finished. Storing the key instead means the
-/// line follows the language picker like everything else (docs/PLAN-I18N.md §6.3).
+/// line follows the language picker like everything else (docs/archive/PLAN-I18N.md §6.3).
 ///
 /// <see cref="Verbatim"/> covers the other half: text that is already final — a provider's own
 /// error sentence, a path, something a caller outside the view model computed — and must be shown

@@ -4,7 +4,7 @@ using MyPersonalDrive.Services.Localization;
 
 namespace MyPersonalDrive.ViewModels;
 
-/// <summary>One row in <see cref="TransferQueueViewModel"/> — a single drag-and-drop transfer's status. See docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5.</summary>
+/// <summary>One row in <see cref="TransferQueueViewModel"/> — a single drag-and-drop transfer's status. See docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5.</summary>
 public sealed class TransferItemViewModel : ObservableObject
 {
     private readonly CancellationTokenSource _cts;

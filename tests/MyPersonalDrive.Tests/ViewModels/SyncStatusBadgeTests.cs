@@ -8,7 +8,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// S3 of docs/PLAN-SYNC-VISIBILITY.md at the pane's edge: the statuses a listing produces, and the
+/// S3 of docs/archive/PLAN-SYNC-VISIBILITY.md at the pane's edge: the statuses a listing produces, and the
 /// row properties the templates bind to. The database read and the dispatcher hop around this are
 /// deliberately not here — no unit test can observe either (see the note on
 /// <c>MainWindowViewModel.ComputeRemoteStatuses</c>).

@@ -1,8 +1,11 @@
 # Technical Plan — Local Directory Synchronization
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Goal: allow a remote Proton Drive folder (e.g. `/my-files/Documents`) to be kept in sync
 > with a local directory on disk (e.g. `~/ProtonDrive/Documents`).
-> Design document to attack in the future. See [ARCHITECTURE.md](ARCHITECTURE.md) for the
+> Design document to attack in the future. See [ARCHITECTURE.md](../ARCHITECTURE.md) for the
 > current state. Implementation branch: `feature/local-sync`.
 
 ## Status
@@ -846,7 +849,7 @@ a baseline only when `SharesLocalFolder` made it need one, on the reasoning that
 authoritative and so a merge base tells it nothing.
 
 That reasoning was sound while the baseline was *only* a merge base. It stopped being true when
-`SyncStatusIndex` (docs/PLAN-SYNC-VISIBILITY.md) started reading the same rows to answer "is this
+`SyncStatusIndex` (docs/archive/PLAN-SYNC-VISIBILITY.md) started reading the same rows to answer "is this
 item synced?" for every row in both panes. A pair with no rows made that index report `NotSynced`
 for everything under it — not "unknown", but the confident claim that nothing had ever been
 transferred, drawn on a folder that had in fact just mirrored down in full. Found in the app: a
@@ -1898,7 +1901,7 @@ folder and every upload.
   always gets slot 0, so what they do is unchanged. One cost moves: a download right after a
   mutation now starts from a fresh cache (as a write, it used to reuse slot 0's), one cold start
   (~3 s, #16). Only a drive-to-drive copy sends several commands at once
-  (docs/PLAN-CLOUD-TRANSFER.md T2b).
+  (docs/archive/PLAN-CLOUD-TRANSFER.md T2b).
 
 Covered by `ProtonDriveCliExecutorTests` (uploads and downloads overlap in distinct caches; an upload
 leaves every slot stale for reads and its own current for the next upload; an exclusive write after

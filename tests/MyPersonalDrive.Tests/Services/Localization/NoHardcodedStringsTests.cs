@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Localization;
 
 /// <summary>
-/// docs/PLAN-I18N.md L9. The gate that stops the sweep from unravelling: a literal in the markup
+/// docs/archive/PLAN-I18N.md L9. The gate that stops the sweep from unravelling: a literal in the markup
 /// is a string that will not follow the language picker, and it is invisible in review because it
 /// looks like every other attribute.
 ///
@@ -29,7 +29,7 @@ public class NoHardcodedStringsTests
     /// The fixed list missed one for an entire release: <c>BreadcrumbBar.Label</c> carried
     /// "Este equipo (local)" through the whole i18n round and the round that added Italian, because
     /// a custom control's own property is not called Text or Content and nothing here looked at it
-    /// (docs/PLAN-UX-ROUND-3.md X8). Deriving the list from the declarations means the next such
+    /// (docs/archive/PLAN-UX-ROUND-3.md X8). Deriving the list from the declarations means the next such
     /// property is covered on the day it is written, rather than on the day someone remembers this
     /// test exists.
     /// </summary>
@@ -163,7 +163,7 @@ public class NoHardcodedStringsTests
     /// static source cannot: <c>{x:Static loc:Localizer.Instance}</c> has no PropertyChanged the
     /// binding will honour, so the text renders once and then stays in whatever language was
     /// current at load. That is the bug this whole gate family exists to prevent, and it shipped
-    /// once already (docs/PLAN-I18N.md §3).
+    /// once already (docs/archive/PLAN-I18N.md §3).
     ///
     /// Reach the string table through a view model — <c>{Binding Loc[key]}</c>, or
     /// <c>$parent[Window]</c> when the DataContext is a model type.
@@ -198,7 +198,7 @@ public class NoHardcodedStringsTests
     /// eight characters and needs two Spanish function words or an accent. "Todos" — the label on
     /// the "all kinds" and "all accounts" chips — is five characters, unaccented and one word, so it
     /// sat in the interface through the localization round, the Italian round and the whole of UX
-    /// round 3, until it turned up in a screenshot (docs/PLAN-UX-ROUND-3.md X8).
+    /// round 3, until it turned up in a screenshot (docs/archive/PLAN-UX-ROUND-3.md X8).
     ///
     /// So this gate does not ask what language a string is in. It asks where it was written: a
     /// literal assigned to a label-shaped property is copy at the call site, and copy at the call

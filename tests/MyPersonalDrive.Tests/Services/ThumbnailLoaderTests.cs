@@ -6,7 +6,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-THUMBNAILS.md §2. What matters: a thumbnail is fetched once per version of the image,
+/// docs/archive/PLAN-THUMBNAILS.md §2. What matters: a thumbnail is fetched once per version of the image,
 /// "no thumbnail" is remembered but a transient failure is not, no failure escapes as an
 /// exception, and the provider never sees more requests at once than its concurrency allows.
 /// </summary>

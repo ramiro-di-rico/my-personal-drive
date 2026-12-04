@@ -6,7 +6,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M5, shallow half. What these tests actually protect is the honesty of
+/// docs/archive/PLAN-BROWSER-VIEWS.md M5, shallow half. What these tests actually protect is the honesty of
 /// the copy: the panel shows one big number next to a folder listing, and a user reads that as
 /// "this is what the folder weighs". It isn't — it's this folder's own files — so the scope note has
 /// to say so whenever there are subfolders or files with no known size.

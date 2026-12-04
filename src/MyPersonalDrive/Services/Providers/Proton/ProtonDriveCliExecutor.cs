@@ -13,7 +13,7 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
     private readonly IProtonDriveCliLocator _locator;
 
     /// <summary>
-    /// docs/PLAN-LOCAL-SYNC.md §9's global gate over `proton-drive` processes, now a
+    /// docs/archive/PLAN-LOCAL-SYNC.md §9's global gate over `proton-drive` processes, now a
     /// reader/writer gate rather than a plain mutex. <b>Still a correctness requirement, not a
     /// throttle.</b> Appendix A #11 measured that concurrent CLI processes crash each other on the
     /// CLI's own internal SQLite cache (`SQLITE_BUSY`) — re-measured against cli-drive@0.6.0 at
@@ -319,7 +319,7 @@ public sealed class ProtonDriveCliExecutor : IProtonDriveCliExecutor
         }
 
         // Registered after Start, with HasExited inside the try, and both halves matter
-        // (docs/PLAN-UX-ROUND-4.md Z3). Process.HasExited throws InvalidOperationException when no
+        // (docs/archive/PLAN-UX-ROUND-4.md Z3). Process.HasExited throws InvalidOperationException when no
         // process has been started yet, and it was outside the try — so a token already cancelled
         // when this line ran would raise that exception synchronously out of Register, and a token
         // cancelled a moment later would raise it out of whatever thread called Cancel(), which is

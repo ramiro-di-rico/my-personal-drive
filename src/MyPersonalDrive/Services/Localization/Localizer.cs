@@ -14,7 +14,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// Implements <see cref="INotifyPropertyChanged"/> directly rather than deriving from
 /// <c>ViewModels.ObservableObject</c> — <c>Services/</c> does not depend on <c>ViewModels/</c>.
 /// Changing the language raises <c>Item[]</c>, which is how every <c>{Binding Loc[key]}</c> in the
-/// markup re-reads itself without a restart (docs/PLAN-I18N.md §3).
+/// markup re-reads itself without a restart (docs/archive/PLAN-I18N.md §3).
 /// </summary>
 public sealed class Localizer : INotifyPropertyChanged
 {
@@ -50,14 +50,14 @@ public sealed class Localizer : INotifyPropertyChanged
     /// The culture for dates, numbers and byte sizes. Read this rather than
     /// <see cref="CultureInfo.CurrentCulture"/> at a formatting site, so the intent — "this is
     /// presentation" — is visible, and so machine data keeps using
-    /// <see cref="CultureInfo.InvariantCulture"/> (docs/PLAN-I18N.md §10).
+    /// <see cref="CultureInfo.InvariantCulture"/> (docs/archive/PLAN-I18N.md §10).
     /// </summary>
     public CultureInfo Culture { get; private set; }
 
     /// <summary>
     /// What the markup binds through: <c>{Binding Loc[settings.general.title]}</c>. A *new*
     /// instance every time the language changes — see <see cref="LocalizedStrings"/> for why that
-    /// matters, and docs/PLAN-I18N.md §3 for the experiment that found out.
+    /// matters, and docs/archive/PLAN-I18N.md §3 for the experiment that found out.
     /// </summary>
     public LocalizedStrings Strings { get; private set; }
 
@@ -114,7 +114,7 @@ public sealed class Localizer : INotifyPropertyChanged
     /// Switches the interface language. An unknown code resolves to English rather than throwing.
     /// Sets the process-wide default culture as well as <see cref="Culture"/> so that anything
     /// formatting through <c>CurrentCulture</c> follows — which is also why every parse of machine
-    /// data has to be explicitly invariant (docs/PLAN-I18N.md §10).
+    /// data has to be explicitly invariant (docs/archive/PLAN-I18N.md §10).
     /// </summary>
     public void SetLanguage(string? code)
     {

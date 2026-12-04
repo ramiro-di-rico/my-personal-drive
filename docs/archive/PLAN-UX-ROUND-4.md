@@ -1,5 +1,8 @@
 # Technical Plan — UX Round 4
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Fourth round of user-experience work. Unlike round 3, which was written from the source because
 > this environment cannot take a screenshot, **this one starts from eight real screenshots of the
 > running app** — the first pictures anyone has taken of it — plus an adversarial review of rounds
@@ -10,8 +13,8 @@
 > whole time.
 >
 > Companions: [PLAN-UX-ROUND-3.md](PLAN-UX-ROUND-3.md), [PLAN-I18N.md](PLAN-I18N.md),
-> [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) (Y2 belongs to the provider seam),
-> [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md).
+> [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) (Y2 belongs to the provider seam),
+> [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md).
 >
 > Implementation branch: `feature/ux-round-3` — the same branch, because these are corrections to
 > what that branch and its two predecessors shipped, not a new body of work.
@@ -42,7 +45,7 @@
       known remedy" — see [§3](#3-y3--the-recovery-button-is-offered-for-every-warning).
       *Y2 and Y3 were fixed after this round but never ticked here. The gauge reads
       `IStorageUsageSource`, and the button needs `StatusSurface.HasRemedy`
-      ([PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) Status, 2026-12-04).*
+      ([PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) Status, 2026-12-04).*
 - [x] **Y4 — The keyboard map is verified now, and one of X5's claims was wrong.** Eight gestures
       are pressed against the real window in the headless harness: Ctrl+A in list *and* icons mode,
       F2 with one row and with several, Delete, Escape, Ctrl+F, Ctrl+Shift+N. Delete on a lone file
@@ -115,9 +118,9 @@ its defect back.
 ### Out of scope
 
 - **Real quota APIs.** Y2 is about not asserting a number; asking each provider for the true figure
-  is provider work and belongs to [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md), exactly as
+  is provider work and belongs to [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md), exactly as
   round 2 said when it deferred the same thing.
-- **The test flake** ([PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) B3.1). Seen three times in about
+- **The test flake** ([PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B3.1). Seen three times in about
   twenty runs, never captured by name.
 - **Per-item sync badges**, still wanted since round 1, still not this round.
 

@@ -11,7 +11,7 @@ namespace MyPersonalDrive.ViewModels;
 /// <b>Why this is a type.</b> <c>MainWindowViewModel</c> is 4400 lines across eleven concerns, and
 /// the reason it resists being split is not its size — it is that reporting was a private method on
 /// it, called 92 times. Anything that can fail has to report, so anything that can fail had to live
-/// inside the class. This is step 0 of docs/PLAN-UX-ROUND-4.md Z5: nothing moves out yet, but the
+/// inside the class. This is step 0 of docs/archive/PLAN-UX-ROUND-4.md Z5: nothing moves out yet, but the
 /// thing every future extraction needs to be *given* now exists to be given.
 ///
 /// The view model keeps its public properties as forwarders, so neither the 92 call sites nor the
@@ -44,12 +44,12 @@ internal sealed class StatusSurface
     /// <summary>
     /// The failure behind this message, when a failure is what produced it. Null for a warning the
     /// app raised itself — a refusal, an unsupported preview — because those have no remedy
-    /// (docs/PLAN-UX-ROUND-4.md Y3).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y3).
     /// </summary>
     public DriveErrorKind? ErrorKind { get; private set; }
 
     /// <summary>
-    /// The window-level strip (docs/PLAN-UX-ROUND-3.md X1). Only warnings get it: routine progress
+    /// The window-level strip (docs/archive/PLAN-UX-ROUND-3.md X1). Only warnings get it: routine progress
     /// keeps the status panel, because a banner for "Loaded 14 items" is noise.
     /// </summary>
     public bool IsBannerVisible => _isWarning && !_dismissed && _message.Length > 0;
@@ -63,7 +63,7 @@ internal sealed class StatusSurface
     /// Which failures the app can offer to do something about. Reconnecting fixes a dead session;
     /// retrying fixes a transport that was momentarily unavailable. Everything else is the provider
     /// refusing this specific request, and repeating it verbatim produces the same refusal
-    /// (docs/PLAN-UX-ROUND-4.md Y3).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y3).
     /// </summary>
     public static bool HasRemedy(DriveErrorKind kind) => kind is
         DriveErrorKind.NotAuthenticated
@@ -85,7 +85,7 @@ internal sealed class StatusSurface
 
         _message = rendered;
         // A new message is a new thing to say, so a dismissal of the previous one does not carry
-        // over to it (docs/PLAN-UX-ROUND-3.md X1).
+        // over to it (docs/archive/PLAN-UX-ROUND-3.md X1).
         _dismissed = false;
         _isWarning = false;
         ErrorKind = null;
@@ -95,7 +95,7 @@ internal sealed class StatusSurface
     /// <summary>
     /// A provider operation failed: the message, the warning, and the kind that decides which
     /// remedy the strip offers. One call because the three were three statements at twenty call
-    /// sites and the third was simply missing (docs/PLAN-UX-ROUND-4.md Y3).
+    /// sites and the third was simply missing (docs/archive/PLAN-UX-ROUND-4.md Y3).
     /// </summary>
     public void Fail(LocalizedText text, Exception ex)
     {
@@ -143,7 +143,7 @@ internal sealed class StatusSurface
     /// <summary>
     /// Re-renders the stored form after a language change. Not routed through <see cref="Set"/>,
     /// which clears the warning: a language change must not make a standing warning disappear
-    /// (docs/PLAN-I18N.md §6.3).
+    /// (docs/archive/PLAN-I18N.md §6.3).
     /// </summary>
     public void Rerender()
     {

@@ -10,7 +10,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// S5 of docs/PLAN-SYNC-VISIBILITY.md: the per-provider section of the Properties dialog. The point
+/// S5 of docs/archive/PLAN-SYNC-VISIBILITY.md: the per-provider section of the Properties dialog. The point
 /// of the feature is the providers an item is <em>not</em> synced with, so that is what most of
 /// this pins.
 /// </summary>

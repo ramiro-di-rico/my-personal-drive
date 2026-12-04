@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
 /// What a run would do, before it does it: the plan and any warnings, with a confirm.
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6).
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6).
 /// </summary>
 public static class SyncPreviewDialog
 {
@@ -21,7 +21,7 @@ public static class SyncPreviewDialog
         // Each count is its own clause, joined here. The three summary lines used to be single
         // strings with "archivo(s)"/"carpeta(s)" spliced in — a Spanish-specific plural hack, and
         // one that cannot agree correctly anyway when a sentence carries two different counts
-        // (docs/PLAN-I18N.md §6.3). Two clauses, two plural lookups, one line on screen.
+        // (docs/archive/PLAN-I18N.md §6.3). Two clauses, two plural lookups, one line on screen.
         static string TwoClauses(string first, string second) => first + ", " + second;
 
         var lines = new List<string>

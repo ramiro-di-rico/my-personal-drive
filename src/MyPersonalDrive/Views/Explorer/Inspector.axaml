@@ -10,7 +10,7 @@
              x:DataType="vm:MainWindowViewModel"
              x:Name="Root"
              MinWidth="260">
-  <!-- The details panel on the right of the explorer (docs/PLAN-UX-ROUND-6.md C4, 03-COMPONENTS §2.5,
+  <!-- The details panel on the right of the explorer (docs/archive/PLAN-UX-ROUND-6.md C4, 03-COMPONENTS §2.5,
        decisions D12 and D18). Two tabs, Details and Sync, and under Details one of three states: nothing
        selected (the current folder's summary and metrics), one item (preview well, title, actions and the
        property list) or several (the batch actions). Not wired into MainWindow until I1; the host decides

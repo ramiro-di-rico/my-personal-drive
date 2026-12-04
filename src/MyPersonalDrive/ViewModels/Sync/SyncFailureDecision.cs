@@ -2,7 +2,7 @@ namespace MyPersonalDrive.ViewModels.Sync;
 
 /// <summary>
 /// What the user chose to do with one failed sync action in the failures view
-/// (docs/PLAN-UX-ROUND-2.md §6). Modelled on <c>ConflictResolution</c>, which the parked-conflict
+/// (docs/archive/PLAN-UX-ROUND-2.md §6). Modelled on <c>ConflictResolution</c>, which the parked-conflict
 /// flow already uses for the same shape of decision.
 /// </summary>
 public enum SyncFailureDecision

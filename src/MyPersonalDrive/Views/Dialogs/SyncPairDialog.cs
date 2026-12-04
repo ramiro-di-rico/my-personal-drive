@@ -11,7 +11,7 @@ namespace MyPersonalDrive.Views.Dialogs;
 /// <summary>
 /// Adding and editing a sync pair, with the remote folder browser as a second face of the same
 /// window rather than a modal on top of a modal.
-/// Extracted from MainWindow's code-behind (docs/PLAN-UX-ROUND-4.md Z6).
+/// Extracted from MainWindow's code-behind (docs/archive/PLAN-UX-ROUND-4.md Z6).
 /// </summary>
 public static class SyncPairDialog
 {
@@ -75,7 +75,7 @@ public static class SyncPairDialog
         SyncLocalTarget(resetChoice: true);
 
         // RemoteToLocal stays first, and therefore the default: it's the only direction that
-        // cannot destroy anything in the cloud (docs/PLAN-LOCAL-SYNC.md §15).
+        // cannot destroy anything in the cloud (docs/archive/PLAN-LOCAL-SYNC.md §15).
         var directionBox = new ComboBox
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,

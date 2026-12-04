@@ -13,7 +13,7 @@ using Xunit;
 namespace MyPersonalDrive.UiTests;
 
 /// <summary>
-/// The Sync page's "Drive to drive" section (docs/PLAN-CLOUD-TRANSFER.md T3c) in the real window:
+/// The Sync page's "Drive to drive" section (docs/archive/PLAN-CLOUD-TRANSFER.md T3c) in the real window:
 /// it appears once a pair exists, and a row's text and buttons stay inside the page.
 /// </summary>
 public class RelayPairsSectionTests : UiTestBase

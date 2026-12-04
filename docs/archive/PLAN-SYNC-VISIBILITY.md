@@ -1,5 +1,8 @@
 # Technical Plan — Sync status made visible
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Today the sync engine knows, per path, exactly what it has and hasn't synced — `SyncState` rows,
 > `SyncQueue` rows, the pair's `LastStatus` — and the user can see none of it. The only visible
 > signal is a badge on the *root* folder of a pair ("this folder is a sync pair, and it is
@@ -9,7 +12,7 @@
 > Properties dialog for the multi-provider case.
 >
 > Companions: [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) (§3.1 the tables, §5.1 the three-way
-> comparison, §12 the sync UI this extends), [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md)
+> comparison, §12 the sync UI this extends), [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md)
 > (P7 multi-account, §12's `SharesLocalFolder`), [INTERFACE_IMPROVEMENT_PLAN.md](INTERFACE_IMPROVEMENT_PLAN.md)
 > (Task 6, the row context menu and the Properties dialog).
 >
@@ -159,7 +162,7 @@ entry under its prefix and the pair has completed at least one successful cycle
 > one, so every rule here read their empty `SyncState` as "nothing was ever transferred" and drew
 > `NotSynced` on every row of a folder that had just mirrored down in full. The fix is in the
 > engine, not here — `SyncExecutor.KeepsBaseline` is now unconditional
-> (docs/PLAN-LOCAL-SYNC.md §5.2.1) — and the rules below are correct again as written, for every
+> (docs/archive/PLAN-LOCAL-SYNC.md §5.2.1) — and the rules below are correct again as written, for every
 > direction. The lesson worth keeping: `NotSynced` is an assertion, and an index that cannot tell
 > "no rows because nothing synced" from "no rows because nobody writes any" has no business making
 > it.

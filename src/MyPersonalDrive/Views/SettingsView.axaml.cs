@@ -26,7 +26,7 @@ public partial class SettingsView : UserControl
         }
 
         // async void: the picker goes through the desktop portal, which can fail, and the assignment
-        // below writes settings.json (docs/PLAN-UX-ROUND-4.md Z1).
+        // below writes settings.json (docs/archive/PLAN-UX-ROUND-4.md Z1).
         try
         {
             var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

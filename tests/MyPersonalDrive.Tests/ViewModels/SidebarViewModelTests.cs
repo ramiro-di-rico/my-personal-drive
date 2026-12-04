@@ -14,7 +14,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-6.md C1. The sidebar derives everything from <see cref="MainWindowViewModel"/>
+/// docs/archive/PLAN-UX-ROUND-6.md C1. The sidebar derives everything from <see cref="MainWindowViewModel"/>
 /// and forwards to its commands, so these tests drive the real shell and read the sidebar back.
 /// The provider-switch tests reproduce the P10 Appendix A2 scenario from
 /// <c>ProviderContextSwitcherTests</c> through the sidebar's own entry point.
@@ -337,7 +337,7 @@ public class SidebarViewModelTests : IDisposable
     {
         var h = await BuildAsync();
 
-        // Files whose size no provider reported: nothing was measured (docs/PLAN-UX-ROUND-4.md Y2).
+        // Files whose size no provider reported: nothing was measured (docs/archive/PLAN-UX-ROUND-4.md Y2).
         h.Shell.DisplayItems(new List<DriveItem>
         {
             new("/my-files/Notas.gdoc", "Notas.gdoc", false, null),

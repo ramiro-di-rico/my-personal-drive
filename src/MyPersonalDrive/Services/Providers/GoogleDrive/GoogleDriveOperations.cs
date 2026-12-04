@@ -40,7 +40,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
     /// visited that path yet. Ordinal: Drive paths are case-sensitive (<see cref="GoogleDrivePathSyntax.Comparison"/>).
     /// </summary>
     // Concurrent: a drive-to-drive relay runs batches in parallel against one instance
-    // (docs/PLAN-CLOUD-TRANSFER.md §2.3), and a plain Dictionary written from two threads can corrupt.
+    // (docs/archive/PLAN-CLOUD-TRANSFER.md §2.3), and a plain Dictionary written from two threads can corrupt.
     private readonly ConcurrentDictionary<string, string> _idCache = new(StringComparer.Ordinal) { ["/"] = RootId };
 
     public GoogleDriveOperations(GoogleDriveHttpClient http)
@@ -94,7 +94,7 @@ public sealed class GoogleDriveOperations : IDriveOperations, IStorageUsageSourc
     /// <summary>
     /// Two requests: the file's <c>thumbnailLink</c>, which is short-lived and so is never kept on
     /// the listing, then the image behind it. The link carries the bearer token too — for a file
-    /// that isn't public it is refused without it (docs/PLAN-THUMBNAILS.md Appendix A #2).
+    /// that isn't public it is refused without it (docs/archive/PLAN-THUMBNAILS.md Appendix A #2).
     /// </summary>
     public async Task<byte[]?> GetThumbnailAsync(DriveItem item, CancellationToken cancellationToken = default)
     {

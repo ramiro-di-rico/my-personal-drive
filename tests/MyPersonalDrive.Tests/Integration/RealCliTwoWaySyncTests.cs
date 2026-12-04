@@ -15,12 +15,12 @@ namespace MyPersonalDrive.Tests.Integration;
 /// `create-folder`/`trash` behaving as the executor expects.
 ///
 /// Everything happens inside one throwaway remote folder, and <see cref="Dispose"/> trashes it
-/// (never `delete` — docs/PLAN-LOCAL-SYNC.md §11's safety rule applies to our own test debris too).
+/// (never `delete` — docs/archive/PLAN-LOCAL-SYNC.md §11's safety rule applies to our own test debris too).
 /// </summary>
 /// <remarks>
 /// Both real-CLI test classes share one xUnit collection so they never run concurrently. xUnit
 /// parallelizes across classes by default, and concurrent `proton-drive` processes intermittently
-/// crash on the CLI's own SQLite cache (docs/PLAN-LOCAL-SYNC.md Appendix A #11) — which made these
+/// crash on the CLI's own SQLite cache (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #11) — which made these
 /// tests fail differently on every run until they were serialized.
 /// </remarks>
 [Collection("RealCli")]
@@ -239,7 +239,7 @@ public sealed class RealCliTwoWaySyncTests : IDisposable
     /// A listing issued right after a `trash` still returns the trashed node a good fraction of
     /// the time — measured convergence was ~7s, which is on the same order as the ~3.5s a single
     /// CLI process takes to start, so asserting it immediately was a coin flip (it failed ~2 runs
-    /// in 3). Polls instead of assuming. See docs/PLAN-LOCAL-SYNC.md Appendix A #15.
+    /// in 3). Polls instead of assuming. See docs/archive/PLAN-LOCAL-SYNC.md Appendix A #15.
     /// </summary>
     private async Task<bool> EventuallyGoneFromRemoteAsync(string name, int attempts = 4)
     {

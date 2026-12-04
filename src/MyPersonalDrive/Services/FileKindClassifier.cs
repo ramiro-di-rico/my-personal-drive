@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Services;
 /// <summary>
 /// Maps a node name to a <see cref="FileKind"/>. Pure and static: no I/O, no CLI, no Avalonia — the
 /// listing and the metrics calculator both go through here so a `.webm` is a video in exactly one
-/// place. See docs/PLAN-BROWSER-VIEWS.md V3/M1.
+/// place. See docs/archive/PLAN-BROWSER-VIEWS.md V3/M1.
 /// </summary>
 public static class FileKindClassifier
 {
@@ -147,7 +147,7 @@ public static class FileKindClassifier
 
     /// <summary>
     /// The label shown in the metrics histogram and the type filter chips. A label, not an error
-    /// message — so unlike a provider's own wording it does get localized (docs/PLAN-I18N.md §9).
+    /// message — so unlike a provider's own wording it does get localized (docs/archive/PLAN-I18N.md §9).
     /// </summary>
     public static string DisplayName(FileKind kind) => Localizer.Instance.T(kind switch
     {

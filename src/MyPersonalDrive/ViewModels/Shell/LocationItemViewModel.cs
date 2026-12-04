@@ -4,7 +4,7 @@ namespace MyPersonalDrive.ViewModels.Shell;
 
 /// <summary>
 /// One row under "Locations" in the sidebar: a cloud provider, or "This computer"
-/// (docs/PLAN-UX-ROUND-6.md, C1; decision D9). <see cref="SidebarViewModel"/> owns the rows and
+/// (docs/archive/PLAN-UX-ROUND-6.md, C1; decision D9). <see cref="SidebarViewModel"/> owns the rows and
 /// updates them in place, so keyboard focus survives a refresh.
 /// </summary>
 public sealed class LocationItemViewModel : ObservableObject

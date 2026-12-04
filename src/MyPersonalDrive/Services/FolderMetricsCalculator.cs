@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services;
 /// <summary>
 /// Aggregates a listing into <see cref="FolderMetrics"/>. Pure, in-memory, and free: the children
 /// are already loaded and every field it reads is already on <see cref="DriveItem"/>, so this runs
-/// on every folder load without touching the CLI (docs/PLAN-BROWSER-VIEWS.md M2).
+/// on every folder load without touching the CLI (docs/archive/PLAN-BROWSER-VIEWS.md M2).
 /// </summary>
 public static class FolderMetricsCalculator
 {

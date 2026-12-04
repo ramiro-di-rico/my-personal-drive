@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// One account's answer to "which pair covers this path, and what does it know about it?"
-/// (docs/PLAN-SYNC-VISIBILITY.md §2). Holds a <see cref="SyncStatusIndex"/> per pair, built from
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md §2). Holds a <see cref="SyncStatusIndex"/> per pair, built from
 /// two whole-pair reads — the same two <see cref="SyncExecutor"/> already does on every cycle —
 /// and rebuilt only when something invalidates it.
 ///
@@ -33,7 +33,7 @@ public sealed class SyncStatusService
 
     /// <summary>
     /// Raised after <see cref="InvalidateAsync"/> discards something, so panes can re-ask for the
-    /// rows they are already showing instead of re-listing them (docs/PLAN-SYNC-VISIBILITY.md S6).
+    /// rows they are already showing instead of re-listing them (docs/archive/PLAN-SYNC-VISIBILITY.md S6).
     /// </summary>
     public event EventHandler? Changed;
 
@@ -56,7 +56,7 @@ public sealed class SyncStatusService
 
     /// <summary>
     /// The pair covering a remote path, with that path expressed relative to the pair root — or
-    /// null when no pair covers it. Pairs cannot nest (docs/PLAN-LOCAL-SYNC.md §12 makes that a
+    /// null when no pair covers it. Pairs cannot nest (docs/archive/PLAN-LOCAL-SYNC.md §12 makes that a
     /// hard validation error), so at most one pair can match, which is what lets a cloud row show
     /// a single unambiguous status.
     /// </summary>
@@ -79,7 +79,7 @@ public sealed class SyncStatusService
     /// <summary>
     /// Every pair covering a local path — plural, unlike the remote side: several pairs, even on
     /// different accounts, may be configured against one local folder
-    /// (<see cref="SyncPair.SharesLocalFolder"/>, docs/PLAN-LOCAL-SYNC.md §12). This one only sees
+    /// (<see cref="SyncPair.SharesLocalFolder"/>, docs/archive/PLAN-LOCAL-SYNC.md §12). This one only sees
     /// its own account's share of them.
     /// </summary>
     public async Task<IReadOnlyList<SyncStatusLookup>> LookupLocalAsync(string localPath, CancellationToken ct = default)

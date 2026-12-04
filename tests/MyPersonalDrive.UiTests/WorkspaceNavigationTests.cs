@@ -13,7 +13,7 @@ using Xunit;
 namespace MyPersonalDrive.UiTests;
 
 /// <summary>
-/// The chains the Workspace shell adds between its parts (docs/PLAN-UX-ROUND-6.md, task I2): the sidebar
+/// The chains the Workspace shell adds between its parts (docs/archive/PLAN-UX-ROUND-6.md, task I2): the sidebar
 /// reaching into the explorer and the drawer (decisions D1 and D14), the shortcuts that reach the same
 /// places, the order Tab walks the regions in (pack 04 §6) and the single search box Ctrl+F belongs to.
 /// Each needs two or three views of the shell to work together, which is why a view-model test cannot

@@ -16,7 +16,7 @@ public sealed class SyncPairViewModel : ObservableObject
     private readonly SyncExecutor _executor;
     private readonly SyncStateStore _stateStore;
 
-    /// <summary>Stamps retries and status updates; tests substitute a fake clock (docs/PLAN-UX-ROUND-4.md Z4).</summary>
+    /// <summary>Stamps retries and status updates; tests substitute a fake clock (docs/archive/PLAN-UX-ROUND-4.md Z4).</summary>
     private readonly TimeProvider _timeProvider;
     private readonly Action<SyncPairViewModel> _onRemoved;
     private SyncPair _pair;
@@ -103,7 +103,7 @@ public sealed class SyncPairViewModel : ObservableObject
     /// <summary>
     /// The row's status line. Deferred, like the two explorer panes' — a row saying "Up to date"
     /// sits there for as long as nothing changes, which is exactly the case that must not freeze in
-    /// the old language (docs/PLAN-I18N.md §6.3).
+    /// the old language (docs/archive/PLAN-I18N.md §6.3).
     /// </summary>
     public string StatusText => _statusMessage;
 
@@ -148,7 +148,7 @@ public sealed class SyncPairViewModel : ObservableObject
     public AsyncCommand RetryFailedCommand { get; }
 
     /// <summary>
-    /// Opens the per-action failure list (docs/PLAN-UX-ROUND-2.md §6). Distinct from
+    /// Opens the per-action failure list (docs/archive/PLAN-UX-ROUND-2.md §6). Distinct from
     /// <see cref="RetryFailedCommand"/>, which is still the one-click "retry everything" — this is
     /// the "what actually failed, and why" the row never offered.
     /// </summary>
@@ -223,7 +223,7 @@ public sealed class SyncPairViewModel : ObservableObject
             // FailedCount above already answered that authoritatively from the durable queue.
             // This used to second-guess it by substring-matching LastError for failure wording,
             // which broke the moment the message was reworded — as U4's translation proved
-            // (docs/PLAN-UX-ROUND-2.md §6).
+            // (docs/archive/PLAN-UX-ROUND-2.md §6).
             return _pair.LastStatus == SyncPairStatus.PartialFailure && !HasConflicts;
         }
     }
@@ -417,7 +417,7 @@ public sealed class SyncPairViewModel : ObservableObject
 
     /// <summary>
     /// Shows what actually failed and lets the user decide per action, instead of the blind
-    /// retry-everything the row offered before (docs/PLAN-UX-ROUND-2.md §6). Deliberately the same
+    /// retry-everything the row offered before (docs/archive/PLAN-UX-ROUND-2.md §6). Deliberately the same
     /// shape as <see cref="ResolveConflictsAsync"/>: gather the rows, hand them to the view, apply
     /// only what came back.
     /// </summary>

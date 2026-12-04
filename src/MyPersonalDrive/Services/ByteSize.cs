@@ -10,7 +10,7 @@ namespace MyPersonalDrive.Services;
 /// Formatted with <see cref="Localization.Localizer.Culture"/> — the interface language's culture,
 /// not the machine's. This is presentation: a Spanish interface should say "1,2 GB". It was
 /// invariant until the app grew a language picker, which is exactly the distinction
-/// docs/PLAN-I18N.md §10 is about — machine data stays invariant, what a person reads follows the
+/// docs/archive/PLAN-I18N.md §10 is about — machine data stays invariant, what a person reads follows the
 /// language they chose.
 /// </summary>
 public static class ByteSize

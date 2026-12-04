@@ -10,7 +10,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// object the indexer is on is a *different* object. Raising <c>PropertyChanged("Item[]")</c> on a
 /// long-lived <see cref="Localizer"/> does not move it: the markup renders correctly on load and
 /// then never changes again, which is exactly the bug a live probe caught after L0 declared the
-/// mechanism proven (docs/PLAN-I18N.md §3).
+/// mechanism proven (docs/archive/PLAN-I18N.md §3).
 ///
 /// So <see cref="Localizer.SetLanguage"/> replaces this façade instead of mutating it. The binding
 /// sees a new reference on the first node of the path, re-attaches, and re-reads every key.

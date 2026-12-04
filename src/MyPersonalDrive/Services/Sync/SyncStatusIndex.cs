@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Sync;
 /// <summary>
 /// Answers "what is this file's / this folder's sync status?" for one sync pair, from a snapshot
 /// of that pair's <c>SyncState</c> baseline and <c>SyncQueue</c> rows
-/// (docs/PLAN-SYNC-VISIBILITY.md §1.2).
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md §1.2).
 ///
 /// Pure and immutable: constructed from the snapshot, never touches the database, the disk or the
 /// provider, and answers every query from memory. That is the constraint the whole feature rests
@@ -192,7 +192,7 @@ public sealed class SyncStatusIndex
             return SyncNodeStatus.Unknown;
         }
 
-        // Refines docs/PLAN-SYNC-VISIBILITY.md §1.2, which left this case Unknown: in practice
+        // Refines docs/archive/PLAN-SYNC-VISIBILITY.md §1.2, which left this case Unknown: in practice
         // every collapsed folder in a healthy pair fell into it, so the pane was a field of
         // question marks that told the user nothing. A cycle that only partly succeeded cannot
         // make the claim.

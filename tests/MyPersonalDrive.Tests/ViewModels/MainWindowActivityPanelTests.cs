@@ -9,7 +9,7 @@ using Xunit;
 
 namespace MyPersonalDrive.Tests.ViewModels;
 
-/// <summary>Task 4 (docs/INTERFACE_IMPROVEMENT_PLAN.md): the CLI activity panel's persisted collapse state, log filter, and search.</summary>
+/// <summary>Task 4 (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md): the CLI activity panel's persisted collapse state, log filter, and search.</summary>
 [Collection(AppDataCollection.Name)]
 public class MainWindowActivityPanelTests : IDisposable
 {
@@ -56,7 +56,7 @@ public class MainWindowActivityPanelTests : IDisposable
     public async Task ConsoleVisibility_TogglesAndPersists_AndRestoresOnNextLaunch()
     {
         var sut = Build();
-        // A new install starts with the drawer closed (docs/PLAN-UX-ROUND-6.md D14): open it first,
+        // A new install starts with the drawer closed (docs/archive/PLAN-UX-ROUND-6.md D14): open it first,
         // so the rest still collapses an open console and checks it persists.
         Assert.False(sut.Console.IsCommandConsoleVisible);
         await sut.Console.ToggleCommandConsoleCommand.ExecuteAsync();

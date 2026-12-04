@@ -21,7 +21,7 @@ error text lives in `CliErrorClassifier`, one place per provider, and is never r
 
 ### II. Never invent remote behavior
 
-What a provider actually returns is recorded in `docs/PLAN-LOCAL-SYNC.md` Appendix A, captured from
+What a provider actually returns is recorded in `docs/archive/PLAN-LOCAL-SYNC.md` Appendix A, captured from
 a real account. A plan that depends on behavior not recorded there must capture it first (the
 `debug-cli` skill) and add the finding.
 
@@ -49,7 +49,7 @@ kills the process, so `AsyncCommand` always gets an `onError`. Anything time-bas
 ### V. The sync engine is guilty until proven innocent
 
 `Services/Sync/` does not fail loudly — a wrong decision there deletes a file or loops forever.
-A change to it identifies the governing row of `docs/PLAN-LOCAL-SYNC.md` §5.2 first, updates that
+A change to it identifies the governing row of `docs/archive/PLAN-LOCAL-SYNC.md` §5.2 first, updates that
 document in the same change if behavior diverges, and keeps the reconciler pure: maps in, `SyncPlan`
 out, no IO and no clock reads.
 

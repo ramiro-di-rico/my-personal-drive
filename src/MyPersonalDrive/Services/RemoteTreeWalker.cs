@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Services;
 /// <c>Services.Sync.RemoteScanner</c> so the sync engine and the folder-metrics scanner share one
 /// implementation — and, more importantly, one set of reasons for how it is shaped.
 ///
-/// <b>Why BFS at all.</b> The CLI has no recursive listing (docs/PLAN-LOCAL-SYNC.md Appendix A #4),
+/// <b>Why BFS at all.</b> The CLI has no recursive listing (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #4),
 /// so a subtree costs one process launch per folder. Processing a whole depth level ("wave") at a
 /// time bounds the concurrency and, for the sync engine, happens to produce the
 /// shallowest-folders-first ordering its folder creation needs.

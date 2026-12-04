@@ -10,7 +10,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// The compact strip (docs/PLAN-COMPACT-VIEW.md). Resizing, pinning and placing the window is the
+/// The compact strip (docs/archive/PLAN-COMPACT-VIEW.md). Resizing, pinning and placing the window is the
 /// view's half and needs a visual tree; what belongs here is the half the view model owns — the
 /// mode itself, the geometry it hands back to the view, and the fact that all three survive a
 /// restart, which is the whole point of the feature for anyone who parks the app as a strip.

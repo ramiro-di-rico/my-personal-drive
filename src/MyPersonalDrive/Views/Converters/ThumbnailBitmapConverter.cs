@@ -8,7 +8,7 @@ namespace MyPersonalDrive.Views.Converters;
 /// <summary>
 /// Decodes a gallery thumbnail at the size the tile draws it. Not <see cref="BytesToBitmapConverter"/>:
 /// that one decodes at full resolution for the viewer, and a backend's "large" thumbnail can still
-/// be 800 px a side — dozens of those on screen add up for no visible gain (docs/PLAN-THUMBNAILS.md §3).
+/// be 800 px a side — dozens of those on screen add up for no visible gain (docs/archive/PLAN-THUMBNAILS.md §3).
 /// </summary>
 public sealed class ThumbnailBitmapConverter : IValueConverter
 {

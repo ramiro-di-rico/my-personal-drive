@@ -13,7 +13,7 @@ using MyPersonalDrive.Tests;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M3/M4/M5 as the user meets them. The scan takes minutes, so the
+/// docs/archive/PLAN-BROWSER-VIEWS.md M3/M4/M5 as the user meets them. The scan takes minutes, so the
 /// behaviors worth pinning are about what happens around that: the command is unavailable without a
 /// scanner, a completed scan is persisted and a cancelled one is not, and a result that arrives
 /// after the user has navigated elsewhere does not overwrite the panel for the folder they are

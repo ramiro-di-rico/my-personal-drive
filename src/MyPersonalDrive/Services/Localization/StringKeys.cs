@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services.Localization;
 /// the two sets are exactly equal, so a key cannot be added to one and forgotten in the other.
 ///
 /// Grouped by surface, not by control type, following the naming convention in
-/// docs/PLAN-I18N.md §8. Keys are stable identifiers: renaming one is a change to every locale
+/// docs/archive/PLAN-I18N.md §8. Keys are stable identifiers: renaming one is a change to every locale
 /// file at once. A constant marked "plural prefix" names <c>&lt;key&gt;.one</c>/<c>.other</c>
 /// together and must be resolved through <see cref="Localizer.Plural"/>, never <see cref="Localizer.T"/>.
 /// </summary>
@@ -54,7 +54,7 @@ public static class StringKeys
         public const string SettingsTooltip = "header.settings.tooltip";
     }
 
-    /// <summary>The compact strip the window collapses to (docs/PLAN-COMPACT-VIEW.md).</summary>
+    /// <summary>The compact strip the window collapses to (docs/archive/PLAN-COMPACT-VIEW.md).</summary>
     public static class Compact
     {
         public const string ExitTooltip = "compact.exit.tooltip";
@@ -181,7 +181,7 @@ public static class StringKeys
         public const string StatusSyncUnavailable = "local.status.syncunavailable";
     }
 
-    /// <summary>Every StatusMessage sentence. Stored as a LocalizedText, so these follow a language change (docs/PLAN-I18N.md §6.3).</summary>
+    /// <summary>Every StatusMessage sentence. Stored as a LocalizedText, so these follow a language change (docs/archive/PLAN-I18N.md §6.3).</summary>
     public static class Status
     {
         public const string CopyToDriveKeptInSync = "status.copytodrive.keptinsync";
@@ -312,7 +312,7 @@ public static class StringKeys
         public const string ViewerUnsupported = "status.viewer.unsupported";
     }
 
-    /// <summary>The header connection badge: its state word and the sentence behind it (docs/PLAN-UX-ROUND-2.md §2).</summary>
+    /// <summary>The header connection badge: its state word and the sentence behind it (docs/archive/PLAN-UX-ROUND-2.md §2).</summary>
     public static class Connection
     {
         public const string DescConnected = "connection.desc.connected";
@@ -330,7 +330,7 @@ public static class StringKeys
         public const string StateSyncing = "connection.state.syncing";
     }
 
-    /// <summary>The header quota gauge and its tooltip (docs/PLAN-UX-ROUND-2.md §3).</summary>
+    /// <summary>The header quota gauge and its tooltip (docs/archive/PLAN-UX-ROUND-2.md §3).</summary>
     public static class Quota
     {
         public const string TooltipExact = "quota.tooltip.exact";
@@ -600,7 +600,7 @@ public static class StringKeys
         public const string ThemeSystem = "settings.theme.system";
     }
 
-    /// <summary>The drag-and-drop overlays (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5).</summary>
+    /// <summary>The drag-and-drop overlays (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5).</summary>
     public static class Drop
     {
         public const string CurrentFolder = "drop.currentfolder";
@@ -757,7 +757,7 @@ public static class StringKeys
         public const string UpToDate = "cliupdate.uptodate";
     }
 
-    /// <summary>The framing sentences around a provider error. The provider's own message stays verbatim inside them (docs/PLAN-I18N.md §9).</summary>
+    /// <summary>The framing sentences around a provider error. The provider's own message stays verbatim inside them (docs/archive/PLAN-I18N.md §9).</summary>
     /// <summary>Strings for the PDF merge action and its dialog, shared by both explorers.</summary>
     public static class PdfMerge
     {
@@ -858,7 +858,7 @@ public static class StringKeys
         public const string RelayDestinationDiffers = "error.relay.destinationdiffers";
     }
 
-    /// <summary>Why a sync pair was refused. The validator names the reason; these word it (docs/PLAN-I18N.md §9).</summary>
+    /// <summary>Why a sync pair was refused. The validator names the reason; these word it (docs/archive/PLAN-I18N.md §9).</summary>
     public static class Issue
     {
         public const string FreeSpace = "issue.freespace";
@@ -893,7 +893,7 @@ public static class StringKeys
 
     /// <summary>
     /// The per-row sync badge's label and tooltip, one pair of keys per
-    /// <c>Models.SyncNodeStatus</c> (docs/PLAN-SYNC-VISIBILITY.md S3). The label is also the
+    /// <c>Models.SyncNodeStatus</c> (docs/archive/PLAN-SYNC-VISIBILITY.md S3). The label is also the
     /// badge's accessible name: for a screen reader it is the only carrier of what the glyph says.
     /// </summary>
     public static class SyncStatus

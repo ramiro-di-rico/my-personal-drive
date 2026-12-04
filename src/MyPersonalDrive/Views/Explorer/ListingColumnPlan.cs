@@ -11,7 +11,7 @@ internal enum HiddenColumns
 }
 
 /// <summary>
-/// Which columns of a listing fit at a given width (docs/PLAN-UX-ROUND-6.md C3b, decision D21).
+/// Which columns of a listing fit at a given width (docs/archive/PLAN-UX-ROUND-6.md C3b, decision D21).
 /// Pure arithmetic, no controls, so it is unit-tested on its own; <see cref="ListingColumns"/> is
 /// what feeds it a width and applies the answer to the header and the rows.
 ///

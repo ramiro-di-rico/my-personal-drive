@@ -11,7 +11,7 @@ public sealed record ProviderDescriptor(
     /// What the header dropdown shows under the provider's name. Reaches the string table directly
     /// rather than going through a view model: this record *is* what the picker binds to, and
     /// wrapping it in one more view model to localize two words would be worse. It is presentation,
-    /// not the error text §9 of docs/PLAN-I18N.md keeps untranslated.
+    /// not the error text §9 of docs/archive/PLAN-I18N.md keeps untranslated.
     /// </summary>
     public string AccountSummary => string.IsNullOrWhiteSpace(AccountIdentity)
         ? Localization.Localizer.Instance.T(IsAuthenticated

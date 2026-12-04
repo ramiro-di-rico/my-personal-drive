@@ -1,5 +1,8 @@
 # Technical Plan — UX Round 2
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Second round of user-experience work, driven by a review of the running app (three screenshots
 > of the Explorer, the Settings view, and the sync pair list, 2026-09-05) checked against the
 > source. Round 1 was [INTERFACE_IMPROVEMENT_PLAN.md](INTERFACE_IMPROVEMENT_PLAN.md) — the
@@ -7,9 +10,9 @@
 > have all shipped. This document covers what that round *created* or left unfinished, now that
 > the interface exists and can be used against real accounts.
 >
-> Companion to [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) (whose P10 live-verification
+> Companion to [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) (whose P10 live-verification
 > session surfaced two of the items below) and
-> [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md#7-mapping-to-plan-local-syncmd).
+> [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md#7-mapping-to-plan-local-syncmd).
 >
 > Implementation branch: `feature/ux-round-2`, branched from `feature/google-drive-provider`.
 >
@@ -142,7 +145,7 @@ user-visible string in `MainWindow.axaml`, so it conflicts with every other item
   they need and no more.
 - Real quota APIs. U3 fixes the *display* of an unknown value; actually asking each provider for
   its true used/total bytes is provider work and belongs in
-  [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md). See §3.
+  [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md). See §3.
 - Per-item sync-state badges on explorer rows (round-1 §2.2, never built). Still wanted, still
   not this round.
 
@@ -228,7 +231,7 @@ that string is a constant, not a fact about the account.
 
 **Out of scope here:** fetching real quota from each provider's API. That is provider work
 (Proton CLI, Graph `/me/drive`, Drive `about.get`) and belongs in
-[PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md). U3 only stops the UI from lying while that
+[PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md). U3 only stops the UI from lying while that
 number is unavailable.
 
 ## 4. U4 — Single UI language
@@ -364,7 +367,7 @@ provider.
 Conexión tab. This is a binding change, not new state.
 
 > **Doc discrepancy — checked, and this document was the one that was wrong.**
-> An earlier draft of §8 claimed [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) §P10 was
+> An earlier draft of §8 claimed [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) §P10 was
 > mistaken about `IsGoogleDriveAuthenticated` existing. It is not: the flag lives on
 > **`Services/AppSettings.cs:70`**, alongside `IsProviderAuthenticated`/`SetProviderAuthenticated`
 > (`:153`, `:164`), and `GoogleDriveAccountLabel` is a real `MainWindowViewModel` property
@@ -434,7 +437,7 @@ Three of the four call sites already re-raised `SelectedProviderIndex` afterward
 path did not**, which is exactly why it only reproduced after authenticating. The raise moved
 inside `RefreshAvailableProviders` itself, so no call site can forget it again.
 
-This is the same family as [PLAN-CLOUD-PROVIDERS.md](PLAN-CLOUD-PROVIDERS.md) P10 Appendix A2 #4,
+This is the same family as [PLAN-CLOUD-PROVIDERS.md](../PLAN-CLOUD-PROVIDERS.md) P10 Appendix A2 #4,
 which took four iterations to diagnose. The general shape worth remembering: **a stable collection
 updated in place still perturbs a selection control**, and keeping the view model correct is not
 the same as keeping the control in sync with it.

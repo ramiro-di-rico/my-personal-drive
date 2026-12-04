@@ -69,7 +69,7 @@ public sealed class LargestItemViewModel
 }
 
 /// <summary>
-/// The metrics section of the side panel (docs/PLAN-BROWSER-VIEWS.md M5). Shallow metrics only for
+/// The metrics section of the side panel (docs/archive/PLAN-BROWSER-VIEWS.md M5). Shallow metrics only for
 /// now — recomputed from the listing on every folder load, at no CLI cost. Deep (recursive) metrics
 /// are M3/M4 and are not wired up yet, which is why <see cref="ScopeNote"/> always says the total
 /// covers this folder's own files.
@@ -233,7 +233,7 @@ public sealed class FolderMetricsViewModel : ObservableObject
     /// <summary>
     /// The last metrics rendered, so a language change can re-derive every label from them. Every
     /// string here is computed from this one value, so re-running Update is both the smallest fix
-    /// and the one that cannot miss a label (docs/PLAN-UX-ROUND-4.md Y7).
+    /// and the one that cannot miss a label (docs/archive/PLAN-UX-ROUND-4.md Y7).
     /// </summary>
     private FolderMetrics? _lastMetrics;
 

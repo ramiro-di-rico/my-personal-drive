@@ -9,7 +9,7 @@ using Avalonia.Media;
 namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
-/// The Option B dialog material, once (docs/PLAN-UX-ROUND-6.md C8, 03-COMPONENTS §3.1–3.5): pad 20,
+/// The Option B dialog material, once (docs/archive/PLAN-UX-ROUND-6.md C8, 03-COMPONENTS §3.1–3.5): pad 20,
 /// a title in the <c>title</c> class, body text in the type-scale classes, fields as
 /// <c>TextBox.field</c>, and a button row that is right-aligned with the primary last. The dialogs
 /// are built in code, so every colour here is a resource lookup, never a literal, and every style

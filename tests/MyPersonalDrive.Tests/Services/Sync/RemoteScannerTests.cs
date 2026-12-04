@@ -283,7 +283,7 @@ public class RemoteScannerTests
     {
         // Same shape as the real capture in ProtonDriveServiceListingTests.RealProtonSheetEntry:
         // a bare activeRevision with no claimedSize, claimedModificationTime or sha1
-        // (docs/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, it reached the reconciler as a file
+        // (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #17). Unflagged, it reached the reconciler as a file
         // and every run failed on the download the CLI silently skipped.
         const string sheet = """
             {

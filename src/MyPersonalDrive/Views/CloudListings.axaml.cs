@@ -28,13 +28,13 @@ public partial class CloudListings : UserControl
         // on the row Button itself would give: ButtonBase marks these events Handled as part of
         // its own click tracking (RoutingStrategies.Bubble), so a same-strategy handler attached
         // on the Button never saw them at all — drag-and-drop never started, full stop. Attaching
-        // at the ListBox with Tunnel runs this before that happens (docs/INTERFACE_IMPROVEMENT_PLAN.md
+        // at the ListBox with Tunnel runs this before that happens (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md
         // Task 5). The list rows are plain panels now and select on Tap through RowTap (RowGestures.cs); the
         // tiles still wrap a Button, so the Tunnel registration stays correct for all of them.
         ListModeListing.AddHandler(InputElement.PointerPressedEvent, OnCloudRowPointerPressed, RoutingStrategies.Tunnel);
         ListModeListing.AddHandler(InputElement.PointerMovedEvent, _rowDrag.OnPointerMoved, RoutingStrategies.Tunnel);
 
-        // The tile modes get exactly the same gestures as list mode (docs/PLAN-UX-ROUND-3.md X2).
+        // The tile modes get exactly the same gestures as list mode (docs/archive/PLAN-UX-ROUND-3.md X2).
         // They had none: an ItemsRepeater has no selection or keyboard model of its own, and the
         // three handlers above were attached to the ListBox by name, so switching view mode
         // silently dropped multi-select, drag-and-drop and any way to select a tile without
@@ -60,7 +60,7 @@ public partial class CloudListings : UserControl
     }
 
     /// <summary>
-    /// A gallery tile came on screen: ask for its thumbnail (docs/PLAN-THUMBNAILS.md §1). Here
+    /// A gallery tile came on screen: ask for its thumbnail (docs/archive/PLAN-THUMBNAILS.md §1). Here
     /// because only the repeater knows which tiles are realized; whether to fetch is the view
     /// model's call.
     /// </summary>
@@ -106,7 +106,7 @@ public partial class CloudListings : UserControl
     private void OnListingKeyDown(object? sender, Avalonia.Input.KeyEventArgs e)
     {
         // Ctrl/Cmd+A moved to OnWindowKeyDown, so that it also reaches the two tile modes
-        // (docs/PLAN-UX-ROUND-3.md X5). This handler keeps what genuinely needs the list: which
+        // (docs/archive/PLAN-UX-ROUND-3.md X5). This handler keeps what genuinely needs the list: which
         // row the ListBox has focused.
 
         if (e.Key is not (Avalonia.Input.Key.Enter or Avalonia.Input.Key.Space))
@@ -128,7 +128,7 @@ public partial class CloudListings : UserControl
     private readonly DropHighlight _dropHighlight = new();
 
     /// <summary>
-    /// The three-part drop-target affordance (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4):
+    /// The three-part drop-target affordance (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4):
     /// the pane's own border/background highlight, the specific folder row's highlight when the
     /// drop would land inside it rather than the pane's current path, and the "+ Subir a X" badge.
     /// Purely visual — no VM call, nothing here decides where the drop actually goes; that's
@@ -181,7 +181,7 @@ public partial class CloudListings : UserControl
         var targetPath = ResolveCloudDropTargetPath(e, viewModel);
 
         // async void: an exception escaping here ends the process, and an upload can fail for a
-        // dozen ordinary reasons (docs/PLAN-UX-ROUND-4.md Z1).
+        // dozen ordinary reasons (docs/archive/PLAN-UX-ROUND-4.md Z1).
         try
         {
             await viewModel.HandleLocalFilesDroppedAsync(localPaths, targetPath);
@@ -212,7 +212,7 @@ public partial class CloudListings : UserControl
             return;
         }
 
-        // Ctrl/Shift+Click (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2) — see the matching comment on
+        // Ctrl/Shift+Click (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2) — see the matching comment on
         // OnLocalRowPointerPressed.
         if (DataContext is MainWindowViewModel viewModel && HandleMultiSelectGesture(e, () => viewModel.ToggleSelection(node), () => viewModel.SelectRange(node)))
         {
@@ -224,7 +224,7 @@ public partial class CloudListings : UserControl
 
     /// <summary>
     /// Both files and folders can be dragged — `filesystem download` is recursive for folders
-    /// (verified in docs/PLAN-LOCAL-SYNC.md), unlike the row's own manual `DownloadCommand`, which
+    /// (verified in docs/archive/PLAN-LOCAL-SYNC.md), unlike the row's own manual `DownloadCommand`, which
     /// is folder-restricted for an unrelated, app-level reason (docs/ARCHITECTURE.md §9 item 11).
     /// </summary>
     private static DataTransfer CreateTransfer(DriveNodeViewModel node)

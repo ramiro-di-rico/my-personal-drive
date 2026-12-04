@@ -5,7 +5,7 @@
              x:Class="MyPersonalDrive.Views.SyncPanelView"
              x:DataType="syncVm:SyncPanelViewModel">
 
-  <!-- The Sync page of the Workspace shell (docs/PLAN-UX-ROUND-6.md, task C9; pack 03 section 3.6):
+  <!-- The Sync page of the Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, task C9; pack 03 section 3.6):
        a page header, the automatic-sync banner, the provider chips and the pairs as one bordered
        table. Every control the old card layout had is still here, bound to the same commands; the
        ViewModels are untouched.
@@ -48,7 +48,7 @@
     <ScrollViewer Grid.Row="1">
       <StackPanel Margin="20,0,20,20" Spacing="14">
 
-        <!-- U7 (docs/PLAN-UX-ROUND-2.md section 7) still holds: this row changes what the app DOES
+        <!-- U7 (docs/archive/PLAN-UX-ROUND-2.md section 7) still holds: this row changes what the app DOES
              (one switch per account), the chips below change what you SEE, and they are labelled
              and shaped differently. Hidden until an account is signed in. -->
         <Border Background="{DynamicResource SubtleBrush}"
@@ -337,7 +337,7 @@
                       <!-- The failure review, as an inset panel under its pair. The detail view comes
                            first and the blind retry-all second, deliberately: the row used to offer
                            only the second, so the user was asked to retry without ever being told what
-                           failed (docs/PLAN-UX-ROUND-2.md section 6). The per-action decisions are
+                           failed (docs/archive/PLAN-UX-ROUND-2.md section 6). The per-action decisions are
                            still made in the failures dialog, which the first button opens. -->
                       <Border Background="{DynamicResource SubtleBrush}"
                               BorderBrush="{DynamicResource LineBrush}"
@@ -366,7 +366,7 @@
 
         <!-- Only with no pairs at all. This prompt used to be the panel's initial StatusMessage, so it
              sat underneath three configured pairs telling the user to add their first one
-             (docs/PLAN-UX-ROUND-2.md section 13). -->
+             (docs/archive/PLAN-UX-ROUND-2.md section 13). -->
         <Border BorderBrush="{DynamicResource LineBrush}"
                 BorderThickness="1"
                 CornerRadius="{DynamicResource RadiusLarge}"
@@ -399,7 +399,7 @@
           </StackPanel>
         </Border>
 
-        <!-- Drive to drive (docs/PLAN-CLOUD-TRANSFER.md T3c): pairs between two cloud accounts, made
+        <!-- Drive to drive (docs/archive/PLAN-CLOUD-TRANSFER.md T3c): pairs between two cloud accounts, made
              from "Copy to another drive" with "Keep in sync". Absent until there is one, and absent
              altogether when the app was built without a relay (RelayPairs null). -->
         <StackPanel Spacing="8"

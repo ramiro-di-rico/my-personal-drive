@@ -7,7 +7,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.ViewModels.Shell;
 
 /// <summary>
-/// The left sidebar's state (docs/PLAN-UX-ROUND-6.md, C1): which view is active, the locations
+/// The left sidebar's state (docs/archive/PLAN-UX-ROUND-6.md, C1): which view is active, the locations
 /// (every provider plus this computer), the failing-pair and transfer counts, the active
 /// location's storage, and the footer toggles. It owns nothing the shell does not already know: it
 /// reads <see cref="MainWindowViewModel"/> and forwards to its commands, so every behaviour that
@@ -99,7 +99,7 @@ public sealed class SidebarViewModel : ObservableObject
 
     /// <summary>
     /// The active location's usage, or empty when there is nothing measured to say
-    /// (docs/PLAN-UX-ROUND-4.md Y2: never show a figure nobody measured).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y2: never show a figure nobody measured).
     /// </summary>
     public string StorageLabel
     {

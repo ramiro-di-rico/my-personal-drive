@@ -6,7 +6,7 @@ namespace MyPersonalDrive.Views;
 
 /// <summary>
 /// The shell. The views it hosts are UserControls of their own; what stays here is what only a
-/// window can do — the compact strip's size, position and always-on-top (docs/PLAN-COMPACT-VIEW.md),
+/// window can do — the compact strip's size, position and always-on-top (docs/archive/PLAN-COMPACT-VIEW.md),
 /// the dialogs the view models ask for (<see cref="MainWindowDialogs"/>), the window-level key
 /// handler and starting the view model once the window is open.
 /// </summary>
@@ -27,7 +27,7 @@ public partial class MainWindow : Window
         _fullMinHeight = MinHeight;
         Closing += OnClosingRememberCompactPosition;
 
-        // Everything else on the keyboard (docs/PLAN-UX-ROUND-3.md X5). Bubble at the window, not
+        // Everything else on the keyboard (docs/archive/PLAN-UX-ROUND-3.md X5). Bubble at the window, not
         // KeyBindings and not a per-control handler: a focused TextBox marks Ctrl+A, Delete and F2
         // as handled while it is doing its own editing, so a bubble-phase handler is guarded
         // against stealing them for free — which is exactly the concern that kept Ctrl+A scoped to
@@ -80,7 +80,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Resizes, pins and places the window for the compact strip, or puts it back
-    /// (docs/PLAN-COMPACT-VIEW.md). Not business logic living in code-behind: `MinWidth`,
+    /// (docs/archive/PLAN-COMPACT-VIEW.md). Not business logic living in code-behind: `MinWidth`,
     /// `SizeToContent`, `Topmost` and `Position` are window properties with no view-model
     /// equivalent, and the view model deliberately owns none of them.
     ///
@@ -180,7 +180,7 @@ public partial class MainWindow : Window
 
             // Something has to be focused for arrow keys and Enter to do anything, and nothing was:
             // the app opened with focus nowhere, so the keyboard did not work until the user had
-            // clicked a row first (docs/PLAN-UX-ROUND-3.md X5). Only in list mode — an
+            // clicked a row first (docs/archive/PLAN-UX-ROUND-3.md X5). Only in list mode — an
             // ItemsRepeater takes no focus, and the window-level shortcuts default to the cloud
             // pane anyway, so the tile modes lose nothing by starting unfocused.
             if (viewModel.IsListView)

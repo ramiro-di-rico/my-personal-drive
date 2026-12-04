@@ -74,7 +74,7 @@ the entry appears in the launcher and the icon resolves.
 ## 6. Docs and tag
 
 - Update `README.md` if features or requirements changed.
-- Update the status checkboxes in `docs/PLAN-TECH-DEBT.md` / `docs/PLAN-LOCAL-SYNC.md` for
+- Update the status checkboxes in `docs/PLAN-TECH-DEBT.md` / `docs/archive/PLAN-LOCAL-SYNC.md` for
   anything this release completes.
 - Update the commit reference in the `docs/ARCHITECTURE.md` header.
 - Write release notes: what changed, what was verified, what was **not** verified (integration

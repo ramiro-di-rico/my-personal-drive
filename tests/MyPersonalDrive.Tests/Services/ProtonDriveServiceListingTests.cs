@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Tests.Services;
 /// <summary>
 /// Covers docs/PLAN-TECH-DEBT.md B2.1 (empty-vs-unparseable) and B2.3/B2.4 (typed ModifiedAt,
 /// real field names instead of guessed aliases). Fixtures below use the actual JSON shape
-/// verified against cli-drive@0.4.2 in docs/PLAN-LOCAL-SYNC.md Appendix A, not invented shapes.
+/// verified against cli-drive@0.4.2 in docs/archive/PLAN-LOCAL-SYNC.md Appendix A, not invented shapes.
 /// </summary>
 public class ProtonDriveServiceListingTests
 {
@@ -92,7 +92,7 @@ public class ProtonDriveServiceListingTests
     /// A Proton Sheet, from `filesystem list --json /my-files` on 2026-12-01 (cli-drive@0.9.0),
     /// with the name and uids scrubbed and the fields the parser does not read trimmed. The
     /// `activeRevision` is bare and has no claimedSize, claimedModificationTime or sha1; the CLI's
-    /// `download` skips such a node and exits 0 (docs/PLAN-LOCAL-SYNC.md Appendix A #17).
+    /// `download` skips such a node and exits 0 (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #17).
     /// </summary>
     private const string RealProtonSheetEntry = """
         {

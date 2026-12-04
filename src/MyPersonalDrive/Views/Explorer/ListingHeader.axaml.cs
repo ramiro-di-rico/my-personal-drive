@@ -11,7 +11,7 @@ using MyPersonalDrive.ViewModels.Local;
 namespace MyPersonalDrive.Views.Explorer;
 
 /// <summary>
-/// The sortable column header row above a listing (docs/PLAN-UX-ROUND-6.md, C3). The column
+/// The sortable column header row above a listing (docs/archive/PLAN-UX-ROUND-6.md, C3). The column
 /// contract, and what the host pane has to do, is the comment at the top of
 /// <c>ListingHeader.axaml</c>.
 ///

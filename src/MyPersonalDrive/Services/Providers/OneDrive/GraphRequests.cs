@@ -59,7 +59,7 @@ public sealed class GraphUploadSessionItem
     /// Written first on purpose. OData wants an instance annotation before the properties it sits
     /// with, and `createUploadSession` enforces it: with `name` ahead of this, a personal OneDrive
     /// answers 400 `invalidRequest`, so no file over 4 MiB could be uploaded (verified live
-    /// 2026-12-01, docs/PLAN-CLOUD-TRANSFER.md A5). `POST …/children` accepts either order.
+    /// 2026-12-01, docs/archive/PLAN-CLOUD-TRANSFER.md A5). `POST …/children` accepts either order.
     /// </summary>
     [JsonPropertyOrder(-1)]
     [JsonPropertyName("@microsoft.graph.conflictBehavior")]

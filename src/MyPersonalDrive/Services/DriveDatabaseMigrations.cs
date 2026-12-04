@@ -25,7 +25,7 @@ public static class DriveDatabaseMigrations
             CREATE INDEX IF NOT EXISTS idx_ParentPath ON DriveItems(ParentPath);
             """),
 
-        // Adds the CLI's stable node uid and content hash (see docs/PLAN-LOCAL-SYNC.md
+        // Adds the CLI's stable node uid and content hash (see docs/archive/PLAN-LOCAL-SYNC.md
         // Appendix A #3/#14), needed by the sync reconciler to correlate nodes across renames
         // and to detect content changes without relying on mtime tolerance.
         new SqliteMigration(2, """
@@ -33,7 +33,7 @@ public static class DriveDatabaseMigrations
             ALTER TABLE DriveItems ADD COLUMN ContentHash TEXT;
             """),
 
-        // Sync tables from docs/PLAN-LOCAL-SYNC.md §3.1.
+        // Sync tables from docs/archive/PLAN-LOCAL-SYNC.md §3.1.
         new SqliteMigration(3, """
             CREATE TABLE SyncPairs (
                 Id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -104,7 +104,7 @@ public static class DriveDatabaseMigrations
             );
             """),
 
-        // Recursive folder metrics from docs/PLAN-BROWSER-VIEWS.md M4. Only *deep, complete*
+        // Recursive folder metrics from docs/archive/PLAN-BROWSER-VIEWS.md M4. Only *deep, complete*
         // results are stored: shallow ones are recomputed for free on every folder load, so
         // persisting them would just be a second source of truth to keep from going stale.
         // A row costs the user minutes of scanning, which is why it survives a restart rather
@@ -237,7 +237,7 @@ public static class DriveDatabaseMigrations
             ALTER TABLE SyncPairs ADD COLUMN MirrorDeletes INTEGER NOT NULL DEFAULT 1;
             """),
         // Marks a pair whose local folder another pair — usually on another account, i.e. another
-        // provider — is also configured against (docs/PLAN-LOCAL-SYNC.md §12). Maintained by
+        // provider — is also configured against (docs/archive/PLAN-LOCAL-SYNC.md §12). Maintained by
         // ViewModels.Sync.SyncPanelViewModel as pairs come and go, because a shared folder is
         // shared across accounts and Services.Sync.SyncExecutor only ever sees one account's store.
         // Defaults to 0, so every existing pair keeps behaving exactly as it did: the flag is what
@@ -246,7 +246,7 @@ public static class DriveDatabaseMigrations
         new SqliteMigration(8, """
             ALTER TABLE SyncPairs ADD COLUMN SharesLocalFolder INTEGER NOT NULL DEFAULT 0;
             """),
-        // The per-row sync badges (docs/PLAN-SYNC-VISIBILITY.md S2) read the queue by relative
+        // The per-row sync badges (docs/archive/PLAN-SYNC-VISIBILITY.md S2) read the queue by relative
         // path, for every unfinished row of a pair at once. idx_SyncQueue_Pending leads with
         // (PairId, State) and can't serve that without a scan of the pair's rows; this one can.
         // Index only — the feature needs no new column, because everything it shows is already
@@ -265,7 +265,7 @@ public static class DriveDatabaseMigrations
                 FetchedAt  TEXT NOT NULL
             );
             """),
-        // Drive-to-drive pairs (docs/PLAN-CLOUD-TRANSFER.md T3). Their own tables, not rows in
+        // Drive-to-drive pairs (docs/archive/PLAN-CLOUD-TRANSFER.md T3). Their own tables, not rows in
         // SyncPairs/SyncState: a pair spans two accounts and has no local side, and SyncState's
         // columns are named for one. RelayState keeps one fingerprint per side, since the two
         // providers hash with different algorithms and are only ever compared to themselves.

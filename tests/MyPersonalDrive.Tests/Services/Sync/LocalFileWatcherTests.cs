@@ -85,7 +85,7 @@ public class LocalFileWatcherTests : IDisposable
     [Fact]
     public async Task TheEnginesOwnWrite_NeverComesBackAsAChange()
     {
-        // docs/PLAN-LOCAL-SYNC.md §14's high-impact risk and §9's "classic bug for this feature":
+        // docs/archive/PLAN-LOCAL-SYNC.md §14's high-impact risk and §9's "classic bug for this feature":
         // if a download registers as a local change, it syncs, which writes, which syncs, forever.
         var clock = new FakeTimeProvider(T0);
         var suppressor = new SyncEchoSuppressor(clock);

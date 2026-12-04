@@ -4,7 +4,7 @@ using MyPersonalDrive.Services.Sync;
 namespace MyPersonalDrive.Services.Transfer;
 
 /// <summary>
-/// Where a relayed file waits between its download and its upload (docs/PLAN-CLOUD-TRANSFER.md
+/// Where a relayed file waits between its download and its upload (docs/archive/PLAN-CLOUD-TRANSFER.md
 /// §2.4). Under the app's own folder, not <c>/tmp</c>, which is often RAM-backed tmpfs. Every batch
 /// gets a folder of its own, so two batches never collide on a name, and the folder is deleted as
 /// soon as the batch is done.

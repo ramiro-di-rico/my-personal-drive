@@ -7,7 +7,7 @@ namespace MyPersonalDrive.ViewModels;
 /// <summary>
 /// Turns the typed reasons <c>Services/</c> produces into sentences. The one place that knows how
 /// a refusal or a failure is worded, which is what lets the services stay language-free
-/// (docs/PLAN-I18N.md §9).
+/// (docs/archive/PLAN-I18N.md §9).
 /// </summary>
 public static class SyncIssuePresenter
 {
@@ -33,7 +33,7 @@ public static class SyncIssuePresenter
 /// The sentence the interface leads with for a failed remote operation, chosen from the typed
 /// <see cref="DriveErrorKind"/>. The provider's own message is *not* replaced by this — it is shown
 /// after it, verbatim, because that sentence is the provider's and is often the only thing that
-/// says whether the problem is the user's or ours (docs/PLAN-I18N.md §9).
+/// says whether the problem is the user's or ours (docs/archive/PLAN-I18N.md §9).
 /// </summary>
 public static class DriveErrorPresenter
 {

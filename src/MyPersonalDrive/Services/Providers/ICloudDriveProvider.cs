@@ -31,7 +31,7 @@ public interface ICloudDriveProvider
     /// <summary>Null when the backend cannot report how much of the account is in use. See <see cref="IStorageUsageSource"/>.</summary>
     IStorageUsageSource? StorageUsage { get; }
 
-    /// <summary>Null when the backend generates no thumbnails of its own (Proton's CLI). See <see cref="IThumbnailSource"/>, docs/PLAN-THUMBNAILS.md.</summary>
+    /// <summary>Null when the backend generates no thumbnails of its own (Proton's CLI). See <see cref="IThumbnailSource"/>, docs/archive/PLAN-THUMBNAILS.md.</summary>
     IThumbnailSource? Thumbnails { get; }
 
     /// <summary>The activity console feed — see <see cref="ProviderActivity"/>.</summary>

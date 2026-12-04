@@ -27,7 +27,7 @@
   <Grid>
     <views:CompactStrip IsVisible="{Binding IsCompactMode}" />
 
-    <!-- The Workspace shell (docs/PLAN-UX-ROUND-6.md, task I1; pack 04 §1). Rows: the page, the drawer, the
+    <!-- The Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, task I1; pack 04 §1). Rows: the page, the drawer, the
          status bar. The sidebar spans the first two, so the status bar is the only thing that runs the full
          width. Both bottom rows are Auto: the drawer sizes itself from Console.CommandConsoleHeight, and
          the status bar has its own height token. TabIndex is the window's tab order (pack 04 §6); it only
@@ -54,7 +54,7 @@
         <views:SettingsView Grid.Row="1" IsVisible="{Binding IsSettingsView}" />
 
         <!-- Sync, as a sibling of the explorer and the settings scroll rather than a section buried
-             inside the latter (docs/PLAN-UX-ROUND-2.md §5). The wrapper keeps the window's own
+             inside the latter (docs/archive/PLAN-UX-ROUND-2.md §5). The wrapper keeps the window's own
              DataContext so IsSyncView resolves against MainWindowViewModel, while the view itself
              gets the SyncPanelViewModel it is typed against. -->
         <ContentControl Grid.Row="1" IsVisible="{Binding IsSyncView}">

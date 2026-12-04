@@ -9,7 +9,7 @@ public class CliErrorClassifierTests
 {
     [Theory]
     // The first case is the real message, captured verbatim from cli-drive@0.4.2 on stderr with
-    // exit code 1 (docs/PLAN-LOCAL-SYNC.md Appendix A #10) — the rest are defensive variants.
+    // exit code 1 (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #10) — the rest are defensive variants.
     [InlineData("You need to login first")]
     [InlineData("Error: login first")]
     [InlineData("You are not authenticated")]
@@ -49,7 +49,7 @@ public class CliErrorClassifierTests
     [Fact]
     public void DetectsTheCliLosingARaceOnItsOwnSqliteCache()
     {
-        // Verified against the real CLI (docs/PLAN-LOCAL-SYNC.md Appendix A #11): concurrent
+        // Verified against the real CLI (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #11): concurrent
         // `proton-drive` processes crash this way, and it's purely transient.
         Assert.Equal(DriveErrorKind.Busy, CliErrorClassifier.Classify(1, "code: \"SQLITE_BUSY\"", ""));
         Assert.Equal(DriveErrorKind.Busy, CliErrorClassifier.Classify(1, "", "database is locked"));

@@ -10,7 +10,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-3.md X7, the console's drag handle — round 1's Task 4 asked for it and only
+/// docs/archive/PLAN-UX-ROUND-3.md X7, the console's drag handle — round 1's Task 4 asked for it and only
 /// the collapse toggle shipped, leaving the body at a hard-coded 140px ever since.
 ///
 /// The drag itself is pointer plumbing in the view; what belongs here is everything the view model
@@ -100,7 +100,7 @@ public class MainWindowConsoleHeightTests : IDisposable
     /// <summary>
     /// AppSettingsService.Update reads settings.json and writes it back, and the drag calls the
     /// setter on every pointer move. Persisting there made one drag a hundred read-modify-write
-    /// cycles on the user's config file (docs/PLAN-UX-ROUND-4.md Y6).
+    /// cycles on the user's config file (docs/archive/PLAN-UX-ROUND-4.md Y6).
     /// </summary>
     [Fact]
     public void DraggingAlone_DoesNotTouchTheConfigFile()
@@ -121,7 +121,7 @@ public class MainWindowConsoleHeightTests : IDisposable
     /// <summary>
     /// The viewer's zoom slider had the same defect the console handle did, and predates it: a
     /// TwoWay binding writing settings.json on every intermediate value of a drag
-    /// (docs/PLAN-UX-ROUND-4.md Y6).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y6).
     /// </summary>
     [Fact]
     public void DraggingTheZoomSlider_DoesNotTouchTheConfigFile()
@@ -182,7 +182,7 @@ public class MainWindowConsoleHeightTests : IDisposable
     public async Task ReopeningTheConsole_RestoresTheDraggedHeight()
     {
         var viewModel = Build();
-        // The drawer starts closed on a new install (docs/PLAN-UX-ROUND-6.md D14): open it first, so
+        // The drawer starts closed on a new install (docs/archive/PLAN-UX-ROUND-6.md D14): open it first, so
         // the test still collapses an open drawer and reopens it.
         await viewModel.Console.ToggleCommandConsoleCommand.ExecuteAsync();
         viewModel.Console.ResizeCommandConsole(-60);

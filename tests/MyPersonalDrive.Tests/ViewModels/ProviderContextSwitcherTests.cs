@@ -166,7 +166,7 @@ public class ProviderContextSwitcherTests : IDisposable
     }
 
     /// <summary>
-    /// Reported live (docs/PLAN-UX-ROUND-2.md §11.3): switching provider from the settings view
+    /// Reported live (docs/archive/PLAN-UX-ROUND-2.md §11.3): switching provider from the settings view
     /// left the header picker blank on some steps and not others. Two causes, both exercised here
     /// — RefreshAvailableProviders replaced all five descriptors on every switch even though a
     /// switch changes none of their fields, and the ComboBox's resulting write-back re-entered

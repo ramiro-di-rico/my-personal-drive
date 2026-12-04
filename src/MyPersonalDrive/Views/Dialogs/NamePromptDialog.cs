@@ -5,10 +5,10 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.Views.Dialogs;
 
 /// <summary>
-/// The one prompt behind rename, new folder and copy (docs/PLAN-UX-ROUND-3.md X9). Extracted from
+/// The one prompt behind rename, new folder and copy (docs/archive/PLAN-UX-ROUND-3.md X9). Extracted from
 /// MainWindow's code-behind, which held seventeen dialogs and about eleven hundred lines of them —
 /// ARCHITECTURE.md §7.5 has said "consider extracting them into their own classes" since before
-/// this round (docs/PLAN-UX-ROUND-4.md Z6).
+/// this round (docs/archive/PLAN-UX-ROUND-4.md Z6).
 /// </summary>
 public static class NamePromptDialog
 {
@@ -16,7 +16,7 @@ public static class NamePromptDialog
     private static Localizer Loc => Localizer.Instance;
 
     /// <summary>
-    /// The one name prompt behind rename, new folder and copy (docs/PLAN-UX-ROUND-3.md X9). Those
+    /// The one name prompt behind rename, new folder and copy (docs/archive/PLAN-UX-ROUND-3.md X9). Those
     /// were three copies of the same forty lines differing in four strings, and between them they
     /// carried every defect the item lists: a fixed 180px window around a prompt line that
     /// interpolates a file name and did not wrap, no initial focus, no selection, no validation of

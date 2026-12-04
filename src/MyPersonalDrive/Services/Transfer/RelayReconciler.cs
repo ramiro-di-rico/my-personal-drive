@@ -4,7 +4,7 @@ using MyPersonalDrive.Services.Sync;
 namespace MyPersonalDrive.Services.Transfer;
 
 /// <summary>
-/// The decision table of a one-way drive-to-drive pair (docs/PLAN-CLOUD-TRANSFER.md §4.3): source,
+/// The decision table of a one-way drive-to-drive pair (docs/archive/PLAN-CLOUD-TRANSFER.md §4.3): source,
 /// destination and baseline fingerprint maps in, a <see cref="RelayPlan"/> out. Pure, like
 /// <see cref="SyncReconciler"/>, and deliberately separate from it: that table compares the source
 /// against the destination directly, which across two providers would compare two different hash

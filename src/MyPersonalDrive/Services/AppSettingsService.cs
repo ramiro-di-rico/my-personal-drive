@@ -67,7 +67,7 @@ public sealed class AppSettingsService
         try
         {
             // A filename, not a date shown to anyone: invariant, so it does not change shape
-            // with the interface language (docs/PLAN-I18N.md §10).
+            // with the interface language (docs/archive/PLAN-I18N.md §10).
             var stamp = DateTimeOffset.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
             var quarantinePath = $"{_settingsPath}.corrupt-{stamp}";
             File.Move(_settingsPath, quarantinePath, overwrite: true);

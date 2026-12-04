@@ -105,7 +105,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
 
     // Asserts on ConnectionStatusKind, not ConnectionStatus: the kind is the stable token the view
     // binds its classes to, while the status text is user-facing copy that U4 translated. Testing
-    // the copy made these tests fail on a pure wording change (docs/PLAN-UX-ROUND-2.md §2).
+    // the copy made these tests fail on a pure wording change (docs/archive/PLAN-UX-ROUND-2.md §2).
     [Fact]
     public void ConnectionTelemetry_ReflectsOnlineAndDisconnectedStates()
     {
@@ -222,7 +222,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         Assert.True(sut.IsQuotaUsageKnown);
         Assert.Contains("300", sut.QuotaDisplay);
         // No denominator and no percentage: both came from a per-provider constant rather than from
-        // the account (docs/PLAN-UX-ROUND-4.md Y2).
+        // the account (docs/archive/PLAN-UX-ROUND-4.md Y2).
         Assert.DoesNotContain("500", sut.QuotaDisplay);
         Assert.DoesNotContain("/", sut.QuotaDisplay);
         Assert.DoesNotContain("%", sut.QuotaDisplay);
@@ -293,7 +293,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
 
     /// <summary>
     /// Drives a real provider failure through the view model's own error path, which is what
-    /// decides whether the alert strip offers a remedy (docs/PLAN-UX-ROUND-4.md Y3). Separate from
+    /// decides whether the alert strip offers a remedy (docs/archive/PLAN-UX-ROUND-4.md Y3). Separate from
     /// <see cref="SetErrorKind"/>, which only feeds the connection telemetry.
     /// </summary>
     private static void Fail(MainWindowViewModel sut, DriveErrorKind kind, string message)
@@ -313,7 +313,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         sut.UpdateConnectionTelemetry();
     }
 
-    // U9 (docs/PLAN-UX-ROUND-2.md §9): the search box hid rows without saying how many it hid, and
+    // U9 (docs/archive/PLAN-UX-ROUND-2.md §9): the search box hid rows without saying how many it hid, and
     // the only way back was selecting the text and deleting it.
     [Fact]
     public async Task Search_ReportsItsResultCount_AndCanBeCleared()
@@ -360,7 +360,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
     }
 
     // U5: three views, one value. The pair of booleans this replaced could represent "both" and
-    // "neither", and neither is a screen (docs/PLAN-UX-ROUND-2.md §5).
+    // "neither", and neither is a screen (docs/archive/PLAN-UX-ROUND-2.md §5).
     [Fact]
     public async Task TopLevelViews_AreMutuallyExclusive()
     {
@@ -414,7 +414,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         Assert.Equal(Avalonia.Input.KeyModifiers.Meta, cmdGesture.KeyModifiers);
     }
 
-    // U8 (docs/PLAN-UX-ROUND-2.md §8): the Conexión tabs used to bind only Is*Active, so a provider
+    // U8 (docs/archive/PLAN-UX-ROUND-2.md §8): the Conexión tabs used to bind only Is*Active, so a provider
     // that had never been configured was indistinguishable from a signed-in one.
     [Fact]
     public void ProviderTabs_ExposeAuthState_SeparatelyFromWhichTabIsSelected()
@@ -442,7 +442,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
         Assert.False(sut.IsProtonAuthenticated);
     }
 
-    // Regression, reported live (docs/PLAN-UX-ROUND-2.md §11): the header ComboBox went blank
+    // Regression, reported live (docs/archive/PLAN-UX-ROUND-2.md §11): the header ComboBox went blank
     // after signing in. AvailableProviders is updated in place, and Avalonia clears the selection
     // when the *selected element* is replaced; the two-way binding then wrote -1 back, the setter
     // correctly ignored it, and nothing pushed the real index out again. The sign-in path was the
@@ -516,7 +516,7 @@ public class MainWindowHeaderTelemetryTests : IDisposable
 
         sut.Preview.ViewerZoom = 1.0;
         // Persisted when the gesture ends, not on every intermediate value of a drag
-        // (docs/PLAN-UX-ROUND-4.md Y6).
+        // (docs/archive/PLAN-UX-ROUND-4.md Y6).
         sut.Preview.CommitViewerZoom();
 
         Assert.Equal(1.0, sut.Preview.ViewerZoom);

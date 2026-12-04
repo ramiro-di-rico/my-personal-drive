@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md V4. Two rules here are worth more than the ordering itself: folders
+/// docs/archive/PLAN-BROWSER-VIEWS.md V4. Two rules here are worth more than the ordering itself: folders
 /// stay first whatever the key (they have no size of their own, so a "biggest first" listing would
 /// otherwise open with a block of 0-byte folders), and files whose size or timestamp the CLI never
 /// reported sort last in *both* directions rather than posing as the extreme.

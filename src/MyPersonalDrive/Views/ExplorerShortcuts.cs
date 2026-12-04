@@ -10,7 +10,7 @@ namespace MyPersonalDrive.Views;
 internal static class ExplorerShortcuts
 {
     /// <summary>
-    /// Everything the keyboard can reach that is not a row activation (docs/PLAN-UX-ROUND-3.md X5).
+    /// Everything the keyboard can reach that is not a row activation (docs/archive/PLAN-UX-ROUND-3.md X5).
     /// Before this the entire inventory was Ctrl+, / Ctrl+~ / Ctrl+A / Enter — no F5, no F2, no
     /// Delete, no way back up a folder, no way to the search box, and Escape did not close the
     /// viewer.

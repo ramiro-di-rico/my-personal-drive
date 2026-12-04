@@ -8,7 +8,7 @@ using Xunit;
 
 namespace MyPersonalDrive.Tests.Services.Transfer;
 
-/// <summary><see cref="DriveCopier"/>: the folder tree around <see cref="CloudFileRelay"/> (docs/PLAN-CLOUD-TRANSFER.md T2).</summary>
+/// <summary><see cref="DriveCopier"/>: the folder tree around <see cref="CloudFileRelay"/> (docs/archive/PLAN-CLOUD-TRANSFER.md T2).</summary>
 public sealed class DriveCopierTests : IDisposable
 {
     private readonly FolderBackedDrive _google = new(ProviderId.GoogleDrive, RemoteHashAlgorithm.Sha256, new GoogleDrivePathSyntax());

@@ -12,7 +12,7 @@ using Xunit;
 namespace MyPersonalDrive.UiTests;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-4.md Y4. Round 3's X5 shipped nine keyboard gestures and said, honestly, that
+/// docs/archive/PLAN-UX-ROUND-4.md Y4. Round 3's X5 shipped nine keyboard gestures and said, honestly, that
 /// they were "unverified by hand". This presses the keys against the real window.
 ///
 /// One test, one window, deliberately. Each of these started life as its own <c>[AvaloniaFact]</c>
@@ -104,7 +104,7 @@ public class KeyboardTests : WindowLayoutTests
         // with Shift+F10 — is NOT tested here. The check was written and removed: after switching
         // view modes this harness cannot find a materialized row to send the gesture to, so it
         // reported "row not found" rather than an answer, and a test that cannot fail honestly is
-        // worse than an acknowledged gap. Tracked in docs/PLAN-UX-ROUND-4.md Y4.
+        // worse than an acknowledged gap. Tracked in docs/archive/PLAN-UX-ROUND-4.md Y4.
 
         // Escape closes the viewer and nothing else.
         typeof(FilePreviewViewModel).GetProperty("IsViewerVisible")!.SetValue(viewModel.Preview, true);

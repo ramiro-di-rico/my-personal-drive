@@ -6,7 +6,7 @@ namespace MyPersonalDrive.ViewModels;
 /// <summary>
 /// The wording of a <see cref="SyncNodeStatus"/> — its badge label, which is also the badge's
 /// accessible name, and the tooltip that names the pair it is about
-/// (docs/PLAN-SYNC-VISIBILITY.md S3). One place, so the cloud pane, the local pane and the
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md S3). One place, so the cloud pane, the local pane and the
 /// Properties dialog cannot drift into three vocabularies for the same eleven states.
 /// </summary>
 public static class SyncStatusPresenter

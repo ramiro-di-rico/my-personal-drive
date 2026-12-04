@@ -3,7 +3,7 @@ namespace MyPersonalDrive.Models;
 /// <summary>
 /// Why a sync pair was refused. Typed rather than a sentence, for the reason AGENTS.md already
 /// states about errors: callers switch on the value, and the wording lives in one place at the
-/// edge (docs/PLAN-I18N.md §9).
+/// edge (docs/archive/PLAN-I18N.md §9).
 ///
 /// The validators used to return the Spanish sentence itself, which meant the check and the copy
 /// were the same thing — untranslatable, and untestable without asserting on prose.

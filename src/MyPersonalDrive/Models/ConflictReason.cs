@@ -19,7 +19,7 @@ public enum ConflictReason
     /// differing from the source. Only raised for a pair with
     /// <see cref="SyncPair.SharesLocalFolder"/>: overwriting here is how two providers mirroring
     /// into one folder would clobber each other's same-named files on every run. See
-    /// docs/PLAN-LOCAL-SYNC.md §12.
+    /// docs/archive/PLAN-LOCAL-SYNC.md §12.
     /// </summary>
     ForeignDestinationFile
 }

@@ -3,7 +3,7 @@ namespace MyPersonalDrive.Services;
 /// <summary>
 /// Decides when the file browser should throw away the CLI's cached view of the remote tree.
 ///
-/// The problem it answers (docs/PLAN-LOCAL-SYNC.md Appendix A #16): `filesystem list` is served from
+/// The problem it answers (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #16): `filesystem list` is served from
 /// a cache the CLI never revalidates, so a folder whose cached children went stale stays wrong
 /// indefinitely — verified on a real account, where a folder listed 17 children warm and 21 cold,
 /// the four missing ones being real. Refreshing only on demand would leave a user staring at a

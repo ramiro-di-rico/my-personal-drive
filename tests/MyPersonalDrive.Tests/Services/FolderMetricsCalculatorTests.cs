@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services;
 
 /// <summary>
-/// docs/PLAN-BROWSER-VIEWS.md M2. The load-bearing assertions here are the honesty ones: a file
+/// docs/archive/PLAN-BROWSER-VIEWS.md M2. The load-bearing assertions here are the honesty ones: a file
 /// whose <c>activeRevision</c> gave no size must be counted in <c>UnknownSizeCount</c> rather than
 /// silently treated as 0 bytes, and subfolders must be reported separately so the UI can never
 /// present a shallow total as if it were recursive.

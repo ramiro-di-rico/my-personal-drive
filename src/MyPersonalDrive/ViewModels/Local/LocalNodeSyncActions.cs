@@ -4,7 +4,7 @@ using MyPersonalDrive.ViewModels.Sync;
 namespace MyPersonalDrive.ViewModels.Local;
 
 /// <summary>
-/// The context-menu callbacks a local row needs (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6) — the
+/// The context-menu callbacks a local row needs (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6) — the
 /// local-pane counterpart to <see cref="DriveNodeSyncActions"/>. Every member is optional, so a row
 /// built without this still works exactly like before this task (read-only browsing).
 /// </summary>

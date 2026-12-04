@@ -2,7 +2,7 @@
 
 > Remediation plan for the items listed in
 > [ARCHITECTURE.md §9](ARCHITECTURE.md#9-technical-debt--known-risks).
-> Companion to [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md), whose phase F0.5 is a subset of this
+> Companion to [PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md), whose phase F0.5 is a subset of this
 > document (see §7 for the mapping).
 
 ## Status
@@ -22,7 +22,7 @@
       activity console) and can be turned into a hard error via the new
       `AppSettings.StrictListingParsing` flag.
 - [ ] **B2.3 / B2.4** (typed `ModifiedAt`, dropping alias guessing) — held, pending
-      [PLAN-LOCAL-SYNC.md F0](PLAN-LOCAL-SYNC.md#2-phase-0--cli-investigation-blocking-half-a-day)
+      [PLAN-LOCAL-SYNC.md F0](archive/PLAN-LOCAL-SYNC.md#2-phase-0--cli-investigation-blocking-half-a-day)
       as planned in §4.
 - [x] **B3 — Test foundation (partial).** `tests/MyPersonalDrive.Tests` added (xUnit,
       `FakeCliExecutor`), 37 tests covering listing parsing (every outcome + the empty-folder
@@ -38,23 +38,23 @@
       window-showing test joins the assembly, which closes the UI test project to new coverage.
       Measured while adding the PDF merge action; see §8. Depends on B5.
 - [ ] **B6.3** — the sync preview/conflict dialogs name Proton Drive whichever provider is
-      syncing. Found during [PLAN-I18N.md](PLAN-I18N.md) L4; see §8.
+      syncing. Found during [PLAN-I18N.md](archive/PLAN-I18N.md) L4; see §8.
 - [ ] **B6.8** — four view models still build item counts from Spanish literals ("1 elemento",
       "3 elementos seleccionados"), so an English or Italian interface shows Spanish in the folder
       metrics, the local pane's selection summary and the transfer queue. Found during
-      [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) review; see §8.
+      [PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md) review; see §8.
 - [ ] **B6.9** — a manual upload of several files to Proton is one queue item and one CLI call, so
       one unreadable file shows the whole batch as Failed although the rest uploaded, and one file
       deleted before its turn uploads none of them. Found while verifying
-      [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) A9; see §8.
+      [PLAN-CLOUD-TRANSFER.md](archive/PLAN-CLOUD-TRANSFER.md) A9; see §8.
 - [x] **B6.5** — done. `ILocalizedError` lets an exception carry an English `Message` for the
       console and crash log *and* a translatable `Detail` for the screen; every one of the 62
       Spanish literals left in `Services/` is gone. See §8.
-- [x] **B6.4** — folded into `ByteSize.Format` during [PLAN-I18N.md](PLAN-I18N.md) L8, which
+- [x] **B6.4** — folded into `ByteSize.Format` during [PLAN-I18N.md](archive/PLAN-I18N.md) L8, which
       also moved `ByteSize` from invariant to the interface language's culture.
 - [ ] **B3.1** — `FakeCliExecutor.Calls` is a bare `List<T>` read while a fire-and-forget refresh
       may still be appending to it. Seen three times in about twenty runs during
-      [PLAN-UX-ROUND-3.md](PLAN-UX-ROUND-3.md) and round 4, never captured by name; see §5.
+      [PLAN-UX-ROUND-3.md](archive/PLAN-UX-ROUND-3.md) and round 4, never captured by name; see §5.
 - [x] **Round 4's open items** — closed. Y2 and Y3 (Round 5's W1 and W2) were fixed after those
       plans were last updated, without their checkboxes being ticked: the quota gauge comes from
       `IStorageUsageSource` and never shows a per-provider constant (`MainWindowViewModel.QuotaDisplay`),
@@ -99,7 +99,7 @@ correctness risk; the rest is quality of life.
 A note on what this plan deliberately does *not* do: it does not rewrite
 `MainWindowViewModel`, does not introduce a DI container, and does not restructure the View.
 Those are worth doing, but they are churn without a forcing function. The forcing function
-arrives with the sync feature ([PLAN-LOCAL-SYNC.md §8](PLAN-LOCAL-SYNC.md)); until then, the
+arrives with the sync feature ([PLAN-LOCAL-SYNC.md §8](archive/PLAN-LOCAL-SYNC.md)); until then, the
 950-line VM is ugly but not dangerous.
 
 ---
@@ -252,7 +252,7 @@ keep working unchanged, so this lands as a pure addition and can be adopted incr
 ### B1.2 — `CliErrorClassifier`, isolated in one file (TD-3)
 
 The substring matching does not disappear yet — the CLI gives us nothing better until
-[PLAN-LOCAL-SYNC.md §2 F0 #10](PLAN-LOCAL-SYNC.md#2-phase-0--cli-investigation-blocking-half-a-day)
+[PLAN-LOCAL-SYNC.md §2 F0 #10](archive/PLAN-LOCAL-SYNC.md#2-phase-0--cli-investigation-blocking-half-a-day)
 is answered. What changes is that it stops being scattered across `HandleLoadError` and
 `FormatCliError` in the ViewModel and becomes a single, unit-testable class:
 
@@ -321,7 +321,7 @@ which waits on a browser round-trip) via a linked `CancellationTokenSource`. On 
 punctuation.
 
 Today this is cosmetic: a wrong-looking listing that a refresh fixes. **Under
-[PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) it becomes destructive** — the reconciler reads
+[PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md) it becomes destructive** — the reconciler reads
 "folder is empty" as "everything was deleted remotely" and, in `TwoWay` or `LocalToRemote`,
 happily propagates the deletion. This item must be closed before any sync code is written.
 
@@ -448,7 +448,7 @@ suites lose their authority.
 
 ### B3.2 — `RemovingOneOfTwoSharingPairs_ClearsTheFlagOnTheSurvivor` fails in isolation — **done**
 
-**Fixed** while landing docs/PLAN-SYNC-VISIBILITY.md S6, because the extra work that change put on
+**Fixed** while landing docs/archive/PLAN-SYNC-VISIBILITY.md S6, because the extra work that change put on
 the same path made the race lose far more often. `SyncPanelViewModel` now keeps the fire-and-forget
 recompute's task in `PendingSharedFolderFlagRefresh` (internal, read-only) and the test awaits it.
 Production behaviour is unchanged: the removal still does not wait on the recompute — the task is
@@ -490,7 +490,7 @@ passes 7/7 when the UI project is run on its own, and 3/3 when run alone. The cl
 to the shared dispatcher after its own test ends, and the next test's `RunJobs` pump runs them.
 `Dispose` closing the window was enough to hold the line until now.
 
-Noticed while adding the two compact-view tests (docs/PLAN-COMPACT-VIEW.md §4), which almost
+Noticed while adding the two compact-view tests (docs/archive/PLAN-COMPACT-VIEW.md §4), which almost
 certainly raised the odds rather than caused the problem: they are two more windows on the shared
 dispatcher, and compact mode additionally flips `SizeToContent` and `Topmost` on one of them. They
 are not, however, what makes the mechanism possible.
@@ -625,7 +625,7 @@ follow this machine", the conflict picker offers "Keep the Proton Drive version"
 `DescribeReason` sentence names Proton. Sync a OneDrive or Google Drive pair and the dialogs
 still say Proton Drive — the user is told the wrong service is about to trash their files. This
 predates the localization work (PLAN-CLOUD-PROVIDERS.md P7 made the app multi-provider without
-revisiting these sentences); the sweep in [PLAN-I18N.md](PLAN-I18N.md) L4 preserved the wording
+revisiting these sentences); the sweep in [PLAN-I18N.md](archive/PLAN-I18N.md) L4 preserved the wording
 verbatim rather than silently changing behaviour.
 
 **Why it wasn't fixed here:** the fix is to plumb the pair's provider display name into
@@ -645,7 +645,7 @@ so a translator is not asked to translate the same sentence twice.
 used only by the sync preview summary. It disagrees with `ByteSize.Format` — which the rest of
 the interface uses — so the same size can render two ways in two places. It also formats through
 the ambient culture with no explicit provider, which is exactly the hazard
-[PLAN-I18N.md §10](PLAN-I18N.md#10-l8--culture-aware-formatting-and-the-invariant-culture-audit)
+[PLAN-I18N.md §10](archive/PLAN-I18N.md#10-l8--culture-aware-formatting-and-the-invariant-culture-audit)
 is about now that the interface language moves `CurrentCulture`.
 
 **Why it wasn't fixed here:** folding it into `ByteSize.Format` changes the text the preview
@@ -664,7 +664,7 @@ same file can render a different string than before — the intended before/afte
 and four `SyncExecutor` guard clauses. Every one is the `message` of a thrown exception; a scan
 confirms none is anything else.
 
-**What goes wrong:** the interface defaults to English ([PLAN-I18N.md](PLAN-I18N.md)), and these
+**What goes wrong:** the interface defaults to English ([PLAN-I18N.md](archive/PLAN-I18N.md)), and these
 reach the user as the detail half of a localized frame — "Could not load /my-files/Docs: **No hay
 una sesión de OneDrive guardada.**". An English-speaking user gets a Spanish sentence at exactly
 the moment they most need to read one, and a future third language gets Spanish too.
@@ -779,7 +779,7 @@ a feature diff.
 
 ### B6.8 — Item counts in four view models are Spanish literals in every language
 
-**Where.** Five string expressions, all outside the `Loc` seam that [PLAN-I18N.md](PLAN-I18N.md)
+**Where.** Five string expressions, all outside the `Loc` seam that [PLAN-I18N.md](archive/PLAN-I18N.md)
 put everything else behind:
 
 - `ViewModels/FolderMetricsViewModel.cs:46`: `CountText`, `"1 elemento"` / `"{n} elementos"`. This
@@ -826,7 +826,7 @@ the loop but leaves the earlier files uploaded: the same "one result for many ou
 from a different cause.
 
 **Why it wasn't fixed here.** The fix needs `UploadFilesAsync` to return per-file outcomes, which is
-the same seam change [PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) §2.3 makes for the relay
+the same seam change [PLAN-CLOUD-TRANSFER.md](archive/PLAN-CLOUD-TRANSFER.md) §2.3 makes for the relay
 (Proton's `--json` gives `failures[]` by name). Doing it once, there, and then having the queue
 show "2 of 3 uploaded, locked.txt failed: permission denied" is cheaper than designing it twice.
 
@@ -842,7 +842,7 @@ the same budget:
 | Item | Assessment |
 |---|---|
 | **TD-10** hardcoded `_rootPath = "/my-files"` | Not harmful. Becomes relevant only if Proton exposes other roots (shared-with-me, devices). Needs F0 to even know what roots exist. ~0.5 d once known. |
-| **TD-11** no recursive folder download | Folder delete shipped (the CLI's `filesystem trash` already moves a folder's whole subtree server-side in one call — no client-side recursion needed). Folder *download* is still a real gap; the sync engine's `RemoteScanner` + `TransferQueue` ([PLAN-LOCAL-SYNC.md §6.2, §7](PLAN-LOCAL-SYNC.md)) build exactly this machinery. **Do it there and reuse it**, rather than writing a throwaway recursive walker now. |
+| **TD-11** no recursive folder download | Folder delete shipped (the CLI's `filesystem trash` already moves a folder's whole subtree server-side in one call — no client-side recursion needed). Folder *download* is still a real gap; the sync engine's `RemoteScanner` + `TransferQueue` ([PLAN-LOCAL-SYNC.md §6.2, §7](archive/PLAN-LOCAL-SYNC.md)) build exactly this machinery. **Do it there and reuse it**, rather than writing a throwaway recursive walker now. |
 | **TD-12** no progress/throughput | Blocked on F0 #12 (does the CLI emit parseable progress?). If it does, the plumbing is small since `CommandOutput` already streams per line. If it doesn't, the honest answer is an indeterminate spinner. |
 
 ---
@@ -882,7 +882,7 @@ the CLI's behavior.
 
 ### Mapping to the sync plan
 
-[PLAN-LOCAL-SYNC.md §13](PLAN-LOCAL-SYNC.md#13-phasing-and-estimate) budgets 1.5 d for "F0.5 —
+[PLAN-LOCAL-SYNC.md §13](archive/PLAN-LOCAL-SYNC.md#13-phasing-and-estimate) budgets 1.5 d for "F0.5 —
 preliminary refactors." That estimate assumed the minimum needed to unblock sync, which is
 exactly:
 
@@ -942,28 +942,28 @@ where it was found. The details stay there and are not copied here.
 
 ### B7.1 — Shift+F10 is an untested claim
 
-Found in [PLAN-UX-ROUND-4.md](PLAN-UX-ROUND-4.md) §4 (Y4), carried as
-[PLAN-UX-ROUND-5.md](PLAN-UX-ROUND-5.md) W3. `KeyboardTests` presses eight gestures against the
+Found in [PLAN-UX-ROUND-4.md](archive/PLAN-UX-ROUND-4.md) §4 (Y4), carried as
+[PLAN-UX-ROUND-5.md](archive/PLAN-UX-ROUND-5.md) W3. `KeyboardTests` presses eight gestures against the
 real window. Shift+F10, which should open the context menu, is not one of them: the check was
 written and then removed, and the comment in `KeyboardTests.cs` explains why. Blocked in practice
 by B6.7, because `KeyboardTests` is the flaky test that closes the UI test project to new cases.
 
 ### B7.2 — *Optional:* what is left of `MainWindowViewModel`
 
-[PLAN-UX-ROUND-5.md](PLAN-UX-ROUND-5.md) §6 (W6) makes the case for and against continuing the
+[PLAN-UX-ROUND-5.md](archive/PLAN-UX-ROUND-5.md) §6 (W6) makes the case for and against continuing the
 split. It counted 3394 lines. The class has 4659 today: Round 6 and the provider work since then
 grew it again. The transfer and settings clusters are still the self-contained candidates W6 named.
 
 ### B7.3 — Round 6's Wave 4 verification
 
-[PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) shipped Waves 0–3, and the Workspace shell is on `main`.
+[PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md) shipped Waves 0–3, and the Workspace shell is on `main`.
 Wave 4 (Q1 tests, Q2 captures and contrast, Q3 AOT, Q4 smoke by the user, Q5 PR) was never ticked.
 The acceptance criteria are in the external pack's `07-QA-ACCEPTANCE.md`. Part of this may have
 happened without being recorded. Run Q2 and Q4 again, rather than assuming they passed.
 
 ### B7.4 — Round 6's follow-ups
 
-From [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md), "Follow-ups still open". They are listed as recorded
+From [PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md), "Follow-ups still open". They are listed as recorded
 on 2026-11-30 and not re-checked against the code since:
 
 - Out of Option B by design: **B-X1** "This computer" as a full location, **B-X2** the inspector's
@@ -975,7 +975,7 @@ on 2026-11-30 and not re-checked against the code since:
 
 ### B7.5 — Dead view-model members and unused string keys
 
-From [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md). Several view-model members were used only by the
+From [PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md). Several view-model members were used only by the
 views Round 6 deleted. Eleven `StringKeys` constants and their locale entries were already unused
 before Round 6. The exact lists are in that plan. Check each one is unused before deleting it.
 `BrowserHeaderTitle`/`BrowserHeaderSubtitle` are still read by `MainWindowLanguageTests`, so
@@ -983,13 +983,13 @@ those tests go with them.
 
 ### B7.6 — Thumbnails: live verification (T6)
 
-[PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md) T6. OneDrive's `thumbnails/0/large/content` and Google's
+[PLAN-THUMBNAILS.md](archive/PLAN-THUMBNAILS.md) T6. OneDrive's `thumbnails/0/large/content` and Google's
 `thumbnailLink` at `=s512` were built from the public docs only. Neither has been called against a
 real account. Its Appendix A lists what to confirm.
 
 ### B7.7 — Cloud transfer: the headless runner (T5)
 
-[PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) §6. Splits `Services/` and `Models/` into a
+[PLAN-CLOUD-TRANSFER.md](archive/PLAN-CLOUD-TRANSFER.md) §6. Splits `Services/` and `Models/` into a
 `MyPersonalDrive.Core` library and adds a console host that runs `RelayPair`s as a systemd
 service. Not started, and it depends on T3. T4 (a streaming relay) was ruled out by measurement
 and is not carried over.

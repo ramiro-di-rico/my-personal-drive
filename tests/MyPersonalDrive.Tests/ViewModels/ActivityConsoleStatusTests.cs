@@ -8,7 +8,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-UX-ROUND-6.md C2, decision D15: the status bar's exit code, duration and result glyph come
+/// docs/archive/PLAN-UX-ROUND-6.md C2, decision D15: the status bar's exit code, duration and result glyph come
 /// from real properties on the console, set where the "[done] exit N" line is appended, never read back
 /// out of the log text.
 /// </summary>
@@ -236,7 +236,7 @@ public class ActivityConsoleStatusTests : IDisposable
         }
     }
 
-    // --- Drawer tabs (docs/PLAN-UX-ROUND-6.md C6, decision D14) ---
+    // --- Drawer tabs (docs/archive/PLAN-UX-ROUND-6.md C6, decision D14) ---
 
     [Fact]
     public void ANewInstall_StartsWithTheDrawerClosedOnTheLogTab()

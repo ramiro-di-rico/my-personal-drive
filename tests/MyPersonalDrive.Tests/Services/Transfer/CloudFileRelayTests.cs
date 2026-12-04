@@ -12,7 +12,7 @@ namespace MyPersonalDrive.Tests.Services.Transfer;
 /// <summary>
 /// <see cref="CloudFileRelay"/> between two <see cref="FolderBackedDrive"/>s shaped like Google Drive
 /// (SHA-256, anything-goes names) and OneDrive (QuickXor, reserved characters, case-insensitive),
-/// so the hash checks and the name rules are the real ones. docs/PLAN-CLOUD-TRANSFER.md §2.
+/// so the hash checks and the name rules are the real ones. docs/archive/PLAN-CLOUD-TRANSFER.md §2.
 /// </summary>
 public sealed class CloudFileRelayTests : IDisposable
 {

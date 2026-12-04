@@ -2,7 +2,7 @@ namespace MyPersonalDrive.Models;
 
 /// <summary>
 /// One provider's answer about one item, for the Properties dialog's sync section
-/// (docs/PLAN-SYNC-VISIBILITY.md S5). A row exists for every signed-in provider, including the ones
+/// (docs/archive/PLAN-SYNC-VISIBILITY.md S5). A row exists for every signed-in provider, including the ones
 /// with no pair covering the item at all: "it is not synced with Google Drive" is exactly what the
 /// dialog is being opened to find out, and an absent row does not say it.
 /// </summary>

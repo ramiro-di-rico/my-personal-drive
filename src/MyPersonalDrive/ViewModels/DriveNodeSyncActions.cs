@@ -4,7 +4,7 @@ using MyPersonalDrive.ViewModels.Sync;
 namespace MyPersonalDrive.ViewModels;
 
 /// <summary>
-/// The context-menu callbacks a cloud row needs (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6),
+/// The context-menu callbacks a cloud row needs (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6),
 /// bundled into one object rather than more constructor parameters on
 /// <see cref="DriveNodeViewModel"/> — it already takes eight. Every member is optional, the same
 /// way the row's existing <c>Action&lt;Exception&gt;? onError</c> is: a row built without this

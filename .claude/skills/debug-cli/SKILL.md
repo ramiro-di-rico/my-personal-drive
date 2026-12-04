@@ -7,7 +7,7 @@ description: Capture real `proton-drive` output and turn it into a test fixture 
 
 **Never invent a CLI output shape.** A parser written against a guessed field name compiles,
 passes its tests against the same guess, and fails against the real Proton Drive. Verified
-behavior lives in `docs/PLAN-LOCAL-SYNC.md` **Appendix A** — that file, or a capture you took
+behavior lives in `docs/archive/PLAN-LOCAL-SYNC.md` **Appendix A** — that file, or a capture you took
 yourself, is the only acceptable source.
 
 ## Capture
@@ -80,6 +80,6 @@ Check in this order:
 - [ ] Output captured from a real run, with exit code and stderr — not written from memory
 - [ ] Sensitive paths/uids scrubbed
 - [ ] Fixture is the unedited capture; assertions cover the argument list too
-- [ ] New behavior recorded in `docs/PLAN-LOCAL-SYNC.md` Appendix A
+- [ ] New behavior recorded in `docs/archive/PLAN-LOCAL-SYNC.md` Appendix A
 - [ ] Error strings classified in `CliErrorClassifier`, not matched upstream
 - [ ] Any stub CLI or settings folder used for the investigation restored afterwards (`run-app`)

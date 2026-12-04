@@ -7,7 +7,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// CRUD for the four sync tables (<c>SyncPairs</c>, <c>SyncState</c>, <c>SyncQueue</c>,
-/// <c>SyncLog</c>) from docs/PLAN-LOCAL-SYNC.md §3.1. Applies the same
+/// <c>SyncLog</c>) from docs/archive/PLAN-LOCAL-SYNC.md §3.1. Applies the same
 /// <see cref="DriveDatabaseMigrations"/> as <see cref="DriveCacheService"/> so it can be
 /// constructed independently (own db file in tests; same file, after
 /// <see cref="DriveCacheService"/>, in the composition root) without either class needing to
@@ -538,7 +538,7 @@ public sealed class SyncStateStore
     });
 
     /// <summary>
-    /// Parks unresolved conflicts as 'Conflict' rows — docs/PLAN-LOCAL-SYNC.md §5.6's `Ask`
+    /// Parks unresolved conflicts as 'Conflict' rows — docs/archive/PLAN-LOCAL-SYNC.md §5.6's `Ask`
     /// policy, where the reconciler deliberately emits no action and the user decides later.
     /// They are never picked up by <see cref="GetPendingActionsAsync"/>; the conflicts panel
     /// (F4) reads them back via <see cref="GetConflictActionsAsync"/>.
@@ -660,7 +660,7 @@ public sealed class SyncStateStore
 
     /// <summary>
     /// <see cref="RetryFailedAsync(int, DateTimeOffset, CancellationToken)"/> narrowed to specific
-    /// queue rows, for the per-action retry in the failures view (docs/PLAN-UX-ROUND-2.md §6).
+    /// queue rows, for the per-action retry in the failures view (docs/archive/PLAN-UX-ROUND-2.md §6).
     /// Retrying every failure at once is often the wrong move: one path may be failing for a
     /// reason the user has just fixed while another is still broken.
     /// </summary>
@@ -794,7 +794,7 @@ public sealed class SyncStateStore
     /// <c>Done</c> and <c>Skipped</c> rows are excluded in SQL rather than filtered afterwards:
     /// they say nothing about the node's current state (the baseline answers that better) and on
     /// a long-lived pair they are most of the table.
-    /// Feeds <see cref="SyncStatusIndex"/> — docs/PLAN-SYNC-VISIBILITY.md S2.
+    /// Feeds <see cref="SyncStatusIndex"/> — docs/archive/PLAN-SYNC-VISIBILITY.md S2.
     /// </summary>
     public Task<IReadOnlyDictionary<string, SyncQueueState>> GetQueueStatesByPathAsync(int pairId, CancellationToken ct = default)
         => SqliteOffThread.RunAsync<IReadOnlyDictionary<string, SyncQueueState>>(async () =>
@@ -897,7 +897,7 @@ public sealed class SyncStateStore
     });
 
     /// <summary>
-    /// Crash safety per docs/PLAN-LOCAL-SYNC.md §7: a row left 'Running' means the app was
+    /// Crash safety per docs/archive/PLAN-LOCAL-SYNC.md §7: a row left 'Running' means the app was
     /// killed mid-transfer, not that the transfer is stuck — call this once at startup, before
     /// anything else touches the queue.
     /// </summary>
@@ -1042,7 +1042,7 @@ public sealed class SyncStateStore
     // ---------------------------------------------------------------- Timestamp helpers
 
     /// <summary>
-    /// Always normalized to UTC before formatting, per docs/PLAN-LOCAL-SYNC.md §5.5's "always
+    /// Always normalized to UTC before formatting, per docs/archive/PLAN-LOCAL-SYNC.md §5.5's "always
     /// compare in UTC". Not just tidiness: `NextAttemptAt &lt;= @Now` in
     /// <see cref="GetPendingActionsAsync"/> is a *string* comparison, and round-tripping the
     /// caller's original offset would make `...T10:00:00-03:00` sort before

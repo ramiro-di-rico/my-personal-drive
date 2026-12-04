@@ -16,13 +16,13 @@ namespace MyPersonalDrive.Tests.Integration;
 /// This is the automatable part of F1/F2's outstanding UI click-through. What it does *not* cover
 /// is the Avalonia layer itself: the XAML bindings, the dialogs' own controls, and the
 /// `StorageProvider` folder picker. Synthetic input cannot reach the app in this machine's Wayland
-/// session (neither pointer nor keyboard — see the Status section in docs/PLAN-LOCAL-SYNC.md), so
+/// session (neither pointer nor keyboard — see the Status section in docs/archive/PLAN-LOCAL-SYNC.md), so
 /// that last mile still needs either a human or a headless X server.
 /// </summary>
 /// <remarks>
 /// Both real-CLI test classes share one xUnit collection so they never run concurrently. xUnit
 /// parallelizes across classes by default, and concurrent `proton-drive` processes intermittently
-/// crash on the CLI's own SQLite cache (docs/PLAN-LOCAL-SYNC.md Appendix A #11) — which made these
+/// crash on the CLI's own SQLite cache (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #11) — which made these
 /// tests fail differently on every run until they were serialized.
 /// </remarks>
 [Collection("RealCli")]

@@ -4,7 +4,7 @@ using MyPersonalDrive.Services.Providers;
 
 namespace MyPersonalDrive.Services.Transfer;
 
-/// <summary>Batch limits for <see cref="CloudFileRelay"/>. See docs/PLAN-CLOUD-TRANSFER.md §2.3/§2.4.</summary>
+/// <summary>Batch limits for <see cref="CloudFileRelay"/>. See docs/archive/PLAN-CLOUD-TRANSFER.md §2.3/§2.4.</summary>
 /// <param name="MaxFilesPerBatch">How many files share one download and one upload call.</param>
 /// <param name="MaxBytesPerBatch">How many bytes one batch may stage; a single larger file still gets a batch of its own.</param>
 /// <param name="MaxConcurrency">
@@ -15,7 +15,7 @@ public sealed record RelayOptions(int MaxFilesPerBatch = 32, long MaxBytesPerBat
 
 /// <summary>
 /// Copies files from one provider to another through a local staging folder that it empties as it
-/// goes, so the machine running it keeps nothing (docs/PLAN-CLOUD-TRANSFER.md T1). For each file:
+/// goes, so the machine running it keeps nothing (docs/archive/PLAN-CLOUD-TRANSFER.md T1). For each file:
 /// skip what can't be copied, download, check the download against the source's hash, stamp the
 /// source's modified time on the staged copy, hash it in the destination's algorithm, upload, and
 /// confirm the destination now lists it. Files are grouped into batches so Proton pays one CLI
@@ -54,7 +54,7 @@ public sealed class CloudFileRelay
 }
 
 /// <summary>
-/// One run of <see cref="CloudFileRelay"/> from a source to a destination (docs/PLAN-CLOUD-TRANSFER.md
+/// One run of <see cref="CloudFileRelay"/> from a source to a destination (docs/archive/PLAN-CLOUD-TRANSFER.md
 /// §2.3). Its <see cref="RelayAsync"/> calls may overlap, one per destination folder, and share the
 /// job's limits: how many batches are staged at once, which bounds disk use, and how many calls
 /// each provider is given at once. A failure that would hit every file cancels the whole job, so
@@ -279,7 +279,7 @@ public sealed class RelayJob : IDisposable
                 paths => _destination.Operations.UploadBatchAsync(paths, destinationParentPath, strategy, cancellationToken));
 
             // §2.2 step 7. Proton's listing is served from a cache it never revalidates
-            // (docs/PLAN-LOCAL-SYNC.md Appendix A #16), so it is dropped before looking.
+            // (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #16), so it is dropped before looking.
             if (_destination.RemoteView is { } remoteView)
             {
                 await remoteView.ResetRemoteCacheAsync(cancellationToken);
@@ -350,7 +350,7 @@ public sealed class RelayJob : IDisposable
         ICloudDriveProvider source, DriveItem file, string localPath, ICloudDriveProvider destination, CancellationToken cancellationToken)
     {
         // Proton reports success for a node its `download` skipped (Appendix A #17 of
-        // docs/PLAN-LOCAL-SYNC.md), so a success alone doesn't mean there is a file.
+        // docs/archive/PLAN-LOCAL-SYNC.md), so a success alone doesn't mean there is a file.
         if (!File.Exists(localPath))
         {
             return (LocalizedText.Of(StringKeys.Error.RelayNotDownloaded), null);

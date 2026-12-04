@@ -22,7 +22,7 @@ namespace MyPersonalDrive.Tests.Integration;
 /// </summary>
 /// <remarks>
 /// Shares the "RealCli" collection: concurrent `proton-drive` processes crash each other on the
-/// CLI's own SQLite cache (docs/PLAN-LOCAL-SYNC.md Appendix A #11).
+/// CLI's own SQLite cache (docs/archive/PLAN-LOCAL-SYNC.md Appendix A #11).
 /// </remarks>
 [Collection("RealCli")]
 public sealed class RealCliAutoSyncTests : IDisposable

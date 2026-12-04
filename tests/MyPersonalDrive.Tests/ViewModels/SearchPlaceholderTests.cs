@@ -12,7 +12,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// The explorer top bar's search box says "Search {folder}" (docs/PLAN-UX-ROUND-6.md, C5; pack 05
+/// The explorer top bar's search box says "Search {folder}" (docs/archive/PLAN-UX-ROUND-6.md, C5; pack 05
 /// <c>explorer.search.placeholder.in</c>). The folder is the one being browsed, so the text has to
 /// follow both a navigation and a language switch.
 ///

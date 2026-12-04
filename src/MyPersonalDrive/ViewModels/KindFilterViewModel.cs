@@ -5,7 +5,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.ViewModels;
 
 /// <summary>
-/// One chip in the "filter by type" row (docs/PLAN-BROWSER-VIEWS.md M6). Built from the metrics
+/// One chip in the "filter by type" row (docs/archive/PLAN-BROWSER-VIEWS.md M6). Built from the metrics
 /// histogram the folder already produced, so the offered filters are exactly the kinds present —
 /// a chip that would filter to nothing is never shown.
 ///
@@ -30,7 +30,7 @@ public sealed class KindFilterViewModel : ObservableObject
     /// <summary>
     /// Read at get time, not stored at construction. Storing it froze the chip row in whichever
     /// language was active when the folder was last listed: switching to Spanish left "All (14)
-    /// Folders (8)" on screen until something re-listed the folder (docs/PLAN-UX-ROUND-3.md X8).
+    /// Folders (8)" on screen until something re-listed the folder (docs/archive/PLAN-UX-ROUND-3.md X8).
     /// </summary>
     public string Label => Kind is null
         ? Localizer.Instance.T(StringKeys.Common.All)

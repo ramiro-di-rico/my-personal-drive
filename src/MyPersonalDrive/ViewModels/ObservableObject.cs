@@ -12,7 +12,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
     /// The interface string table, exposed here so that every ViewModel is a valid binding source
     /// for it: the markup writes <c>{Binding Loc[settings.general.title]}</c>, which compiled
     /// bindings resolve statically against the indexer — no reflection, and no per-file
-    /// <c>Source=</c> plumbing (docs/PLAN-I18N.md §3).
+    /// <c>Source=</c> plumbing (docs/archive/PLAN-I18N.md §3).
     ///
     /// Returns <see cref="Localizer.Strings"/> rather than the localizer itself, and that is load
     /// bearing: the façade is a *different object* after a language change, which is what makes a
@@ -35,7 +35,7 @@ public abstract class ObservableObject : INotifyPropertyChanged
     /// pair — because a child subscribing to the localizer itself would leave a handler on a
     /// process-lifetime singleton for every row ever rendered, which is the reason
     /// <see cref="LocalExplorerViewModel"/>'s own subscription carries a comment saying so
-    /// (docs/PLAN-I18N.md §3).
+    /// (docs/archive/PLAN-I18N.md §3).
     /// </summary>
     internal void RefreshLocalizedText() => OnAllPropertiesChanged();
 

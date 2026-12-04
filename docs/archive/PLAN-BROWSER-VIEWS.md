@@ -1,5 +1,8 @@
 # Technical Plan — Browser view modes and per-directory metrics
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 > Two independent features for the `/my-files` explorer, planned together because both hang off the
 > same listing pipeline (`MainWindowViewModel.LoadFolderAsync` → `DriveCacheService` →
 > `DriveNodeViewModel`) and both need a place to store a user preference:
@@ -10,9 +13,9 @@
 >   type, largest items, newest/oldest. Shallow (direct children) for free; deep (recursive) as an
 >   explicit, cancellable, cached operation.
 >
-> Companions: [ARCHITECTURE.md](ARCHITECTURE.md) §1, [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md)
+> Companions: [ARCHITECTURE.md](../ARCHITECTURE.md) §1, [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md)
 > (Appendix A — verified CLI behavior; the cost model in M is entirely built on Appendix A #4 and
-> #11a/#11b), [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) B4.1 (cache schema versioning).
+> #11a/#11b), [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B4.1 (cache schema versioning).
 > No implementation branch yet.
 
 ## Status

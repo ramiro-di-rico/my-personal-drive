@@ -6,8 +6,8 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Sync;
 
 /// <summary>
-/// One test per row of the decision table in docs/PLAN-LOCAL-SYNC.md §5.2, per direction mode,
-/// per docs/PLAN-LOCAL-SYNC.md §10 ("non-negotiable"). Pure function, no IO: every test builds
+/// One test per row of the decision table in docs/archive/PLAN-LOCAL-SYNC.md §5.2, per direction mode,
+/// per docs/archive/PLAN-LOCAL-SYNC.md §10 ("non-negotiable"). Pure function, no IO: every test builds
 /// three in-memory dictionaries and asserts on the resulting SyncPlan.
 /// </summary>
 public class SyncReconcilerTests

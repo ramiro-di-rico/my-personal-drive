@@ -3,7 +3,7 @@ namespace MyPersonalDrive.ViewModels;
 /// <summary>
 /// The window's top-level views. Mutually exclusive by construction, which two independent
 /// booleans were not — see <see cref="MainWindowViewModel.ActiveView"/>
-/// (docs/PLAN-UX-ROUND-2.md §5).
+/// (docs/archive/PLAN-UX-ROUND-2.md §5).
 /// </summary>
 public enum MainView
 {

@@ -11,7 +11,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// Batch selection over the cloud pane's listing (docs/INTERFACE_IMPROVEMENT_PLAN.md §2.2):
+/// Batch selection over the cloud pane's listing (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md §2.2):
 /// Ctrl/Cmd+Click toggles one row, Shift+Click selects a contiguous range from the last-touched
 /// row (the "anchor"), Ctrl/Cmd+A selects everything, and a plain click always resets back down to
 /// one row — the same rules real file managers use. <c>MainWindowViewModel.ToggleSelection</c>/

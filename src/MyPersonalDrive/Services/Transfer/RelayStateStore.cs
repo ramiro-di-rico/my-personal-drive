@@ -6,7 +6,7 @@ using MyPersonalDrive.Services.Providers;
 namespace MyPersonalDrive.Services.Transfer;
 
 /// <summary>
-/// Persistence for drive-to-drive pairs and their per-side baseline (docs/PLAN-CLOUD-TRANSFER.md
+/// Persistence for drive-to-drive pairs and their per-side baseline (docs/archive/PLAN-CLOUD-TRANSFER.md
 /// §4.2), in <c>cache.db</c>'s <c>RelayPairs</c>/<c>RelayState</c> tables (migration 11). One store
 /// for every account, unlike the per-account stores: a pair belongs to two. Same rules as
 /// <see cref="StorageUsageStore"/>: the shared migration list, work off the caller's thread via

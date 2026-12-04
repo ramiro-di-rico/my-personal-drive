@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- A listing row's five inline actions are not tab stops (docs/PLAN-UX-ROUND-3.md X5). They
+  <!-- A listing row's five inline actions are not tab stops (docs/archive/PLAN-UX-ROUND-3.md X5). They
        were, which put five stops on every row: tabbing past a fifty-item folder took some 250
        presses to reach whatever came after the list. Every one of them is in the row's context
        menu — reachable with Shift+F10 — and rename and trash also have F2 and Delete now, so
@@ -30,7 +30,7 @@
     <Setter Property="Background" Value="Transparent" />
   </Style>
 
-  <!-- Drop-target highlighting (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4): the whole
+  <!-- Drop-target highlighting (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4): the whole
        pane while a valid drag is over it anywhere, and additionally the specific folder row
        when the drop would land inside that folder rather than the pane's current path. Classes
        toggled imperatively from code-behind's DragOver/DragLeave handlers — this is transient
@@ -44,7 +44,7 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <!-- The tile modes' equivalents: the whole pane while a drag is over it, the tile itself when
-       the drop would land inside that folder (docs/PLAN-UX-ROUND-3.md X2). -->
+       the drop would land inside that folder (docs/archive/PLAN-UX-ROUND-3.md X2). -->
   <Style Selector="ScrollViewer.dropTarget">
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
@@ -54,7 +54,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
   </Style>
 
-  <!-- Tile chrome, shared by the icons and gallery modes (docs/PLAN-UX-ROUND-6.md C3): RadiusLarge,
+  <!-- Tile chrome, shared by the icons and gallery modes (docs/archive/PLAN-UX-ROUND-6.md C3): RadiusLarge,
        HoverBrush on hover, AccentSoftBrush when selected. Same padding and margin as before, so
        the tiles do not move. The tile's own Button is chromeless (transparent, no border); a
        keyboard user still reaches it, and the focus ring is the global one. -->
@@ -76,7 +76,7 @@
     <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
   </Style>
   <!-- The gallery tile's preview well. The glyph sits inset; a thumbnail takes the whole well
-       (docs/PLAN-THUMBNAILS.md §3), clipped to its rounded corners. The padding is a setter, not
+       (docs/archive/PLAN-THUMBNAILS.md §3), clipped to its rounded corners. The padding is a setter, not
        a local value on the template, so the .thumbnail class can override it. -->
   <Style Selector="Border.tileWell">
     <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
@@ -105,7 +105,7 @@
   </Style>
 
   <!--
-    The table row (docs/PLAN-UX-ROUND-6.md C3): a plain Border, 38 px, no button chrome, in both
+    The table row (docs/archive/PLAN-UX-ROUND-6.md C3): a plain Border, 38 px, no button chrome, in both
     panes. Rest is Transparent rather than unset so the whole row is hit-testable, which is what
     makes the row surface the click target. Hover is SubtleBrush; selected is AccentSoftBrush with
     a 3 px accent bar. ".selected" is declared after ":pointerover" so a selected row under the

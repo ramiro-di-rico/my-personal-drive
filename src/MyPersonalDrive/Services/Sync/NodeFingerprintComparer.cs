@@ -3,12 +3,12 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// "Unchanged" per docs/PLAN-LOCAL-SYNC.md §5.4: hash+size equality when both sides have a hash
+/// "Unchanged" per docs/archive/PLAN-LOCAL-SYNC.md §5.4: hash+size equality when both sides have a hash
 /// (exact, no tolerance needed); otherwise size equality plus mtime within a tolerance.
 ///
 /// Extracted from <see cref="SyncReconciler"/> — which still delegates here — when
 /// <see cref="SyncStatusIndex"/> needed the same predicate to decide whether a listed node still
-/// matches its baseline (docs/PLAN-SYNC-VISIBILITY.md §1.2). A second copy of this comparison is
+/// matches its baseline (docs/archive/PLAN-SYNC-VISIBILITY.md §1.2). A second copy of this comparison is
 /// the one thing that would make a badge disagree with the engine that drew it.
 /// </summary>
 public static class NodeFingerprintComparer

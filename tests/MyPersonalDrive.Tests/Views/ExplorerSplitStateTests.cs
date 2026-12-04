@@ -5,7 +5,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Views;
 
 /// <summary>
-/// Reported live (docs/PLAN-UX-ROUND-2.md §15): hiding the local pane and showing it again brought
+/// Reported live (docs/archive/PLAN-UX-ROUND-2.md §15): hiding the local pane and showing it again brought
 /// it back as a sliver — often invisible — until the splitter was dragged. The collapse restored
 /// only the local column, leaving the remote one at whatever absolute width the last splitter drag
 /// had written.

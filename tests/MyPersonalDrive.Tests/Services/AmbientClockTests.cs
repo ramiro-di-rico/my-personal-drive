@@ -6,7 +6,7 @@ namespace MyPersonalDrive.Tests.Services;
 /// <summary>
 /// AGENTS.md's rule: "Use <c>TimeProvider</c>, not <c>DateTime.Now</c> — tests substitute
 /// <c>FakeTimeProvider</c>." The rule existed; nothing checked it, and seventeen call sites had
-/// drifted past it (docs/PLAN-UX-ROUND-4.md Z4).
+/// drifted past it (docs/archive/PLAN-UX-ROUND-4.md Z4).
 ///
 /// The two that mattered were the OAuth authenticators, where the ambient clock decided token
 /// expiry and the refresh margin — so no test could cover a token expiring while the app is open,

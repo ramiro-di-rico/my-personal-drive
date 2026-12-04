@@ -55,7 +55,7 @@
 
          ItemsRepeater + UniformGridLayout rather than a ListBox over a WrapPanel: WrapPanel
          materializes every child, so a folder with thousands of items would build thousands of
-         tiles up front (docs/PLAN-BROWSER-VIEWS.md §3). ItemsRepeater virtualizes, at the cost
+         tiles up front (docs/archive/PLAN-BROWSER-VIEWS.md §3). ItemsRepeater virtualizes, at the cost
          of having no selection or keyboard model of its own - which costs this app nothing,
          because row selection is the view model's (Classes.selected on IsSelected) and
          activation is the tile's own Button. -->
@@ -75,7 +75,7 @@
     <!-- Gallery mode: large tiles with a metadata line. Image tiles show the provider's own
          thumbnail where it has one - OneDrive and Google Drive - and the glyph otherwise: Proton's
          CLI exposes no thumbnails, and generating them would mean downloading every file
-         (docs/PLAN-THUMBNAILS.md). Realized tiles ask for theirs from code-behind. -->
+         (docs/archive/PLAN-THUMBNAILS.md). Realized tiles ask for theirs from code-behind. -->
     <ScrollViewer IsVisible="{Binding IsGalleryView}"
                   HorizontalScrollBarVisibility="Disabled"
                   DragDrop.AllowDrop="True"
@@ -93,13 +93,13 @@
     </ItemsRepeater>
     </ScrollViewer>
 
-    <!-- Empty state (docs/PLAN-UX-ROUND-3.md X3). Three situations that used to render as the
+    <!-- Empty state (docs/archive/PLAN-UX-ROUND-3.md X3). Three situations that used to render as the
          same blank rectangle: an empty folder, a search that matched nothing, and a kind chip
          hiding everything. The last two are the ones with a way out, so they get the button —
          clicking the active chip also clears it, but nobody staring at an empty pane knows
          that. Shares this cell with the three view modes and the sign-in card; IsListingEmpty
          already requires a session and a finished load, so it cannot collide with either. -->
-    <!-- Restyled for docs/PLAN-UX-ROUND-6.md C3 (03-COMPONENTS §2.4): centred in the table area, a
+    <!-- Restyled for docs/archive/PLAN-UX-ROUND-6.md C3 (03-COMPONENTS §2.4): centred in the table area, a
          40 px glyph in TextTertiary, the title in the title style, the detail in caption, and the
          way out as a default Button; max width 360. -->
     <StackPanel IsVisible="{Binding IsListingEmpty}"
@@ -128,7 +128,7 @@
               Margin="0,6,0,0" />
     </StackPanel>
 
-    <!-- Drop-target badge (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4) — shown only
+    <!-- Drop-target badge (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5 Phase 4) — shown only
          while a local item is being dragged over this pane. Last child of the overlapping
          Grid.Row="2" (List/Icons/Gallery/auth-fallback all share this cell), so it always
          paints on top regardless of which view mode is active. Text/visibility toggled from

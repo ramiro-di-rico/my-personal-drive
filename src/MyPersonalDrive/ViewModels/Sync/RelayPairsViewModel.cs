@@ -9,7 +9,7 @@ using MyPersonalDrive.Services.Transfer;
 namespace MyPersonalDrive.ViewModels.Sync;
 
 /// <summary>
-/// The Sync page's "Drive to drive" section (docs/PLAN-CLOUD-TRANSFER.md T3c): every drive-to-drive
+/// The Sync page's "Drive to drive" section (docs/archive/PLAN-CLOUD-TRANSFER.md T3c): every drive-to-drive
 /// pair with its status, and run now / pause / remove. Refreshes itself after each run the
 /// scheduler finishes, and writes what a run left behind (not copied, left alone, failed) to the CLI
 /// log, one line per item, since a status line can only summarize.

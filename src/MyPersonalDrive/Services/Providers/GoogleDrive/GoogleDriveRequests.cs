@@ -44,7 +44,7 @@ public sealed class GoogleDriveFile
     [JsonPropertyName("webViewLink")]
     public string? WebViewLink { get; set; }
 
-    /// <summary>Short-lived; absent when Drive has not generated a thumbnail for the file (docs/PLAN-THUMBNAILS.md Appendix A #2).</summary>
+    /// <summary>Short-lived; absent when Drive has not generated a thumbnail for the file (docs/archive/PLAN-THUMBNAILS.md Appendix A #2).</summary>
     [JsonPropertyName("thumbnailLink")]
     public string? ThumbnailLink { get; set; }
 }

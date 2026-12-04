@@ -29,7 +29,7 @@ public sealed class RelayIntegrationFactAttribute : FactAttribute
 
 /// <summary>
 /// <see cref="CloudFileRelay"/> between the real Proton CLI and the real OneDrive, both ways
-/// (docs/PLAN-CLOUD-TRANSFER.md T1): Proton → OneDrive exercises Proton's `download --json` batch and
+/// (docs/archive/PLAN-CLOUD-TRANSFER.md T1): Proton → OneDrive exercises Proton's `download --json` batch and
 /// OneDrive's small and chunked uploads; OneDrive → Proton exercises Graph downloads and Proton's
 /// `upload --json` batch. Works in throwaway folders on both sides and trashes them afterwards.
 /// </summary>
@@ -216,7 +216,7 @@ public sealed class RealRelayTests : IDisposable
 
     /// <summary>
     /// "Copy to another drive" over a tree of small folders, one call at a time and then with the
-    /// default concurrency, in both directions (docs/PLAN-CLOUD-TRANSFER.md T2b). Small folders are
+    /// default concurrency, in both directions (docs/archive/PLAN-CLOUD-TRANSFER.md T2b). Small folders are
     /// the case that ran one file at a time before: one batch per folder, and one folder after the
     /// other. Both copies have to arrive whole; the parallel one has to be faster.
     /// </summary>

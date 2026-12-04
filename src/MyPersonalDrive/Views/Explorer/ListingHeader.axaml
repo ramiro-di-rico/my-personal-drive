@@ -5,7 +5,7 @@
              x:DataType="explorer:ListingHeader"
              x:Name="HeaderRoot">
   <!--
-    The sortable column header above a listing (docs/PLAN-UX-ROUND-6.md C3, 03-COMPONENTS §2.4,
+    The sortable column header above a listing (docs/archive/PLAN-UX-ROUND-6.md C3, 03-COMPONENTS §2.4,
     decisions D7 and D8). Task I1 wires it into the cloud pane, task C11 into the local pane.
 
     COLUMN CONTRACT. This header and every row in Templates/CloudListRow.axaml and

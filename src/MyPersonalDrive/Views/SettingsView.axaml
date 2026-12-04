@@ -5,7 +5,7 @@
              x:Class="MyPersonalDrive.Views.SettingsView"
              x:DataType="vm:MainWindowViewModel">
 
-  <!-- The Settings page of the Workspace shell (docs/PLAN-UX-ROUND-6.md, task C10; pack 03 section 3.7):
+  <!-- The Settings page of the Workspace shell (docs/archive/PLAN-UX-ROUND-6.md, task C10; pack 03 section 3.7):
        the same page header as Sync, then one scroll of grouped setting cards (Appearance, Files,
        Accounts, Proton Drive CLI, Advanced). Every control the old stack of cards had is still here,
        bound to the same members; the ViewModels are untouched.
@@ -81,7 +81,7 @@
         <StackPanel>
           <!-- Interface language. A ComboBox rather than a segmented control: two buttons would be fine
                at two languages and wrong at five, and this is the one control the whole localization
-               change exists to add (docs/PLAN-I18N.md section 4). -->
+               change exists to add (docs/archive/PLAN-I18N.md section 4). -->
           <Border Classes="scard first">
             <Grid ColumnDefinitions="32,*,320" ColumnSpacing="14">
               <Path Grid.Column="0" Classes="icon glyph" Data="{StaticResource IconGlobe}" />
@@ -164,7 +164,7 @@
                 <!-- Stretch and no MaxWidth, inside the control column. A stretched control that a
                      MaxWidth stops from filling its cell is CENTRED, not left-aligned, which once left
                      this field floating mid-card with its browse button far away
-                     (docs/PLAN-UX-ROUND-3.md X7). TheDefaultSyncFolderField_StartsAtTheLeftOfItsRow
+                     (docs/archive/PLAN-UX-ROUND-3.md X7). TheDefaultSyncFolderField_StartsAtTheLeftOfItsRow
                      guards it, by this name. -->
                 <TextBox x:Name="DefaultSyncFolderBox"
                          Grid.Column="0"

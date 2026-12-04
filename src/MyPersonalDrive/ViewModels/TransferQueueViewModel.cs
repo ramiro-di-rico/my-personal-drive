@@ -7,7 +7,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.ViewModels;
 
 /// <summary>
-/// The drag-and-drop transfer queue (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5) — composed into
+/// The drag-and-drop transfer queue (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5) — composed into
 /// <see cref="MainWindowViewModel"/> the same way <c>SyncPanel</c>/<c>LocalExplorer</c> already are.
 ///
 /// Processes one transfer at a time, matching the existing single-<c>IsLoading</c> assumption for
@@ -67,7 +67,7 @@ public sealed class TransferQueueViewModel : ObservableObject
     /// <summary>Whether the queue panel has anything to show — a real bool, since Avalonia's compiled bindings don't refresh a bound `Items.Count` on collection changes.</summary>
     public bool HasItems => Items.Count > 0;
 
-    // The status bar's current-transfer segment (docs/PLAN-UX-ROUND-6.md C2). The queue runs one item
+    // The status bar's current-transfer segment (docs/archive/PLAN-UX-ROUND-6.md C2). The queue runs one item
     // at a time, so "current" is the item that is Transferring; there is at most one.
     private TransferItemViewModel? CurrentItem => Items.FirstOrDefault(i => i.Status == TransferStatus.Transferring);
 
@@ -176,7 +176,7 @@ public sealed class TransferQueueViewModel : ObservableObject
             ct => operations.DownloadFileAsync(item.Path, targetPath, ct));
 
     /// <summary>
-    /// A drive-to-drive copy (docs/PLAN-CLOUD-TRANSFER.md T2). The job gets its own row so it can
+    /// A drive-to-drive copy (docs/archive/PLAN-CLOUD-TRANSFER.md T2). The job gets its own row so it can
     /// report progress on it through <see cref="TransferItemViewModel.ProgressText"/>.
     /// </summary>
     public Task<TransferItemViewModel> EnqueueCopy(string sourceLabel, string targetLabel, Func<TransferItemViewModel, CancellationToken, Task> run)

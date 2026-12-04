@@ -6,7 +6,7 @@
 >
 > **The window.** The Views passages (§3 `Views/`, §7.5, the shell and Explorer diagrams) and the
 > passages that name a view of the old window were refreshed for the Workspace shell of
-> [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) as built on branch `ux/option-b` at `44bf180`. The rest of
+> [PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md) as built on branch `ux/option-b` at `44bf180`. The rest of
 > this document still describes `e7ade68`.
 
 ---
@@ -24,13 +24,13 @@ paint the UI instantly while the CLI responds.
 The listing can be shown as a **list, an icons grid or a gallery** of large tiles (the choice is
 persisted in `settings.json`), with per-type icons from `FileKindClassifier`. On OneDrive and Google
 Drive, image tiles in the gallery show the provider's own thumbnail (`IThumbnailSource`,
-`ThumbnailLoader`, memory-only cache; [PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md)); Proton keeps the
+`ThumbnailLoader`, memory-only cache; [PLAN-THUMBNAILS.md](archive/PLAN-THUMBNAILS.md)); Proton keeps the
 glyph. The inspector (right
 column of the Explorer) shows **per-directory metrics**: counts, total size and a type histogram computed for free from the
 listing already on screen, plus an opt-in **recursive scan** (`FolderStatsScanner`, progress and
 cancel) whose result is persisted in the `FolderMetrics` table and then annotated onto folder rows.
 A recursive scan costs ~3.5 s per subfolder, so it is never automatic. See
-[PLAN-BROWSER-VIEWS.md](PLAN-BROWSER-VIEWS.md).
+[PLAN-BROWSER-VIEWS.md](archive/PLAN-BROWSER-VIEWS.md).
 
 Synchronization with a local directory is **present** as of commit `87e91d6`: sync pairs
 (download-only, upload-only, or two-way) that run on their own, with the on/off choice persisted
@@ -38,7 +38,7 @@ across restarts. Several providers may share one local folder, in either directi
 pair sharing it is two-way and no two download pairs sharing it mirror deletes — a shared pair is
 marked `SyncPair.SharesLocalFolder`, which is what makes it keep a baseline despite being one-way
 and refuse to overwrite a file it did not write (PLAN-LOCAL-SYNC.md §5.2/§12).
-See [PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) for the design.
+See [PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md) for the design.
 
 That state is **visible per file and per folder**, on both panes: every row carries a badge saying
 whether it is up to date, changed since the last sync, queued, syncing, failed, in conflict,
@@ -48,14 +48,14 @@ provider separately, including the ones not syncing the item at all. Nothing abo
 provider call or a scan: `Services/Sync/SyncStatusIndex` answers from the `SyncState` baseline, the
 `SyncQueue` rows and the listing already on screen, and `SyncStatusService` caches one index per
 pair, dropping it whenever a cycle finishes or a pair changes. See
-[PLAN-SYNC-VISIBILITY.md](PLAN-SYNC-VISIBILITY.md).
+[PLAN-SYNC-VISIBILITY.md](archive/PLAN-SYNC-VISIBILITY.md).
 
 The window has a **second shape**: it collapses to a single always-on-top row carrying the active
 provider, the connection state, anything transferring and a failure dot — an alternative to
 minimising, for leaving the app visible while it syncs. Deliberately not a tray icon. Everything
 below the strip binds its visibility to `MainWindowViewModel.IsCompactMode`, while the window's own
 size, minimum, topmost and placement are `MainWindow.ApplyCompactMode`'s, since none of them have a
-view-model equivalent. See [PLAN-COMPACT-VIEW.md](PLAN-COMPACT-VIEW.md).
+view-model equivalent. See [PLAN-COMPACT-VIEW.md](archive/PLAN-COMPACT-VIEW.md).
 
 Proton is currently the only supported provider, but the app no longer talks to
 `ProtonDriveService` directly anywhere outside `Services/Providers/Proton/` — every consumer goes
@@ -421,7 +421,7 @@ no-fallback rule as OneDrive's `quickXorHash`-only handling, for the same reason
 `RemoteScanner` skips a flagged item during a *sync* scan (`NodeSkipReason.RemoteOnlyDocument`) the
 same way it already skips an unmappable name. Proton Docs/Sheets (`mediaType` starting
 `application/vnd.proton.`) carry the same flag, set by `ProtonDriveService`: the CLI lists them as
-files but its `download` skips them ([PLAN-LOCAL-SYNC.md](PLAN-LOCAL-SYNC.md) Appendix A #17, B11).
+files but its `download` skips them ([PLAN-LOCAL-SYNC.md](archive/PLAN-LOCAL-SYNC.md) Appendix A #17, B11).
 
 **Duplicate names**: `RemoteScanner`'s sibling-collision filter (originally built for OneDrive's
 case-insensitivity, §2.4) now also fires whenever `Paths.AllowsDuplicateNamesInSameParent` is
@@ -545,7 +545,7 @@ Central state. Key pieces:
   `LastLogLine` line belonged to the deleted `ActivityConsolePanel`; the members are still on the
   class and no markup binds them.
 - `TransferQueue : TransferQueueViewModel` — the drag-and-drop transfer queue
-  (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 5), sequential and cancellable, shown in the bottom
+  (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 5), sequential and cancellable, shown in the bottom
   drawer's Transfers tab (`TransferQueuePanel`) and counted on the sidebar's Transfers item. Two entry points, one per direction, are the only calls code-behind's
   drag/drop handlers make into the VM:
   - `HandleLocalFilesDroppedAsync(localPaths, targetPath)` — local pane onto cloud pane. Resolves
@@ -729,7 +729,7 @@ Fragile against CLI version changes.
 
 ### 7.5 View
 
-The window is the **Workspace shell** ([PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md), Option B). The
+The window is the **Workspace shell** ([PLAN-UX-ROUND-6.md](archive/PLAN-UX-ROUND-6.md), Option B). The
 views of the previous window (`HeaderBar`, `ViewTabs`, `CloudToolbar`, `StatusPanel`,
 `ActivityConsolePanel`) were deleted in task I3; their jobs moved as the plan's pack 04 §2 maps
 (provider and account to the sidebar, breadcrumb and view modes to the top bar, the status card to
@@ -816,7 +816,7 @@ column layout above.
 
 ### 7.7 Interaction, keyboard and theming
 
-The rules a new control has to follow (docs/PLAN-UX-ROUND-3.md, and the
+The rules a new control has to follow (docs/archive/PLAN-UX-ROUND-3.md, and the
 [`a11y-theming`](../.claude/skills/a11y-theming/SKILL.md) skill):
 
 - **Click selects, double click opens** — in both panes and all three view modes. Node view models
@@ -845,7 +845,7 @@ The rules a new control has to follow (docs/PLAN-UX-ROUND-3.md, and the
 ### 7.6 Localization
 
 The interface ships in **English (default), Spanish and Italian**, chosen in Settings and applied
-without a restart. See [PLAN-I18N.md](PLAN-I18N.md) for the design and
+without a restart. See [PLAN-I18N.md](archive/PLAN-I18N.md) for the design and
 [`.claude/skills/add-language/SKILL.md`](../.claude/skills/add-language/SKILL.md) for adding a
 third.
 

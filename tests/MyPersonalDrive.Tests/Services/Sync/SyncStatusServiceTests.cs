@@ -7,7 +7,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.Services.Sync;
 
 /// <summary>
-/// S2 of docs/PLAN-SYNC-VISIBILITY.md: the queue-state query and the per-pair index cache, against
+/// S2 of docs/archive/PLAN-SYNC-VISIBILITY.md: the queue-state query and the per-pair index cache, against
 /// a real temporary database — the collapse of several rows for one path is a SQL-shaped question
 /// that an in-memory fake would not answer.
 /// </summary>

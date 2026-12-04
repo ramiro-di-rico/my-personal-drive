@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// The single ordering of <see cref="SyncNodeStatus"/> values, from "demands attention" down to
-/// "nothing to say" (docs/PLAN-SYNC-VISIBILITY.md §1.1). Two callers need it and must agree:
+/// "nothing to say" (docs/archive/PLAN-SYNC-VISIBILITY.md §1.1). Two callers need it and must agree:
 /// a folder rolling up its descendants, and one path carrying several <c>SyncQueue</c> rows.
 ///
 /// <see cref="SyncNodeStatus.Paused"/> sits deliberately low: a paused pair whose file is in

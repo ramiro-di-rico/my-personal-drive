@@ -139,7 +139,7 @@ internal sealed class MainWindowDialogs
         return file?.Path.LocalPath;
     }
 
-    /// <summary>Puts text on the system clipboard — "Copiar ruta" (docs/INTERFACE_IMPROVEMENT_PLAN.md Task 6). Silently a no-op if the platform offers no clipboard (e.g. a headless test host).</summary>
+    /// <summary>Puts text on the system clipboard — "Copiar ruta" (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 6). Silently a no-op if the platform offers no clipboard (e.g. a headless test host).</summary>
     private async Task CopyToClipboardAsync(string text)
     {
         var clipboard = _window.Clipboard;

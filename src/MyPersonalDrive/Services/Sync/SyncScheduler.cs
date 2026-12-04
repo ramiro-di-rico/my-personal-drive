@@ -5,7 +5,7 @@ using MyPersonalDrive.Services.Localization;
 namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
-/// Drives automatic synchronization — docs/PLAN-LOCAL-SYNC.md §6.4. Owns one
+/// Drives automatic synchronization — docs/archive/PLAN-LOCAL-SYNC.md §6.4. Owns one
 /// <see cref="LocalFileWatcher"/> per pair, decides when each pair is due via
 /// <see cref="SyncSchedulePolicy"/>, and runs the cycles.
 ///
@@ -62,7 +62,7 @@ public sealed class SyncScheduler : IAsyncDisposable
     /// Whether this account has a session at all. The loop is started for every configured
     /// provider and gates each cycle on this (see <c>RunAsync</c>), so "running" on its own says
     /// nothing about whether anything can actually sync — which is why the panel showed five
-    /// accounts as "activada" when only one was signed in (docs/PLAN-UX-ROUND-2.md §11).
+    /// accounts as "activada" when only one was signed in (docs/archive/PLAN-UX-ROUND-2.md §11).
     /// </summary>
     public bool IsAccountAuthenticated => _isAuthenticated();
 

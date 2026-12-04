@@ -5,7 +5,7 @@ namespace MyPersonalDrive.Services;
 
 /// <summary>
 /// Recursive metrics for one remote folder: what the whole subtree contains and weighs
-/// (docs/PLAN-BROWSER-VIEWS.md M3).
+/// (docs/archive/PLAN-BROWSER-VIEWS.md M3).
 ///
 /// <b>This is expensive and that shapes everything.</b> One <c>filesystem list</c> per folder at
 /// ~3.5 s each (PLAN-LOCAL-SYNC Appendix A #11a); a 500-folder subtree is minutes, not seconds. So

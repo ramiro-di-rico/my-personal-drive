@@ -12,7 +12,7 @@ using MyPersonalDrive.Tests;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// The listing's view mode (docs/PLAN-BROWSER-VIEWS.md V1). Two things here are worth more than
+/// The listing's view mode (docs/archive/PLAN-BROWSER-VIEWS.md V1). Two things here are worth more than
 /// the rest: an unrecognized persisted value must degrade instead of throwing (the setting is a
 /// string precisely so a newer version can write something this build has never heard of), and
 /// persisting one setting must not wipe the others — <c>PersistSettings</c> used to build a fresh

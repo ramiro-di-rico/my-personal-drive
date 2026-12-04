@@ -11,7 +11,7 @@ namespace MyPersonalDrive.Tests.Views;
 ///
 /// Four of the seven in <c>MainWindow.axaml.cs</c> had no guard at all: both drag-and-drop handlers
 /// (an upload fails for a dozen ordinary reasons) and both file-picker handlers (the desktop portal
-/// can fail, and the assignment afterwards writes settings.json). See docs/PLAN-UX-ROUND-4.md Z1.
+/// can fail, and the assignment afterwards writes settings.json). See docs/archive/PLAN-UX-ROUND-4.md Z1.
 ///
 /// The check is textual because the property is textual: a body that contains no `catch` cannot
 /// contain the exception. It does not attempt to judge whether the catch is the right one.

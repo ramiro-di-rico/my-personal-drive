@@ -11,7 +11,7 @@ public sealed class AppSettings
     /// <summary>
     /// When true, a `filesystem list --json` response that isn't valid JSON is treated as a
     /// hard error instead of falling back to a best-effort text parser. Defaults to false
-    /// until docs/PLAN-LOCAL-SYNC.md Phase 0 confirms the CLI reliably honors --json, at
+    /// until docs/archive/PLAN-LOCAL-SYNC.md Phase 0 confirms the CLI reliably honors --json, at
     /// which point the default should flip to true.
     /// </summary>
     public bool StrictListingParsing { get; set; }
@@ -98,7 +98,7 @@ public sealed class AppSettings
     /// The default is English, and there is deliberately no migration for a settings file written
     /// before this field existed — such a file deserializes to "en" and the interface switches
     /// language once, which is a visit to Settings rather than a one-shot migration branch that
-    /// would outlive its usefulness (docs/PLAN-I18N.md §2.6, option A).
+    /// would outlive its usefulness (docs/archive/PLAN-I18N.md §2.6, option A).
     /// </summary>
     public string Language { get; set; } = Localization.LanguageCatalog.DefaultCode;
 
@@ -114,7 +114,7 @@ public sealed class AppSettings
     /// </summary>
     public string DefaultSyncFolder { get; set; } = string.Empty;
 
-    /// <summary>Whether the local pane's browser shows dotfiles/hidden entries. See docs/INTERFACE_IMPROVEMENT_PLAN.md Task 3.</summary>
+    /// <summary>Whether the local pane's browser shows dotfiles/hidden entries. See docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 3.</summary>
     public bool ShowHiddenLocalFiles { get; set; }
 
     /// <summary>Whether the right-hand Status/Metrics sidebar is shown. Toggled from the header; the persisted value is also next launch's default.</summary>
@@ -122,7 +122,7 @@ public sealed class AppSettings
 
     /// <summary>
     /// The inspector's width in pixels, set by dragging the splitter on its left edge
-    /// (docs/PLAN-UX-ROUND-6.md, 04 §5). Clamped on every write, JSON included, so a hand-edited or
+    /// (docs/archive/PLAN-UX-ROUND-6.md, 04 §5). Clamped on every write, JSON included, so a hand-edited or
     /// corrupt value cannot leave the inspector too narrow to read or wider than the window can spare.
     /// </summary>
     public double InspectorWidth
@@ -141,13 +141,13 @@ public sealed class AppSettings
     public bool ShowLocalExplorerPanel { get; set; } = true;
 
     /// <summary>
-    /// Whether the bottom drawer is open. See docs/INTERFACE_IMPROVEMENT_PLAN.md Task 4. Closed for a fresh
-    /// install (docs/PLAN-UX-ROUND-6.md D14); the property is serialized, so an existing settings file keeps its value.
+    /// Whether the bottom drawer is open. See docs/archive/INTERFACE_IMPROVEMENT_PLAN.md Task 4. Closed for a fresh
+    /// install (docs/archive/PLAN-UX-ROUND-6.md D14); the property is serialized, so an existing settings file keeps its value.
     /// </summary>
     public bool ShowCommandConsole { get; set; }
 
     /// <summary>
-    /// Whether the window is collapsed to the compact strip (docs/PLAN-COMPACT-VIEW.md). Persisted
+    /// Whether the window is collapsed to the compact strip (docs/archive/PLAN-COMPACT-VIEW.md). Persisted
     /// for the same reason the panel toggles are: leaving the app parked as a strip and finding a
     /// full window on the next launch is not what "minimal" was asked for.
     /// </summary>
@@ -193,7 +193,7 @@ public sealed class AppSettings
     /// </summary>
     /// <summary>
     /// The activity console's body height in pixels, dragged by its own handle
-    /// (docs/PLAN-UX-ROUND-3.md X7, closing round 1's Task 4). Clamped on read, so a hand-edited or
+    /// (docs/archive/PLAN-UX-ROUND-3.md X7, closing round 1's Task 4). Clamped on read, so a hand-edited or
     /// corrupt value cannot leave the console taller than the window or too short to read.
     /// </summary>
     public double CommandConsoleHeight { get; set; } = DefaultCommandConsoleHeight;

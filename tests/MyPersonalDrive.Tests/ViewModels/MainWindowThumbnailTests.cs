@@ -14,7 +14,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// docs/PLAN-THUMBNAILS.md §1: the view reports which gallery tiles are realized, and the view
+/// docs/archive/PLAN-THUMBNAILS.md §1: the view reports which gallery tiles are realized, and the view
 /// model decides whether any of them gets a request — only in the gallery, only for images, only
 /// where the provider has thumbnails (never Proton).
 ///

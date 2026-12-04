@@ -1,5 +1,8 @@
 # Interface Improvement Specification: Proton Drive Browser & Cloud Sync Explorer
 
+> **Archived 2026-12-04.** Finished, kept as the record that code comments cite by section. What it
+> still had open is in [PLAN-TECH-DEBT.md](../PLAN-TECH-DEBT.md) B7.
+
 ## 1. Executive Summary & Value Proposition
 This specification details the UX/UI and functional migration of the application from a single-column sync list to a dual-pane explorer interface. The primary objective is to maximize operational efficiency, reduce cognitive friction, and eliminate user errors during bi-directional file synchronization and cloud storage management.
 

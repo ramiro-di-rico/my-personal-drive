@@ -5,7 +5,7 @@ using Xunit;
 
 namespace MyPersonalDrive.Tests.ViewModels;
 
-/// <summary>Task 5 (docs/INTERFACE_IMPROVEMENT_PLAN.md): the drag-and-drop transfer queue.</summary>
+/// <summary>Task 5 (docs/archive/INTERFACE_IMPROVEMENT_PLAN.md): the drag-and-drop transfer queue.</summary>
 public class TransferQueueViewModelTests
 {
     [Fact]

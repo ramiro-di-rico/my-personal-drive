@@ -3,7 +3,7 @@ using MyPersonalDrive.ViewModels.Shell;
 
 namespace MyPersonalDrive.Views.Shell;
 
-/// <summary>The left sidebar: New, Sync, Transfers, locations, storage and Settings (docs/PLAN-UX-ROUND-6.md, C1).</summary>
+/// <summary>The left sidebar: New, Sync, Transfers, locations, storage and Settings (docs/archive/PLAN-UX-ROUND-6.md, C1).</summary>
 public partial class Sidebar : UserControl
 {
     private SidebarViewModel? _viewModel;

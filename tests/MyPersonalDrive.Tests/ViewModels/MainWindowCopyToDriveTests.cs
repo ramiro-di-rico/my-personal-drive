@@ -15,7 +15,7 @@ using Xunit;
 namespace MyPersonalDrive.Tests.ViewModels;
 
 /// <summary>
-/// "Copy to another drive" from the shell (docs/PLAN-CLOUD-TRANSFER.md T2): which accounts it
+/// "Copy to another drive" from the shell (docs/archive/PLAN-CLOUD-TRANSFER.md T2): which accounts it
 /// offers, that the copy runs as one queue item, and what the user is told afterwards. The two
 /// drives are <see cref="FolderBackedDrive"/>s, so the copy really happens.
 /// </summary>

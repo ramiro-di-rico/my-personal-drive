@@ -66,7 +66,7 @@ point it at a script that prints canned `filesystem list --json` output.
    ```
 
 2. Put a **real captured** listing in `/tmp/fake-listing.json`. Take it from
-   `docs/PLAN-LOCAL-SYNC.md` Appendix A or from the fixtures used in
+   `docs/archive/PLAN-LOCAL-SYNC.md` Appendix A or from the fixtures used in
    `tests/MyPersonalDrive.Tests/Services/ProtonDriveServiceListingTests.cs`. Do not invent field
    names — a stub with the wrong shape tests nothing.
 

@@ -10,7 +10,7 @@ namespace MyPersonalDrive.ViewModels;
 /// The CLI activity console: the log buffer and its filter, the collapsed status line, and the
 /// panel's own visibility and height.
 ///
-/// Z5 step 2 (docs/PLAN-UX-ROUND-4.md#z5). It consumes <see cref="ProviderActivity"/> events and
+/// Z5 step 2 (docs/archive/PLAN-UX-ROUND-4.md#z5). It consumes <see cref="ProviderActivity"/> events and
 /// produces text; it never touches a provider itself, which is what made it the second cluster to
 /// leave the view model. The batching is the reason it is worth having in one place: the CLI's
 /// events arrive on whatever thread the process wrote on, so lines are queued under a lock and
@@ -105,7 +105,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     /// <summary>
     /// The drawer tab on show, and the one last used: <see cref="ToggleCommandConsoleCommand"/>
     /// (Ctrl+`) reopens the drawer on it. In memory only; a new launch starts on the log
-    /// (docs/PLAN-UX-ROUND-6.md D14, 04 §3.2). Closing the drawer leaves it as it was.
+    /// (docs/archive/PLAN-UX-ROUND-6.md D14, 04 §3.2). Closing the drawer leaves it as it was.
     /// </summary>
     public DrawerTab ActiveDrawerTab
     {
@@ -174,7 +174,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Exit code of the last command that finished, for the status bar (docs/PLAN-UX-ROUND-6.md D15).
+    /// Exit code of the last command that finished, for the status bar (docs/archive/PLAN-UX-ROUND-6.md D15).
     /// Null until one has, and again while another command is running, so the bar never shows a
     /// previous command's result next to the one in flight.
     /// </summary>
@@ -326,7 +326,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     }
 
     /// <summary>
-    /// The console body's height, dragged by the handle above it (docs/PLAN-UX-ROUND-3.md X7).
+    /// The console body's height, dragged by the handle above it (docs/archive/PLAN-UX-ROUND-3.md X7).
     /// Round 1's Task 4 asked for this and only the collapse toggle shipped; the body has been a
     /// hard-coded 140px ever since. Persisted, so the size the user leaves it at is next launch's.
     /// </summary>
@@ -514,7 +514,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
         }
     }
 
-    /// <summary>Re-derives every label the console owns after a language change (docs/PLAN-UX-ROUND-4.md Y7).</summary>
+    /// <summary>Re-derives every label the console owns after a language change (docs/archive/PLAN-UX-ROUND-4.md Y7).</summary>
     /// <summary>
     /// Appends lines straight into the log buffer, bypassing the batching, which posts through
     /// <c>Dispatcher.UIThread.Post</c> — a test that went through the real activity pipeline to get
@@ -648,7 +648,7 @@ public sealed class ActivityConsoleViewModel : ObservableObject
     /// <see cref="AppSettingsService.Update"/> reads settings.json and writes it back, and the
     /// setter runs on every pointer move — a single drag across the console would have been a
     /// hundred read-modify-write cycles on the user's config file
-    /// (docs/PLAN-UX-ROUND-4.md Y6).
+    /// (docs/archive/PLAN-UX-ROUND-4.md Y6).
     /// </summary>
     public void CommitCommandConsoleHeight()
         => _settings.Update(s => s.CommandConsoleHeight = _commandConsoleHeight);

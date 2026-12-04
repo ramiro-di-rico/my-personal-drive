@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Models;
 
 /// <summary>
 /// A one-way drive-to-drive pair: <see cref="SourcePath"/> on <see cref="Source"/> is kept copied
-/// into <see cref="DestinationPath"/> on <see cref="Destination"/> (docs/PLAN-CLOUD-TRANSFER.md T3).
+/// into <see cref="DestinationPath"/> on <see cref="Destination"/> (docs/archive/PLAN-CLOUD-TRANSFER.md T3).
 /// Unlike a <see cref="SyncPair"/> it has no local side and spans two accounts, so it is stored in a
 /// table of its own (<c>RelayPairs</c>) rather than in either account's sync state.
 /// </summary>
@@ -29,7 +29,7 @@ public sealed record RelayPair(
 /// What a drive-to-drive pair last relayed at one relative path, as each side reported it then.
 /// Each side is compared only against its own snapshot here: the two providers hash with different
 /// algorithms, so source and destination can never be compared to each other by content
-/// (docs/PLAN-CLOUD-TRANSFER.md §0.3/§4.2).
+/// (docs/archive/PLAN-CLOUD-TRANSFER.md §0.3/§4.2).
 /// </summary>
 public sealed record RelayBaselineEntry(
     string RelativePath,

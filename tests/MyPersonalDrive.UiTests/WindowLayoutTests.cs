@@ -183,8 +183,8 @@ public class WindowLayoutTests : UiTestBase
     }
 
     /// <summary>
-    /// docs/PLAN-SYNC-VISIBILITY.md S6. The badge sits in its own Sync column (C3: it used to share the name button), beside a name that
-    /// is already trimmed to fit (docs/PLAN-UX-ROUND-4.md Y5) — so the thing to check is that at a
+    /// docs/archive/PLAN-SYNC-VISIBILITY.md S6. The badge sits in its own Sync column (C3: it used to share the name button), beside a name that
+    /// is already trimmed to fit (docs/archive/PLAN-UX-ROUND-4.md Y5) — so the thing to check is that at a
     /// narrow width the badge is still fully on screen and the name still has room, rather than the
     /// badge being pushed out of the pane or squeezing the name to nothing. Only this project can
     /// see that: a view-model test knows the badge exists, not where it landed.
@@ -363,7 +363,7 @@ public class WindowLayoutTests : UiTestBase
     }
 
     /// <summary>
-    /// docs/PLAN-COMPACT-VIEW.md. The strip replaces the window rather than joining it, so the
+    /// docs/archive/PLAN-COMPACT-VIEW.md. The strip replaces the window rather than joining it, so the
     /// thing worth measuring is that the rest is genuinely gone — the whole Workspace shell: the sidebar,
     /// the top bar, the active page and the status bar (it used to be the header, the view tabs and the
     /// active view). A view-model test can only see the bool.

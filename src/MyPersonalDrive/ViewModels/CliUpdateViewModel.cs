@@ -13,7 +13,7 @@ namespace MyPersonalDrive.ViewModels;
 /// The Proton CLI's installed version and its self-update: check the version, ask the release feed
 /// what the latest Stable is, and swap the binary (docs/ARCHITECTURE.md §10).
 ///
-/// Z5 step 1 (docs/PLAN-UX-ROUND-4.md#z5). The first cluster out of the 4400-line view model, and
+/// Z5 step 1 (docs/archive/PLAN-UX-ROUND-4.md#z5). The first cluster out of the 4400-line view model, and
 /// the smallest: everything here needs the release feed, the installer and somewhere to report, and
 /// nothing else in that class needs any of them. It could only be extracted once
 /// <see cref="StatusSurface"/> existed, because reporting was the coupling.
@@ -41,7 +41,7 @@ public sealed class CliUpdateViewModel : ObservableObject
     /// <summary>
     /// The unrendered forms behind <see cref="CliVersion"/> and <see cref="CliUpdateStatus"/>. Both
     /// carry the result of a past operation, and storing them as rendered prose froze them in
-    /// whichever language was current when the check ran (docs/PLAN-UX-ROUND-4.md Y7).
+    /// whichever language was current when the check ran (docs/archive/PLAN-UX-ROUND-4.md Y7).
     /// </summary>
     private LocalizedText _cliVersionText = LocalizedText.Of(StringKeys.Common.Unknown);
 
@@ -160,7 +160,7 @@ public sealed class CliUpdateViewModel : ObservableObject
         RaiseCommandStates();
     }
 
-    /// <summary>Re-renders both stored results after a language change (docs/PLAN-UX-ROUND-4.md Y7).</summary>
+    /// <summary>Re-renders both stored results after a language change (docs/archive/PLAN-UX-ROUND-4.md Y7).</summary>
     public void OnLanguageChanged()
     {
         CliVersion = _cliVersionText.Render();

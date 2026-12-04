@@ -9,7 +9,7 @@ namespace MyPersonalDrive.Services.Sync;
 /// <summary>
 /// Scans both sides of a pair, reconciles, enqueues the plan durably, and executes it against
 /// the local filesystem and the CLI, updating the three-way baseline as it goes. All three
-/// directions are supported (docs/PLAN-LOCAL-SYNC.md F2) and all three maintain a baseline — see
+/// directions are supported (docs/archive/PLAN-LOCAL-SYNC.md F2) and all three maintain a baseline — see
 /// <see cref="KeepsBaseline"/> for why a one-way pair keeps one it barely reads.
 /// </summary>
 public sealed class SyncExecutor
@@ -85,7 +85,7 @@ public sealed class SyncExecutor
 
     /// <summary>
     /// Scans and reconciles without touching the filesystem or Proton Drive — the dry-run preview
-    /// from docs/PLAN-LOCAL-SYNC.md §12, meant to be shown to the user before the first sync of a
+    /// from docs/archive/PLAN-LOCAL-SYNC.md §12, meant to be shown to the user before the first sync of a
     /// pair (and on request afterward).
     ///
     /// Does clear stale <c>Failed</c> rows (see <see cref="SyncStateStore.ClearStaleFailedActionsAsync"/>),
@@ -105,7 +105,7 @@ public sealed class SyncExecutor
     }
 
     /// <summary>
-    /// Reports how far a run has got — docs/PLAN-LOCAL-SYNC.md §12's "⟳ Syncing 12/48". Per *action*,
+    /// Reports how far a run has got — docs/archive/PLAN-LOCAL-SYNC.md §12's "⟳ Syncing 12/48". Per *action*,
     /// not per byte: Appendix A #12 never established whether the CLI emits parseable transfer
     /// progress, and action counts need none of that while still answering the question a user
     /// actually has, which is whether anything is happening.
@@ -306,7 +306,7 @@ public sealed class SyncExecutor
     /// same, since it is a pure function and the symmetry costs nothing; this is the seam that
     /// decides where it actually applies.
     ///
-    /// See docs/PLAN-LOCAL-SYNC.md §12.
+    /// See docs/archive/PLAN-LOCAL-SYNC.md §12.
     /// </summary>
     private static bool NeedsForeignFileProtection(SyncPair pair)
         => pair.SharesLocalFolder && pair.Direction == SyncDirection.RemoteToLocal;
@@ -322,7 +322,7 @@ public sealed class SyncExecutor
     /// record of what a pair has transferred: <see cref="SyncStatusIndex"/> reads exactly these
     /// rows to answer "is this file synced?", and a pair with no rows made every item under it
     /// report <c>NotSynced</c> — a confident claim, drawn on every row, about a folder that had in
-    /// fact just downloaded in full (docs/PLAN-SYNC-VISIBILITY.md §1.2 assumed a baseline and never
+    /// fact just downloaded in full (docs/archive/PLAN-SYNC-VISIBILITY.md §1.2 assumed a baseline and never
     /// said what to do without one). There is no cheaper source for that answer: the queue is
     /// pruned, and a <c>Done</c> row says what happened once, not what is true now.
     ///
@@ -678,7 +678,7 @@ public sealed class SyncExecutor
                 // RenameLocal/RenameRemote are §11/F5 territory: the reconciler never emits them
                 // yet (it has no rename detection), so reaching here means a plan was produced by
                 // something newer than this executor. Fail loudly rather than silently skipping.
-                throw new NotSupportedException($"{action.Operation} is not implemented yet (docs/PLAN-LOCAL-SYNC.md §11 / F5).");
+                throw new NotSupportedException($"{action.Operation} is not implemented yet (docs/archive/PLAN-LOCAL-SYNC.md §11 / F5).");
         }
 
         if (context.Baseline is not null)
@@ -905,7 +905,7 @@ public sealed class SyncExecutor
 
     /// <summary>
     /// Downloads to a per-operation temp directory, then moves the result into place — per
-    /// docs/PLAN-LOCAL-SYNC.md §7, so a crash mid-download never leaves a partial file under
+    /// docs/archive/PLAN-LOCAL-SYNC.md §7, so a crash mid-download never leaves a partial file under
     /// the real name. Explicitly sets the local mtime afterward: Appendix A #6 confirmed
     /// `filesystem download` does not preserve it.
     /// </summary>
@@ -964,7 +964,7 @@ public sealed class SyncExecutor
 
     /// <summary>
     /// Never permanently deletes — moves into a dated trash folder under the pair's local
-    /// root, per docs/PLAN-LOCAL-SYNC.md §11's cross-cutting safety rule.
+    /// root, per docs/archive/PLAN-LOCAL-SYNC.md §11's cross-cutting safety rule.
     /// </summary>
     private void MoveToLocalTrash(SyncPair pair, PathMapper mapper, string relativePath)
     {

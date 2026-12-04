@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Services.Sync;
 
 /// <summary>
 /// Computes the same hash algorithm the CLI's `activeRevision.value.claimedDigests.sha1`
-/// uses (verified in docs/PLAN-LOCAL-SYNC.md Appendix A #14), so a local file's hash is
+/// uses (verified in docs/archive/PLAN-LOCAL-SYNC.md Appendix A #14), so a local file's hash is
 /// directly comparable to the remote fingerprint's <c>ContentHash</c>. Deliberately not part
 /// of <see cref="LocalScanner"/>'s per-scan walk — hashing every file on every scan cycle is
 /// wasted work for files whose (size, mtime) already prove they haven't changed; callers

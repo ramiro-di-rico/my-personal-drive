@@ -30,6 +30,18 @@ public class DropboxErrorClassifierTests
             DriveErrorKind.NotAuthenticated,
             DropboxErrorClassifier.Classify(HttpStatusCode.Unauthorized, "{\"error\":{\".tag\":\"invalid_access_token\"},\"error_summary\":\"invalid_access_token/\"}"));
 
+    // The bodies below were captured live on 2026-12-04 (Appendix A3 #8-#9), exactly as Dropbox sent them.
+    [Theory]
+    [InlineData(DriveErrorKind.AlreadyExists, """{"error":{".tag":"path","reason":{".tag":"conflict","conflict":{".tag":"file"}},"upload_session_id":"pid_upload_session:AB"},"error_summary":"path/conflict/file/","user_message":{"locale":"en","text":"path"}}""")]
+    [InlineData(DriveErrorKind.AlreadyExists, """{"error":{".tag":"path","path":{".tag":"conflict","conflict":{".tag":"folder"}}},"error_summary":"path/conflict/folder/"}""")]
+    [InlineData(DriveErrorKind.AlreadyExists, """{"error":{".tag":"to","to":{".tag":"conflict","conflict":{".tag":"file"}}},"error_summary":"to/conflict/file/"}""")]
+    [InlineData(DriveErrorKind.NotFound, """{"error":{".tag":"path","path":{".tag":"not_found"}},"error_summary":"path/not_found/"}""")]
+    [InlineData(DriveErrorKind.NotFound, """{"error":{".tag":"path_lookup","path_lookup":{".tag":"not_found"}},"error_summary":"path_lookup/not_found/"}""")]
+    [InlineData(DriveErrorKind.NotFound, """{"error":{".tag":"from_lookup","from_lookup":{".tag":"not_found"}},"error_summary":"from_lookup/not_found/"}""")]
+    [InlineData(DriveErrorKind.InvalidArgument, """{"error":{".tag":"duplicated_or_nested_paths"},"error_summary":"duplicated_or_nested_paths/"}""")]
+    public void RealDropbox409Bodies_CapturedLive_AreClassified(DriveErrorKind expected, string body)
+        => Assert.Equal(expected, DropboxErrorClassifier.Classify(HttpStatusCode.Conflict, body));
+
     [Fact]
     public void ARealDropbox500_CapturedLive_WithAPlainTextBody_IsNetwork()
         // Dropbox answered a malformed no-argument call (empty body with a JSON Content-Type) with this (A3 #4).

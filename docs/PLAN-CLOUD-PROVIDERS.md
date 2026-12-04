@@ -1095,7 +1095,7 @@ Don't carry the old assumption forward.
 | [x] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. **Done 2026-12-04:** L1 passed first time with the fixed port; see Appendix A3 #1–#2. No code change was needed. |
 | [x] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. **Done 2026-12-04:** 28 client tests; AOT publish 0 IL2xxx/IL3xxx; the live checks (read-only: forced refresh, a real 401 then one refresh and one retry, and the no-argument body shapes) passed, see Appendix A3 #4–#5. The tests caught one bug before it shipped (`ReadRetryAfter` threw on a string `retry_after`). |
 | [x] **P11.7** | `DropboxOperations` reads: `ListFolderAsync` (drain `has_more`), `DownloadFileAsync`, `GetStorageUsageAsync`, `GetThumbnailAsync` | `OneDriveOperations` | Request-shape tests (host, path, `Dropbox-API-Arg`) and a pagination test across three pages. **Live:** list the real root and a folder with more than one page (A3 #3: `FileMetadata` shape, `id` format, `client_modified` format, `is_downloadable`), download a file, fetch a thumbnail and storage usage. **Done 2026-12-04:** 44 read-side unit tests; the live checks (`RealDropboxReadTests`, all read-only) passed, see Appendix A3 #6–#7. The tests found one gap before it shipped: a connection that drops mid-download surfaced as a raw `HttpRequestException`, which the batch code does not treat as a per-file failure, so it is now a `Network` `DriveException`. |
-| [ ] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. |
+| [x] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. **Done 2026-12-04:** 51 write-side unit tests and the live check `RealDropboxWriteTests`, which stayed inside `/MyPersonalDrive-test`, used a fresh `run-…` subfolder and trashed it afterwards. AOT publish: 0 IL2xxx/IL3xxx. Vector (c) passed first time. The live run corrected §9.7 (`duplicated_or_nested_paths`) and the plan's case-only-rename assumption is now confirmed; see Appendix A3 #8–#13. |
 | [ ] **P11.9** | `DropboxProvider` facade + `ProviderId.Dropbox` + `ProviderCatalog` + `AppSettings` fields and switch arms | `GoogleDriveProvider`, `CreateGoogleDrive` | `ProviderCatalogTests` gets a "Create_Dropbox returns a working provider" case. Every per-provider `switch` that lists `GoogleDrive` also lists `Dropbox`: grep for them, and check the build has no default-arm fall-through. Known places besides the catalog and `AppSettings`: `GenericCloudDriveProvider.cs` (its placeholder account-label switch) and `SidebarViewModel.cs` (the list of `Is…Authenticated` property names it watches, which refreshes the sign-in dots). In `ProviderCatalog.Available`, list Dropbox right after Google Drive so it sits with the real providers, not below the Nextcloud/S3 placeholders. `ProviderId.Dropbox` is still appended to the enum. |
 | [ ] **P11.10** | `MainWindowViewModel` bindings, `SettingsView.axaml` Dropbox account row and credentials block (Google has both: the account row and the client id/secret block; Dropbox needs only an App key, no secret), strings in every locale, `SidebarViewModelTests` for the new property name | P10's Google card | ViewModel tests for `IsDropboxActive` and the account label. `UiTests` green. **Live:** `run-app`, sign in from Settings, browse, switch providers back and forth (Appendix A2 #4's lesson), `ui-review` in both themes. |
 | [ ] **P11.11** | End-to-end | — | **Live gate L2 (user):** a two-way sync pair on a Dropbox folder that isn't shared with any other pair. Edit, rename and delete on each side. Watch two cycles for a repeating upload (R10). Then run `smoke-test` on Dropbox. Record the result as A3. |
@@ -1671,7 +1671,8 @@ seam unchanged.
 - **Case-only rename isn't supported.** `move_v2`'s own doc: "we do not currently support
   case-only renaming." `RenameItemAsync` detects a case-only change and does two moves,
   `a.txt` → a unique temporary name → `A.txt`. If the second move fails, the first one is undone
-  *(unverified: confirm the single-move refusal and its error tag live)*.
+  Confirmed live (A3 #10): one `move_v2` for a case-only change is refused with 409 `to/conflict/file` and changes
+  nothing, and the two-step works and keeps the node id.
 
 ### 9.4 Content hash (D4) — `DropboxContentHasher`
 
@@ -1779,7 +1780,7 @@ which is meant for humans *(unverified: that Dropbox says not to parse it)*.
 | 409 leaf `not_found` / `not_file` / `not_folder` | `NotFound` |
 | 409 leaf `conflict` (`file`/`folder`/`file_ancestor`), `shared_link_already_exists` is handled before this | `AlreadyExists` |
 | 409 leaf `insufficient_space` (upload) or `insufficient_quota` (move/copy) | `Quota` |
-| 409 leaf `malformed_path`, `disallowed_name`, `cant_move_folder_into_itself`, `too_many_files` | `InvalidArgument` |
+| 409 leaf `malformed_path`, `disallowed_name`, `cant_move_folder_into_itself`, **`duplicated_or_nested_paths`** (what a real move of a folder into itself answers, A3 #9), `too_many_files` | `InvalidArgument` |
 | 409 leaf `incorrect_offset` | handled inside the upload loop (§9.5) and never surfaced |
 | 409 leaf `locked`, `too_many_write_operations` | `Busy` |
 | 429 (`too_many_requests`, `too_many_write_operations`), wait `Retry-After` or body `retry_after` | `RateLimited` |
@@ -2089,6 +2090,39 @@ with every token value redacted.
    `FF D8`). Whether a path in a different case reaches the same folder was not checked, because `/MyPersonalDrive-test` did not
    exist yet; P11.8's live check creates it first and checks that. `get_space_usage` reports a used value and an `individual`
    allocation with a total.
+
+8. **Upload conflicts and the four strategies (P11.8).** Identical content is **never** a conflict: uploading the
+   same bytes again with `add` and no autorename succeeded and wrote nothing, so R10's note holds. With *different*
+   content, `None` gets 409 `path/conflict/file/`, `Skip` (the same request, with that 409 treated as success) leaves
+   the existing file untouched, `Replace` (`overwrite`) replaces the content and keeps the node id, and `KeepBoth`
+   (`autorename`) with different content adds `name (1).ext`, while with identical content it adds nothing. The real
+   upload-conflict body is `{"error":{".tag":"path","reason":{".tag":"conflict","conflict":{".tag":"file"}},"upload_session_id":"…"},"error_summary":"path/conflict/file/",…}`.
+   Its `reason` sits **beside** the `.tag`, not under a nested `path` object as the spec-shaped fixture had it; the
+   classifier collects every `.tag` in the tree, so it was unaffected, and the real body is now pinned in a test.
+9. **Real error bodies (P11.8).** Every body carries `error` and an `error_summary` ending in a slash.
+   Create a folder that exists: `path/conflict/folder/`. List a missing folder: `path/not_found/`. Trash a missing
+   file: `path_lookup/not_found/`. Rename or move a missing file: `from_lookup/not_found/`. All classify as expected.
+   **Moving a folder into itself answers `duplicated_or_nested_paths`, not the spec's `cant_move_folder_into_itself`**,
+   so the classifier now maps both to `InvalidArgument` and §9.7 says so. The bodies are pinned in
+   `DropboxErrorClassifierTests`.
+10. **Case-only rename (P11.8).** One `move_v2` from `case.txt` to `Case.txt` is refused: 409 `to/conflict/file`, and the item
+    keeps its old name. `RenameItemAsync`'s two moves through a temporary name work, the item ends up named
+    `Case.txt`, and its node id is unchanged. A path in a different case reaches the same folder (a lower-case
+    `/mypersonaldrive-test` listed without error).
+11. **Node ids (P11.8, plan B7).** The `id` survives a rename and a move, and a `Replace` upload, so the id is a
+    safe `NodeId`. A copy gets its own id.
+12. **Header escaping works live (P11.8).** A file named `Café ☕ 😀.txt` (an accent, a BMP symbol and a surrogate
+    pair) uploaded through the escaped `Dropbox-API-Arg`, listed under the same name and downloaded back byte for byte.
+13. **Vector (c) and the rest (P11.8).** A deterministic 9 MiB + 123-byte file (byte *i* is `(i*31+7) & 0xFF`),
+    uploaded through an upload session (the first 8 MiB in `start`, the last MiB + 123 bytes in `finish`), came back
+    with `content_hash` `fab198582439e4baf5565806dd49872e8842c7c1d6e6f5de1cd54991d6b7ff49`, equal to the locally
+    computed hash and to the independent Python value (pinned in `DropboxContentHasherTests`). Its `client_modified`
+    round-tripped exactly (`2020-01-02T03:04:05Z`) and its size was right. Sharing: the first
+    `create_shared_link_with_settings` returned a `https://www.dropbox.com/…` url; asking again returns the same
+    link, via the 409 `shared_link_already_exists`, whose body nests the existing link under
+    `error.shared_link_already_exists.metadata` including its `url` (so the `list_shared_links` fallback was not needed,
+    and stays covered by a unit test). Not exercised live: the `incorrect_offset` resume (it can't be provoked on
+    demand, so it is unit-tested only) and a 429 (`too_many_write_operations`).
 
 ## Appendix B — File-by-file change inventory
 

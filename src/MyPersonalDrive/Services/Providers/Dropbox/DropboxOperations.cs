@@ -4,14 +4,22 @@ using MyPersonalDrive.Models;
 namespace MyPersonalDrive.Services.Providers.Dropbox;
 
 /// <summary>
-/// The Dropbox operations, one method per request (docs/PLAN-CLOUD-PROVIDERS.md §9.5, D5). This part is the
-/// read side: listing, download, storage usage and thumbnails. The write side joins it in P11.8, and the class
-/// only declares <see cref="IDriveOperations"/> once it implements all of it. Dropbox is path-addressed, so every
-/// method takes the app's own path and maps its root (<c>/</c>) to the API's empty string through
-/// <see cref="DropboxPathSyntax.ToApiPath"/>, in this one class.
+/// The Dropbox operations, one method per request (docs/PLAN-CLOUD-PROVIDERS.md §9.5, D5): listing, download,
+/// upload (one request up to 8 MiB, an upload session above it), the folder and item operations, share links,
+/// storage usage and thumbnails. Dropbox is path-addressed, so every method takes the app's own path and maps its
+/// root (<c>/</c>) to the API's empty string through <see cref="DropboxPathSyntax.ToApiPath"/>, in this one class.
 /// </summary>
-public sealed class DropboxOperations : IStorageUsageSource, IThumbnailSource
+public sealed class DropboxOperations : IDriveOperations, IStorageUsageSource, IThumbnailSource
 {
+    /// <summary>The largest file sent in one <c>files/upload</c> request. The API allows 150 MiB; this is our choice, so a big file is never held in one request.</summary>
+    public const long SingleShotMaxBytes = 8L * 1024 * 1024;
+
+    /// <summary>The size of one upload-session chunk: a multiple of 4 MiB, the rule for concurrent sessions, and the hash block size.</summary>
+    public const int UploadChunkBytes = 8 * 1024 * 1024;
+
+    /// <summary>How many times an upload session may resume from the offset Dropbox names before giving up (Google's 308 lesson, Appendix A2 #9).</summary>
+    private const int MaxOffsetResumes = 3;
+
     /// <summary>The most entries Dropbox returns per listing call. Tests and the live check pass a smaller page to force paging.</summary>
     public const int MaxListPageSize = 2000;
 
@@ -151,6 +159,343 @@ public sealed class DropboxOperations : IStorageUsageSource, IThumbnailSource
         }
     }
 
+    // ---- uploads ----
+
+    /// <summary>Uploads each file into <paramref name="parentPath"/>. Any failure is thrown; the batch method reports per file.</summary>
+    public async Task UploadFilesAsync(IReadOnlyList<string> localPaths, string parentPath, UploadConflictStrategy strategy = UploadConflictStrategy.None, CancellationToken cancellationToken = default)
+    {
+        foreach (var localPath in localPaths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await UploadOneAsync(localPath, parentPath, strategy, cancellationToken);
+        }
+    }
+
+    private async Task UploadOneAsync(string localPath, string parentPath, UploadConflictStrategy strategy, CancellationToken cancellationToken)
+    {
+        var name = Path.GetFileName(localPath);
+        var info = new FileInfo(localPath);
+        var length = info.Length; // a missing file is a FileNotFoundException here, before any request
+
+        // Conflicts are decided on the server (§9.5): None and Skip both add without renaming and see a 409 on a
+        // clash; Replace overwrites; KeepBoth adds and lets Dropbox rename. Identical content is never a conflict.
+        var commit = new DropboxCommitInfo
+        {
+            Path = DropboxPathSyntax.ToApiPath(_paths.Combine(parentPath, name)),
+            Mode = new DropboxTagged { Tag = strategy == UploadConflictStrategy.Replace ? "overwrite" : "add" },
+            AutoRename = strategy == UploadConflictStrategy.KeepBoth,
+            ClientModified = DropboxApiArg.FormatTimestamp(new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero)),
+        };
+
+        try
+        {
+            if (length <= SingleShotMaxBytes)
+            {
+                await UploadSingleShotAsync(localPath, commit, cancellationToken);
+            }
+            else
+            {
+                await UploadInSessionAsync(localPath, commit, length, cancellationToken);
+            }
+        }
+        catch (DriveException ex) when (ex.Kind == DriveErrorKind.AlreadyExists && strategy == UploadConflictStrategy.Skip)
+        {
+            // Proton's skip succeeds silently; Dropbox's add answers 409 conflict. Turning that back into success keeps
+            // Skip the same from the caller's side (§9.5, the Graph asymmetry of §4.3).
+        }
+    }
+
+    private async Task UploadSingleShotAsync(string localPath, DropboxCommitInfo commit, CancellationToken cancellationToken)
+    {
+        using var response = await _http.SendAsync(
+            $"POST files/upload {Describe(commit.Path)}",
+            () => DropboxHttpClient.CreateContent("files/upload", commit, AppJsonContext.Default.DropboxCommitInfo, new StreamContent(File.OpenRead(localPath))),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// A sequential upload session: <c>start</c> carries the first chunk, <c>append_v2</c> the middle ones and
+    /// <c>finish</c> the last, with the commit. A file over <see cref="SingleShotMaxBytes"/> always has at least two chunks,
+    /// so no request has an empty body. If Dropbox answers <c>incorrect_offset</c> the upload resumes from the offset it
+    /// names, at most <see cref="MaxOffsetResumes"/> times.
+    /// </summary>
+    private async Task UploadInSessionAsync(string localPath, DropboxCommitInfo commit, long total, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(localPath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81920, useAsync: true);
+        var buffer = new byte[UploadChunkBytes];
+        string? sessionId = null;
+        long offset = 0;
+        var resumes = 0;
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var length = (int)Math.Min(UploadChunkBytes, total - offset);
+            stream.Seek(offset, SeekOrigin.Begin);
+            var read = await stream.ReadAtLeastAsync(buffer.AsMemory(0, length), length, throwOnEndOfStream: false, cancellationToken);
+            if (read < length)
+            {
+                throw new IOException($"{Path.GetFileName(localPath)} changed while it was being uploaded.");
+            }
+
+            var isLast = offset + length >= total;
+            try
+            {
+                if (sessionId is null)
+                {
+                    using var started = await _http.SendAsync(
+                        "POST files/upload_session/start",
+                        () => DropboxHttpClient.CreateContent("files/upload_session/start", new DropboxUploadSessionStartArg(), AppJsonContext.Default.DropboxUploadSessionStartArg, new ByteArrayContent(buffer, 0, length)),
+                        cancellationToken);
+                    var reply = JsonSerializer.Deserialize(await started.Content.ReadAsStringAsync(cancellationToken), AppJsonContext.Default.DropboxUploadSessionStartResult);
+                    sessionId = reply is { SessionId.Length: > 0 } ? reply.SessionId : throw EmptyReply("POST files/upload_session/start", (int)started.StatusCode);
+                }
+                else if (isLast)
+                {
+                    var finish = new DropboxUploadSessionFinishArg { Cursor = new DropboxUploadSessionCursor { SessionId = sessionId, Offset = offset }, Commit = commit };
+                    using var finished = await _http.SendAsync(
+                        $"POST files/upload_session/finish {Describe(commit.Path)}",
+                        () => DropboxHttpClient.CreateContent("files/upload_session/finish", finish, AppJsonContext.Default.DropboxUploadSessionFinishArg, new ByteArrayContent(buffer, 0, length)),
+                        cancellationToken);
+                    return;
+                }
+                else
+                {
+                    var append = new DropboxUploadSessionAppendArg { Cursor = new DropboxUploadSessionCursor { SessionId = sessionId, Offset = offset } };
+                    using var appended = await _http.SendAsync(
+                        "POST files/upload_session/append_v2",
+                        () => DropboxHttpClient.CreateContent("files/upload_session/append_v2", append, AppJsonContext.Default.DropboxUploadSessionAppendArg, new ByteArrayContent(buffer, 0, length)),
+                        cancellationToken);
+                }
+
+                offset += length;
+            }
+            catch (DriveException ex) when (sessionId is not null
+                && resumes < MaxOffsetResumes
+                && TryReadCorrectOffset(ex.Stderr, out var correct)
+                && correct >= 0 && correct <= total && correct != offset)
+            {
+                resumes++;
+                offset = correct;
+            }
+        }
+    }
+
+    /// <summary>The <c>correct_offset</c> in an <c>incorrect_offset</c> error body, wherever the union nests it.</summary>
+    internal static bool TryReadCorrectOffset(string errorBody, out long correctOffset)
+    {
+        correctOffset = 0;
+        if (string.IsNullOrWhiteSpace(errorBody))
+        {
+            return false;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(errorBody);
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("error", out var error)
+                && TryFindNumber(error, "correct_offset", out correctOffset);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TryFindNumber(JsonElement element, string name, out long value)
+    {
+        value = 0;
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name == name && property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt64(out value))
+            {
+                return true;
+            }
+
+            if (TryFindNumber(property.Value, name, out value))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // ---- folders and items ----
+
+    public async Task TrashItemAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var arg = new DropboxPathRequest { Path = DropboxPathSyntax.ToApiPath(path) };
+        using var response = await _http.SendAsync(
+            $"POST files/delete_v2 {Describe(arg.Path)}",
+            () => DropboxHttpClient.CreateRpc("files/delete_v2", arg, AppJsonContext.Default.DropboxPathRequest),
+            cancellationToken);
+    }
+
+    public async Task CreateFolderAsync(string parentPath, string name, CancellationToken cancellationToken = default)
+    {
+        var arg = new DropboxCreateFolderRequest { Path = DropboxPathSyntax.ToApiPath(_paths.Combine(parentPath, name)) };
+        using var response = await _http.SendAsync(
+            $"POST files/create_folder_v2 {Describe(arg.Path)}",
+            () => DropboxHttpClient.CreateRpc("files/create_folder_v2", arg, AppJsonContext.Default.DropboxCreateFolderRequest),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// One <c>move_v2</c>. A name that differs only in case is two moves, through a temporary name, because Dropbox
+    /// does not support a case-only rename in one (§9.3); if the second fails the first is undone and the failure is thrown.
+    /// </summary>
+    public async Task RenameItemAsync(string path, string newName, CancellationToken cancellationToken = default)
+    {
+        var currentName = PathName(path);
+        if (string.Equals(currentName, newName, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var parent = ParentOf(path);
+        var target = _paths.Combine(parent, newName);
+        if (!string.Equals(currentName, newName, StringComparison.OrdinalIgnoreCase))
+        {
+            await RelocateAsync("move_v2", path, target, cancellationToken);
+            return;
+        }
+
+        var temporary = _paths.Combine(parent, $"{currentName}.{Guid.NewGuid():N}.renaming");
+        await RelocateAsync("move_v2", path, temporary, cancellationToken);
+        try
+        {
+            await RelocateAsync("move_v2", temporary, target, cancellationToken);
+        }
+        catch
+        {
+            try
+            {
+                await RelocateAsync("move_v2", temporary, path, CancellationToken.None);
+            }
+            catch (DriveException)
+            {
+                // Best effort: the original failure is the one worth reporting.
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>One <c>move_v2</c> per item, to <c>target/name</c>: there is no target id to look up, unlike Graph.</summary>
+    public async Task MoveItemsAsync(IReadOnlyList<string> paths, string targetParentPath, CancellationToken cancellationToken = default)
+    {
+        foreach (var path in paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await RelocateAsync("move_v2", path, _paths.Combine(targetParentPath, PathName(path)), cancellationToken);
+        }
+    }
+
+    /// <summary><c>copy_v2</c> is synchronous (§9.5), so there is nothing to poll.</summary>
+    public Task CopyItemAsync(string sourcePath, string targetParentPath, string? newName = null, CancellationToken cancellationToken = default)
+        => RelocateAsync("copy_v2", sourcePath, _paths.Combine(targetParentPath, newName ?? PathName(sourcePath)), cancellationToken);
+
+    private async Task RelocateAsync(string endpoint, string fromPath, string toPath, CancellationToken cancellationToken)
+    {
+        var arg = new DropboxRelocationRequest { FromPath = DropboxPathSyntax.ToApiPath(fromPath), ToPath = DropboxPathSyntax.ToApiPath(toPath) };
+        using var response = await _http.SendAsync(
+            $"POST files/{endpoint} {Describe(arg.FromPath)} -> {Describe(arg.ToPath)}",
+            () => DropboxHttpClient.CreateRpc($"files/{endpoint}", arg, AppJsonContext.Default.DropboxRelocationRequest),
+            cancellationToken);
+    }
+
+    // ---- share links ----
+
+    /// <summary>
+    /// A shared link for the item. If one already exists Dropbox answers 409 <c>shared_link_already_exists</c>, which carries
+    /// the existing link's metadata; its <c>url</c> is used, or <c>list_shared_links</c> asked when the error has none.
+    /// </summary>
+    public async Task<string> CreateShareLinkAsync(string path, CancellationToken cancellationToken = default)
+    {
+        var arg = new DropboxPathRequest { Path = DropboxPathSyntax.ToApiPath(path) };
+        try
+        {
+            var link = await SendForAsync(
+                $"POST sharing/create_shared_link_with_settings {Describe(arg.Path)}",
+                () => DropboxHttpClient.CreateRpc("sharing/create_shared_link_with_settings", arg, AppJsonContext.Default.DropboxPathRequest),
+                AppJsonContext.Default.DropboxSharedLink,
+                cancellationToken);
+            return link.Url is { Length: > 0 } url ? url : throw EmptyReply("POST sharing/create_shared_link_with_settings", 200);
+        }
+        catch (DriveException ex) when (DropboxErrorClassifier.CollectTags(ex.Stderr).Contains("shared_link_already_exists"))
+        {
+            if (TryReadUrl(ex.Stderr) is { } existing)
+            {
+                return existing;
+            }
+
+            var list = new DropboxListSharedLinksRequest { Path = arg.Path };
+            var links = await SendForAsync(
+                $"POST sharing/list_shared_links {Describe(arg.Path)}",
+                () => DropboxHttpClient.CreateRpc("sharing/list_shared_links", list, AppJsonContext.Default.DropboxListSharedLinksRequest),
+                AppJsonContext.Default.DropboxListSharedLinksResult,
+                cancellationToken);
+            var found = links.Links.FirstOrDefault(l => l.Url.Length > 0)?.Url;
+            if (found is null)
+            {
+                throw;
+            }
+
+            return found;
+        }
+    }
+
+    /// <summary>The first <c>url</c> string under an error body's <c>error</c>, wherever the union nests it.</summary>
+    internal static string? TryReadUrl(string errorBody)
+    {
+        if (string.IsNullOrWhiteSpace(errorBody))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(errorBody);
+            return document.RootElement.ValueKind == JsonValueKind.Object && document.RootElement.TryGetProperty("error", out var error)
+                ? FindString(error, "url")
+                : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string? FindString(JsonElement element, string name)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        foreach (var property in element.EnumerateObject())
+        {
+            if (property.Name == name && property.Value.ValueKind == JsonValueKind.String)
+            {
+                return property.Value.GetString();
+            }
+
+            if (FindString(property.Value, name) is { } found)
+            {
+                return found;
+            }
+        }
+
+        return null;
+    }
+
     private async Task<T> SendForAsync<T>(string label, Func<HttpRequestMessage> requestFactory, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> typeInfo, CancellationToken cancellationToken)
         where T : class
     {
@@ -206,6 +551,14 @@ public sealed class DropboxOperations : IStorageUsageSource, IThumbnailSource
     {
         var trimmed = path.TrimEnd('/');
         return trimmed[(trimmed.LastIndexOf('/') + 1)..];
+    }
+
+    /// <summary>The folder a path is in: <c>/</c> for an item at the root.</summary>
+    private static string ParentOf(string path)
+    {
+        var trimmed = path.TrimEnd('/');
+        var slash = trimmed.LastIndexOf('/');
+        return slash <= 0 ? "/" : trimmed[..slash];
     }
 
     private static string Describe(string apiPath) => apiPath.Length == 0 ? "/" : apiPath;

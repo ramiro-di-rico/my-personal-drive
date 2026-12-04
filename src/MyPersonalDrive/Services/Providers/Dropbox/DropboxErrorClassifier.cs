@@ -65,7 +65,9 @@ public static class DropboxErrorClassifier
             return DriveErrorKind.Busy;
         }
 
-        if (tags.Overlaps(["malformed_path", "disallowed_name", "cant_move_folder_into_itself", "too_many_files"]))
+        // `duplicated_or_nested_paths` is what a real move of a folder into itself answers, not the spec's
+        // `cant_move_folder_into_itself` (Appendix A3 #9); both are kept.
+        if (tags.Overlaps(["malformed_path", "disallowed_name", "cant_move_folder_into_itself", "duplicated_or_nested_paths", "too_many_files"]))
         {
             return DriveErrorKind.InvalidArgument;
         }

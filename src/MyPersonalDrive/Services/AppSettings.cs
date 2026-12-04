@@ -76,6 +76,17 @@ public sealed class AppSettings
 
     public string GoogleDriveAccountLabel { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The Dropbox app's public App key, entered in Settings (docs/PLAN-CLOUD-PROVIDERS.md §9.1). Not a secret: the
+    /// authorization-code + PKCE flow needs no client secret, so there is no secret field beside it.
+    /// </summary>
+    public string DropboxAppKey { get; set; } = string.Empty;
+
+    /// <summary>Cached hint mirroring <see cref="IsAuthenticated"/> for Dropbox: the token itself lives in <c>dropbox-token.json</c>, not here.</summary>
+    public bool IsDropboxAuthenticated { get; set; }
+
+    public string DropboxAccountLabel { get; set; } = string.Empty;
+
     public bool IsNextcloudAuthenticated { get; set; }
 
     public string NextcloudAccountLabel { get; set; } = string.Empty;
@@ -249,6 +260,7 @@ public sealed class AppSettings
     {
         Providers.ProviderId.OneDrive => IsOneDriveAuthenticated,
         Providers.ProviderId.GoogleDrive => IsGoogleDriveAuthenticated,
+        Providers.ProviderId.Dropbox => IsDropboxAuthenticated,
         Providers.ProviderId.Nextcloud => IsNextcloudAuthenticated,
         Providers.ProviderId.S3 => IsS3Authenticated,
         _ => IsAuthenticated
@@ -260,6 +272,7 @@ public sealed class AppSettings
         {
             case Providers.ProviderId.OneDrive: IsOneDriveAuthenticated = value; break;
             case Providers.ProviderId.GoogleDrive: IsGoogleDriveAuthenticated = value; break;
+            case Providers.ProviderId.Dropbox: IsDropboxAuthenticated = value; break;
             case Providers.ProviderId.Nextcloud: IsNextcloudAuthenticated = value; break;
             case Providers.ProviderId.S3: IsS3Authenticated = value; break;
             default: IsAuthenticated = value; break;
@@ -270,6 +283,7 @@ public sealed class AppSettings
     {
         Providers.ProviderId.OneDrive => OneDriveAccountLabel,
         Providers.ProviderId.GoogleDrive => GoogleDriveAccountLabel,
+        Providers.ProviderId.Dropbox => DropboxAccountLabel,
         Providers.ProviderId.Nextcloud => NextcloudAccountLabel,
         Providers.ProviderId.S3 => S3AccountLabel,
         _ => ProtonAccountLabel
@@ -281,6 +295,7 @@ public sealed class AppSettings
         {
             case Providers.ProviderId.OneDrive: OneDriveAccountLabel = label; break;
             case Providers.ProviderId.GoogleDrive: GoogleDriveAccountLabel = label; break;
+            case Providers.ProviderId.Dropbox: DropboxAccountLabel = label; break;
             case Providers.ProviderId.Nextcloud: NextcloudAccountLabel = label; break;
             case Providers.ProviderId.S3: S3AccountLabel = label; break;
             default: ProtonAccountLabel = label; break;

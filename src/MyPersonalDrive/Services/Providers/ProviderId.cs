@@ -9,5 +9,8 @@ public enum ProviderId
     OneDrive,
     GoogleDrive,
     Nextcloud,
-    S3
+    S3,
+
+    /// <summary>Appended last: the active provider is stored by name, so the existing members must not move.</summary>
+    Dropbox
 }

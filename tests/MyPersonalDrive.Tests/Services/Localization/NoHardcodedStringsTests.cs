@@ -63,6 +63,7 @@ public class NoHardcodedStringsTests
         "Proton Drive",   // provider names: proper nouns, and the CLI's own spelling
         "OneDrive",
         "Google Drive",
+        "Dropbox",
         "Nextcloud",
         "Custom S3",
         "·",              // separator glyph

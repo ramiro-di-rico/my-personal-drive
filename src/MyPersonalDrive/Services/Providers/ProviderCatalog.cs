@@ -4,7 +4,7 @@ namespace MyPersonalDrive.Services.Providers;
 
 /// <summary>
 /// The provider catalog registering and resolving cloud drive backends:
-/// Proton Drive, OneDrive, Google Drive, Nextcloud, and Custom S3.
+/// Proton Drive, OneDrive, Google Drive, Dropbox, Nextcloud, and Custom S3.
 /// </summary>
 public sealed class ProviderCatalog : IProviderCatalog
 {
@@ -13,6 +13,7 @@ public sealed class ProviderCatalog : IProviderCatalog
         new ProviderDescriptor(ProviderId.Proton, "Proton Drive"),
         new ProviderDescriptor(ProviderId.OneDrive, "OneDrive"),
         new ProviderDescriptor(ProviderId.GoogleDrive, "Google Drive"),
+        new ProviderDescriptor(ProviderId.Dropbox, "Dropbox"),
         new ProviderDescriptor(ProviderId.Nextcloud, "Nextcloud"),
         new ProviderDescriptor(ProviderId.S3, "Custom S3")
     ];
@@ -23,6 +24,7 @@ public sealed class ProviderCatalog : IProviderCatalog
             ProviderId.Proton => CreateProton(settings),
             ProviderId.OneDrive => CreateOneDrive(settings),
             ProviderId.GoogleDrive => CreateGoogleDrive(settings),
+            ProviderId.Dropbox => CreateDropbox(settings),
             ProviderId.Nextcloud => new GenericCloudDriveProvider(ProviderId.Nextcloud, "Nextcloud"),
             ProviderId.S3 => new GenericCloudDriveProvider(ProviderId.S3, "Custom S3"),
             _ => throw new NotSupportedException($"Provider '{id}' is not available yet.")
@@ -55,5 +57,14 @@ public sealed class ProviderCatalog : IProviderCatalog
         var authenticator = new GoogleDrive.GoogleDriveAuthenticator(appSettings.GoogleDriveClientId, appSettings.GoogleDriveClientSecret, tokenStore);
         var http = new GoogleDrive.GoogleDriveHttpClient(authenticator);
         return new GoogleDrive.GoogleDriveProvider(authenticator, http);
+    }
+
+    private static Dropbox.DropboxProvider CreateDropbox(AppSettingsService settings)
+    {
+        var appSettings = settings.Load();
+        var tokenStore = new Dropbox.DropboxTokenStore(settings.BaseFolder);
+        var authenticator = new Dropbox.DropboxAuthenticator(appSettings.DropboxAppKey, tokenStore);
+        var http = new Dropbox.DropboxHttpClient(authenticator);
+        return new Dropbox.DropboxProvider(authenticator, http);
     }
 }

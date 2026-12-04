@@ -46,6 +46,11 @@ public class ProviderCatalogTests : IDisposable
                 Assert.Equal(ProviderId.GoogleDrive, google.Id);
                 Assert.Equal("Google Drive", google.DisplayName);
             },
+            dropbox =>
+            {
+                Assert.Equal(ProviderId.Dropbox, dropbox.Id);
+                Assert.Equal("Dropbox", dropbox.DisplayName);
+            },
             nextcloud =>
             {
                 Assert.Equal(ProviderId.Nextcloud, nextcloud.Id);
@@ -92,6 +97,31 @@ public class ProviderCatalogTests : IDisposable
 
         Assert.Equal(ProviderId.GoogleDrive, provider.Id);
         Assert.IsType<MyPersonalDrive.Services.Providers.GoogleDrive.GoogleDriveProvider>(provider);
+    }
+
+    [Fact]
+    public void Create_Dropbox_ReturnsAWorkingDropboxProvider_NotTheGenericStub()
+    {
+        var sut = new ProviderCatalog();
+        var settings = new AppSettingsService();
+
+        var provider = sut.Create(ProviderId.Dropbox, settings);
+
+        Assert.Equal(ProviderId.Dropbox, provider.Id);
+        Assert.IsType<MyPersonalDrive.Services.Providers.Dropbox.DropboxProvider>(provider);
+    }
+
+    [Fact]
+    public async Task Create_Dropbox_WithNoAppKeyInSettings_RefusesToSignInBeforeOpeningAnything()
+    {
+        var sut = new ProviderCatalog();
+        var settings = new AppSettingsService();
+
+        var provider = sut.Create(ProviderId.Dropbox, settings);
+
+        // The authenticator got the (empty) key from settings: it stops at once, with its own message, and opens no browser.
+        var ex = await Assert.ThrowsAsync<MyPersonalDrive.Services.Localization.LocalizedInvalidOperationException>(() => provider.Auth.AuthenticateAsync());
+        Assert.Contains("app key", ex.Message);
     }
 
     [Fact]

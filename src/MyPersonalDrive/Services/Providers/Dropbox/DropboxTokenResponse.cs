@@ -6,8 +6,8 @@ namespace MyPersonalDrive.Services.Providers.Dropbox;
 /// The body of a response from <c>https://api.dropboxapi.com/oauth2/token</c>, for both the
 /// authorization-code exchange and a refresh. <see cref="ExpiresIn"/> is seconds from now, converted to
 /// <see cref="StoredDropboxToken.ExpiresAt"/> when it is persisted. A failure reads
-/// <c>{"error":"invalid_grant","error_description":"…"}</c>. The refresh response carries no new refresh
-/// token *(unverified: L1 records it, docs/PLAN-CLOUD-PROVIDERS.md §9.1)*, so <see cref="RefreshToken"/> is nullable.
+/// <c>{"error":"invalid_grant","error_description":"…"}</c>. A refresh response carries no new refresh
+/// token (docs/PLAN-CLOUD-PROVIDERS.md Appendix A3 #2), so <see cref="RefreshToken"/> is nullable.
 /// </summary>
 public sealed class DropboxTokenResponse
 {

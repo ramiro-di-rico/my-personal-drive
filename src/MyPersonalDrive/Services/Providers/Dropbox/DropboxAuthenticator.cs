@@ -21,8 +21,8 @@ namespace MyPersonalDrive.Services.Providers.Dropbox;
 /// <remarks>
 /// The redirect is a fixed loopback port, <see cref="RedirectPort"/> (decision of 2026-12-04, plan R9):
 /// the app console registers <c>http://127.0.0.1:53682/</c> exactly, and a port that is already taken is
-/// a clear <see cref="DriveException"/> instead of a hang. Every request shape here is from Dropbox's
-/// published spec and <b>unverified against a live account</b> until the L1 sign-in records Appendix A3 #1–#2.
+/// a clear <see cref="DriveException"/> instead of a hang. Confirmed against a live account at L1: the sign-in,
+/// the refresh and the account lookup are recorded in docs/PLAN-CLOUD-PROVIDERS.md Appendix A3 #1–#3.
 /// </remarks>
 public sealed class DropboxAuthenticator : IDriveAuthenticator
 {
@@ -230,7 +230,7 @@ public sealed class DropboxAuthenticator : IDriveAuthenticator
             var refreshed = new StoredDropboxToken
             {
                 AccessToken = token.AccessToken,
-                // A refresh response does not carry a new refresh token *(unverified)*; keep the old one.
+                // A refresh response carries no new refresh token (Appendix A3 #2); keep the old one.
                 RefreshToken = token.RefreshToken ?? stored.RefreshToken,
                 ExpiresAt = _timeProvider.GetUtcNow().AddSeconds(token.ExpiresIn),
                 AccountLabel = accountLabel,
@@ -291,7 +291,7 @@ public sealed class DropboxAuthenticator : IDriveAuthenticator
     /// <summary>
     /// The account label is cosmetic (shown in the Settings card), so a failure to fetch it must not fail
     /// sign-in itself. `get_current_account` takes no argument, so it is sent with no body and no
-    /// Content-Type, as Dropbox's own example does *(unverified: L1 records whether that is accepted)*.
+    /// Content-Type, as Dropbox's own example does (confirmed accepted at L1, Appendix A3 #3).
     /// </summary>
     private async Task<string?> TryFetchAccountLabelAsync(string accessToken, CancellationToken cancellationToken)
     {

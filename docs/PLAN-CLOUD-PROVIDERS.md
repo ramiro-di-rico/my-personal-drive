@@ -1092,7 +1092,7 @@ Don't carry the old assumption forward.
 | [x] **P11.2** | `DropboxPathSyntax`, the `/` ↔ `""` root mapping helper | `OneDrivePathSyntax` | Path-syntax tests: case-insensitive comparison, `Combine` at the root and below it, the documented name list. **Done 2026-12-04:** the `/` ↔ `""` mapping is the static `DropboxPathSyntax.ToApiPath` (also drops a trailing slash); the name list is `desktop.ini`, `thumbs.db`, `.ds_store`, `icon\r`, `.dropbox`, `.dropbox.attr`, a trailing space or dot, an empty name and a slash. |
 | [x] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. **Done 2026-12-04:** AOT publish shows 0 IL2xxx/IL3xxx and the same 8 ordinary warnings as before. Deviations from §9, all recorded in §9.2/§9.5/§9.7: the header helper rewrites the app's indented JSON context output compact; `client_modified` is a preformatted string (`DropboxApiArg.FormatTimestamp`); the classifier collects every `.tag` under `error` instead of walking one chain; and `insufficient_quota` also maps to `Quota`. Every fixture body is spec-shaped and unverified until P11.7/P11.8 replace it with a capture. |
 | [x] **P11.4** | `DropboxTokenStore` | `OneDriveTokenStore` | Round-trip test, file mode 0600 asserted. **Done 2026-12-04:** one deliberate improvement over `OneDriveTokenStore`: the file is created owner-only (`UnixCreateMode`) and replaced by a rename, so it is never readable by others, even briefly, and a crash mid-write leaves no half-written token. Tests assert 0600 on a fresh save and when replacing a world-readable file, and that no temporary file remains. |
-| [ ] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. |
+| [x] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. **Done 2026-12-04:** L1 passed first time with the fixed port; see Appendix A3 #1–#2. No code change was needed. |
 | [ ] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. |
 | [ ] **P11.7** | `DropboxOperations` reads: `ListFolderAsync` (drain `has_more`), `DownloadFileAsync`, `GetStorageUsageAsync`, `GetThumbnailAsync` | `OneDriveOperations` | Request-shape tests (host, path, `Dropbox-API-Arg`) and a pagination test across three pages. **Live:** list the real root and a folder with more than one page (A3 #3: `FileMetadata` shape, `id` format, `client_modified` format, `is_downloadable`), download a file, fetch a thumbnail and storage usage. |
 | [ ] **P11.8** | `DropboxOperations` writes: upload (single-shot + session, `incorrect_offset` resume), create folder, rename (with case-only two-step), move, copy, trash, share link | `OneDriveOperations`, `GoogleDriveOperations` | Tests for each of the four conflict strategies, the session offsets for a file over 16 MiB, a case-only rename and its undo-on-failure, and the `shared_link_already_exists` path. AOT check. **Live:** golden vector (c). Upload 9 MiB + 123 bytes and compare the returned `content_hash` with the local one, then pin it as a unit test. `client_modified` must round-trip. Real error bodies are captured for `not_found` and `conflict`, plus a case-only rename. The `id` must stay the same across a rename and a move (B7). Record all of it as A3 #4–#8. |
@@ -1609,12 +1609,12 @@ seam unchanged.
   `token_access_type=offline`, which returns a refresh token. Exchange and refresh at
   `https://api.dropboxapi.com/oauth2/token` (`grant_type=authorization_code`, then
   `refresh_token`). Revoke on sign-out at `/2/auth/token/revoke`.
-  Access tokens are short-lived *(unverified: the lifetime; the code uses `expires_in`, never a
-  constant)*. Refreshing does not return a new refresh token *(unverified)*.
+  Access tokens last about 4 hours (`expires_in` 14400, A3 #2; the code uses `expires_in`, never a
+  constant). Refreshing does not return a new refresh token (A3 #2).
 - **Redirect URI — decided: fixed port (R9).** The OAuth guide does not say whether a `localhost`
   redirect URI may use any port, so the app does not depend on that. It listens on the fixed
   port **53682** and the app console registers `http://127.0.0.1:53682/`, the port rclone also
-  uses for Dropbox. *(unverified: that Dropbox accepts the `127.0.0.1` form; L1 confirms it.)*
+  uses for Dropbox. (Confirmed live at L1: Dropbox accepts the registered `127.0.0.1:53682` form, A3 #1.)
   A taken port is a clear `DriveException`, not a hang.
 - **Access type — a decision for the user.** A Dropbox app is either **App folder** (it sees only
   `/Apps/<app name>/`) or **Full Dropbox**. Syncing a folder the user already has needs Full
@@ -2033,6 +2033,33 @@ yet retried after the alert-visibility fix above). Each stays marked (unverified
 A full sync-pair cycle (upload direction) was separately verified working end-to-end against
 Google Drive during this same session — see the sync-engine side of testing, not this
 REST-API-level appendix.
+
+## Appendix A3 — Verified Dropbox behavior
+
+Live verification for P11, against a real personal Dropbox account and the app registered on 2026-12-04
+(Full Dropbox, the six §9.1 scopes). Items are added as each live gate passes; a finding that contradicts
+§9 is corrected there in the same commit. Account identifiers and the account's email are deliberately not
+recorded here. The shapes below were read from the opt-in `RealDropboxAuthTests`, which logs response keys
+with every token value redacted.
+
+1. **The fixed redirect works, and the authorization-code + PKCE flow works as designed (L1, P11.5).**
+   Registering `http://127.0.0.1:53682/` in the app console and listening on exactly that port was accepted:
+   the browser was redirected back with `code` and `state`, and the code exchange succeeded with only
+   `client_id`, `code_verifier` and `redirect_uri` in the form body, no client secret. This settles R9 for the
+   fixed-port design (§9.1). Whether Dropbox would also accept a different port was not tried, since the
+   decision is to use the fixed one. Token response keys: `access_token`, `token_type` (`bearer`),
+   `expires_in`, `refresh_token` (present because of `token_access_type=offline`), `scope`, `uid`,
+   `account_id`. The granted `scope` also lists `sharing.read`, which the console adds when `sharing.write`
+   is ticked.
+2. **Refresh (L1, P11.5).** `expires_in` was 14400 seconds (4 hours) on both the first token and the
+   refreshed one. A refresh returns **no new refresh token**, only `access_token`, `token_type` and
+   `expires_in`, so keeping the old refresh token (as the authenticator does) is right. A refresh needs
+   only `client_id`, `grant_type` and `refresh_token`.
+3. **`/2/users/get_current_account` with no body and no Content-Type returns 200**, so the argument-less
+   RPC shape `DropboxHttpClient.CreateRpc(endpoint)` sends (no body, no Content-Type) works for that
+   endpoint. The reply carries `account_id`, `account_type`, `country`, `disabled`, `email`,
+   `email_verified`, `is_paired`, `locale`, `name`, `referral_link` and `root_info`. Whether the same holds
+   for `get_space_usage` is checked in P11.6.
 
 ## Appendix B — File-by-file change inventory
 

@@ -1090,7 +1090,7 @@ Don't carry the old assumption forward.
 |---|---|---|---|
 | [x] **P11.1** | `RemoteHashAlgorithm.DropboxContentHash`, `DropboxContentHasher`, `ContentHashers.For` arm | `Sha256ContentHasher`, `QuickXorHasher` | Vectors (a) empty and (b) Dropbox's published one pass, including one file exactly 4 MiB and one at 4 MiB + 1. `SyncReconcilerTests`' algorithm-mismatch case still passes with the new member. **Done 2026-12-04:** vector (b)'s three block digests were transcribed from the published page and their combination re-checked against the published final hash before being pinned. Expected values for 1 byte, 4 MiB − 1, 4 MiB, 4 MiB + 1, 8 MiB and 9 MiB + 123 bytes were computed with Python's `hashlib` over the pattern `(i*31+7) & 0xFF`, so the tests do not just assert that the code agrees with itself. The 9 MiB + 123 value is the local half of live vector (c). |
 | [x] **P11.2** | `DropboxPathSyntax`, the `/` ↔ `""` root mapping helper | `OneDrivePathSyntax` | Path-syntax tests: case-insensitive comparison, `Combine` at the root and below it, the documented name list. **Done 2026-12-04:** the `/` ↔ `""` mapping is the static `DropboxPathSyntax.ToApiPath` (also drops a trailing slash); the name list is `desktop.ini`, `thumbs.db`, `.ds_store`, `icon\r`, `.dropbox`, `.dropbox.attr`, a trailing space or dot, an empty name and a slash. |
-| [ ] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. |
+| [x] **P11.3** | `DropboxRequests.cs` DTOs + `AppJsonContext` entries, the `Dropbox-API-Arg` escaping helper, `DropboxErrorClassifier` | `GraphRequests.cs`, `GoogleDriveErrorClassifier` | Escaping test (non-ASCII, DEL, a surrogate pair). The classifier test covers every row of §9.7, using the error bodies from the spec's unions. AOT check. **Done 2026-12-04:** AOT publish shows 0 IL2xxx/IL3xxx and the same 8 ordinary warnings as before. Deviations from §9, all recorded in §9.2/§9.5/§9.7: the header helper rewrites the app's indented JSON context output compact; `client_modified` is a preformatted string (`DropboxApiArg.FormatTimestamp`); the classifier collects every `.tag` under `error` instead of walking one chain; and `insufficient_quota` also maps to `Quota`. Every fixture body is spec-shaped and unverified until P11.7/P11.8 replace it with a capture. |
 | [ ] **P11.4** | `DropboxTokenStore` | `OneDriveTokenStore` | Round-trip test, file mode 0600 asserted. |
 | [ ] **P11.5** | `DropboxAuthenticator` (PKCE, loopback listener, 5-min timeout, refresh, revoke, `get_current_account`) | `GraphAuthenticator`, `GoogleDriveAuthenticator` | PKCE and refresh unit tests. AOT check. **Live gate L1 (user):** create the Dropbox app (Full Dropbox, the §9.1 scopes, redirect URI `http://127.0.0.1:53682/`), then a real sign-in through `DropboxIntegrationFactAttribute`. R9 is decided (fixed port 53682); this confirms Dropbox accepts the registered `127.0.0.1` URI, and a taken port gives a clear `DriveException`. Record A3 #1–#2: the redirect rule, the token response shape, `expires_in`, and whether refresh returns a new refresh token. |
 | [ ] **P11.6** | `DropboxHttpClient`: two hosts, bearer attach, 401 → refresh → retry once, 429 `Retry-After`, the `Activity` feed | `GraphHttpClient`, `GoogleDriveHttpClient` | Retry-once and back-off tests. AOT check. **Live:** one real RPC call (`get_space_usage`) with a token refreshed through the client. Record whether an empty body is accepted for a no-argument call. |
@@ -1640,7 +1640,11 @@ seam unchanged.
 - **The header has to be HTTP-header safe.** Dropbox requires 0x7F and every non-ASCII character
   in `Dropbox-API-Arg` to be escaped as `\uXXXX`. A file named `Café.txt` sent raw breaks the
   request. One helper serializes the DTO through `AppJsonContext` and escapes everything above
-  0x7E. A unit test pins it with a non-ASCII name and a non-BMP character (surrogate pair).
+  0x7E (`DropboxApiArg.ToHeaderValue`). The app's JSON context writes indented output, so the helper
+  rewrites it compact first: a header can't hold a newline. A unit test pins it with a non-ASCII name
+  and a non-BMP character (surrogate pair). A `client_modified` value is a preformatted string
+  (`DropboxApiArg.FormatTimestamp`: `yyyy-MM-ddTHH:mm:ssZ`, UTC, whole seconds), because a
+  `DateTimeOffset` would be written with an offset.
 - Every call is a `POST`. An RPC call with no arguments (`get_space_usage`) sends the body `null`
   *(unverified: whether an empty body is also accepted)*.
 - **Paths.** The API's root is the empty string `""`, not `"/"`, and every other path starts with
@@ -1762,8 +1766,8 @@ one returns)*.
 ### 9.7 Error mapping (D7) — `DropboxErrorClassifier`
 
 Dropbox's 409 body is structured: `{"error_summary":"path/not_found/..","error":{".tag":"path",
-"path":{".tag":"not_found"}}}`. The classifier walks the **`.tag` chain** (`path` → `not_found`),
-the same idea as reading Graph's `error.code` (§4.7). It never substring-matches `error_summary`,
+"path":{".tag":"not_found"}}}`. The classifier collects every **`.tag`** under `error` (`path`, `not_found`, …),
+the same idea as reading Graph's `error.code` (§4.7). It reads the whole tree rather than one chain because an upload's path error nests its union under `reason`, beside the session id, in an object with no `.tag` of its own. It never substring-matches `error_summary`,
 which is meant for humans *(unverified: that Dropbox says not to parse it)*.
 
 | Signal | `DriveErrorKind` |
@@ -1773,7 +1777,7 @@ which is meant for humans *(unverified: that Dropbox says not to parse it)*.
 | 403, or leaf `no_write_permission` / `access_denied` | `PermissionDenied` |
 | 409 leaf `not_found` / `not_file` / `not_folder` | `NotFound` |
 | 409 leaf `conflict` (`file`/`folder`/`file_ancestor`), `shared_link_already_exists` is handled before this | `AlreadyExists` |
-| 409 leaf `insufficient_space` | `Quota` |
+| 409 leaf `insufficient_space` (upload) or `insufficient_quota` (move/copy) | `Quota` |
 | 409 leaf `malformed_path`, `disallowed_name`, `cant_move_folder_into_itself`, `too_many_files` | `InvalidArgument` |
 | 409 leaf `incorrect_offset` | handled inside the upload loop (§9.5) and never surfaced |
 | 409 leaf `locked`, `too_many_write_operations` | `Busy` |

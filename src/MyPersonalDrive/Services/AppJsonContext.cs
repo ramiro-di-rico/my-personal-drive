@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using MyPersonalDrive.Models;
+using MyPersonalDrive.Services.Providers.Dropbox;
 using MyPersonalDrive.Services.Providers.GoogleDrive;
 using MyPersonalDrive.Services.Providers.OneDrive;
 
@@ -46,6 +47,31 @@ namespace MyPersonalDrive.Services;
 [JsonSerializable(typeof(GoogleDriveCreateFileRequest))]
 [JsonSerializable(typeof(GoogleDriveCopyRequest))]
 [JsonSerializable(typeof(GoogleDrivePermissionRequest))]
+// Dropbox (docs/PLAN-CLOUD-PROVIDERS.md P11).
+[JsonSerializable(typeof(DropboxMetadata))]
+[JsonSerializable(typeof(DropboxSharingInfo))]
+[JsonSerializable(typeof(DropboxListFolderRequest))]
+[JsonSerializable(typeof(DropboxListFolderContinueRequest))]
+[JsonSerializable(typeof(DropboxListFolderResult))]
+[JsonSerializable(typeof(DropboxPathRequest))]
+[JsonSerializable(typeof(DropboxCreateFolderRequest))]
+[JsonSerializable(typeof(DropboxRelocationRequest))]
+[JsonSerializable(typeof(DropboxMetadataResult))]
+[JsonSerializable(typeof(DropboxTagged))]
+[JsonSerializable(typeof(DropboxCommitInfo))]
+[JsonSerializable(typeof(DropboxUploadSessionStartArg))]
+[JsonSerializable(typeof(DropboxUploadSessionStartResult))]
+[JsonSerializable(typeof(DropboxUploadSessionCursor))]
+[JsonSerializable(typeof(DropboxUploadSessionAppendArg))]
+[JsonSerializable(typeof(DropboxUploadSessionFinishArg))]
+[JsonSerializable(typeof(DropboxSharedLink))]
+[JsonSerializable(typeof(DropboxListSharedLinksRequest))]
+[JsonSerializable(typeof(DropboxListSharedLinksResult))]
+[JsonSerializable(typeof(DropboxSpaceUsage))]
+[JsonSerializable(typeof(DropboxSpaceAllocation))]
+[JsonSerializable(typeof(DropboxAccount))]
+[JsonSerializable(typeof(DropboxThumbnailArg))]
+[JsonSerializable(typeof(DropboxPathResource))]
 [JsonSourceGenerationOptions(WriteIndented = true)]
 internal partial class AppJsonContext : JsonSerializerContext
 {

@@ -784,9 +784,11 @@ public static class StringKeys
     public static class Error
     {
         public const string AuthBadRedirect = "error.auth.badredirect";
+        public const string AuthNoAppKey = "error.auth.noappkey";
         public const string AuthNoClientId = "error.auth.noclientid";
         public const string AuthNoRefreshToken = "error.auth.norefreshtoken";
         public const string AuthNoSession = "error.auth.nosession";
+        public const string AuthPortInUse = "error.auth.portinuse";
         public const string AuthRefreshFailed = "error.auth.refreshfailed";
         public const string AuthSignInCancelled = "error.auth.signincancelled";
         public const string AuthSignInFailed = "error.auth.signinfailed";

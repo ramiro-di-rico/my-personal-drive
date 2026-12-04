@@ -417,9 +417,77 @@
           <Grid ColumnDefinitions="32,*,320" ColumnSpacing="14">
             <Path Grid.Column="0" Classes="icon glyph" Data="{StaticResource IconCloud}" />
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-              <TextBlock Classes="label" Text="Nextcloud" />
+              <TextBlock Classes="label" Text="Dropbox" />
               <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"
                          Text="{Binding AvailableProviders[3].AccountSummary}" />
+              <!-- Usage is only known for the account the Explorer is showing (decision D13): text
+                   when a figure was measured, and the meter only when the total was too. -->
+              <StackPanel Spacing="4" IsVisible="{Binding IsDropboxActive}">
+                <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding IsQuotaUsageKnown}"
+                           Text="{Binding QuotaDisplay}"
+                           ToolTip.Tip="{Binding QuotaTooltip}" />
+                <ProgressBar Classes="meter" Width="200" HorizontalAlignment="Left"
+                             Minimum="0" Maximum="1"
+                             Value="{Binding Sidebar.StorageFraction, Mode=OneWay}"
+                             IsVisible="{Binding Sidebar.IsStorageMeterVisible}"
+                             AutomationProperties.Name="{Binding Sidebar.StorageAccessibleName}" />
+              </StackPanel>
+            </StackPanel>
+            <Grid Grid.Column="2" ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+              <!-- Status: a dot AND a word, so the colour is never the only signal. -->
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse Classes="dot" Classes.off="{Binding !IsDropboxAuthenticated}" />
+                <TextBlock Classes="tone-ok" VerticalAlignment="Center"
+                           IsVisible="{Binding IsDropboxAuthenticated}"
+                           Text="{Binding Loc[settingspage.account.connected]}" />
+                <TextBlock Classes="tone-off" VerticalAlignment="Center"
+                           IsVisible="{Binding !IsDropboxAuthenticated}"
+                           Text="{Binding Loc[settingspage.account.notconnected]}" />
+              </StackPanel>
+              <!-- The account actions (Authenticate, Logout, Refresh) act on the ACTIVE provider, so
+                   only its card carries them. Any other card offers a way to make it the active one
+                   (the job the provider tabs used to do); its actions appear once it is. -->
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                          IsVisible="{Binding IsDropboxActive}">
+                <Button Classes="primary" Command="{Binding AuthenticateCommand}"
+                        IsVisible="{Binding !IsAuthenticated}"
+                        ToolTip.Tip="{Binding SignInTooltip}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="{StaticResource IconKey}" />
+                    <TextBlock Text="{Binding Loc[auth.signin]}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <Button Command="{Binding LogoutCommand}"
+                        IsVisible="{Binding IsAuthenticated}"
+                        ToolTip.Tip="{Binding SignOutTooltip}"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding SignOutTooltip}">
+                  <TextBlock Text="{Binding Loc[common.signout]}" VerticalAlignment="Center" />
+                </Button>
+                <Button Classes="icon" Command="{Binding RefreshCommand}"
+                        ToolTip.Tip="{Binding Loc[settings.refresh.tooltip]}"
+                        ToolTip.ShowOnDisabled="True"
+                        AutomationProperties.Name="{Binding Loc[settings.refresh.tooltip]}">
+                  <Path Classes="icon" Data="{StaticResource IconRefresh}" />
+                </Button>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="icon" Command="{Binding SwitchToDropboxCommand}"
+                      IsVisible="{Binding !IsDropboxActive}"
+                      ToolTip.Tip="{Binding Loc[header.provider.tooltip]}"
+                      AutomationProperties.Name="{Binding Loc[header.provider.tooltip]}">
+                <Path Classes="icon" Data="{StaticResource IconChevronRight}" />
+              </Button>
+            </Grid>
+          </Grid>
+        </Border>
+        <Border Classes="scard mid">
+          <Grid ColumnDefinitions="32,*,320" ColumnSpacing="14">
+            <Path Grid.Column="0" Classes="icon glyph" Data="{StaticResource IconCloud}" />
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="label" Text="Nextcloud" />
+              <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"
+                         Text="{Binding AvailableProviders[4].AccountSummary}" />
               <!-- Usage is only known for the account the Explorer is showing (decision D13): text
                    when a figure was measured, and the meter only when the total was too. -->
               <StackPanel Spacing="4" IsVisible="{Binding IsNextcloudActive}">
@@ -487,7 +555,7 @@
             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
               <TextBlock Classes="label" Text="Custom S3" />
               <TextBlock Classes="caption" TextTrimming="CharacterEllipsis"
-                         Text="{Binding AvailableProviders[4].AccountSummary}" />
+                         Text="{Binding AvailableProviders[5].AccountSummary}" />
               <!-- Usage is only known for the account the Explorer is showing (decision D13): text
                    when a figure was measured, and the meter only when the total was too. -->
               <StackPanel Spacing="4" IsVisible="{Binding IsS3Active}">
@@ -696,6 +764,32 @@
                          PasswordChar="*"
                          Text="{Binding GoogleDriveClientSecret, Mode=TwoWay}"
                          AutomationProperties.Name="{Binding Loc[settings.googledrive.clientsecret.label]}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- Dropbox: the note and the App key. PKCE needs no client secret, so there is no second field. -->
+          <StackPanel IsVisible="{Binding IsDropboxActive}">
+            <Border Classes="scard first">
+              <Grid ColumnDefinitions="32,*" ColumnSpacing="14">
+                <Path Grid.Column="0" Classes="icon glyph" Data="{StaticResource IconCloud}" />
+                <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                  <TextBlock Classes="micro" Text="{Binding ActiveProviderDisplayName}" />
+                  <TextBlock Classes="label" TextWrapping="Wrap" Text="{Binding Loc[settings.dropbox.title]}" />
+                  <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding Loc[settings.dropbox.hint]}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Classes="scard last">
+              <Grid ColumnDefinitions="32,*,320" ColumnSpacing="14">
+                <Path Grid.Column="0" Classes="icon glyph" Data="{StaticResource IconKey}" />
+                <TextBlock Grid.Column="1" Classes="label" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Text="{Binding Loc[settings.dropbox.appkey.label]}" />
+                <TextBox Grid.Column="2" Classes="field"
+                         HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                         PlaceholderText="{Binding Loc[settings.dropbox.appkey.placeholder]}"
+                         Text="{Binding DropboxAppKey, Mode=TwoWay}"
+                         AutomationProperties.Name="{Binding Loc[settings.dropbox.appkey.label]}" />
               </Grid>
             </Border>
           </StackPanel>

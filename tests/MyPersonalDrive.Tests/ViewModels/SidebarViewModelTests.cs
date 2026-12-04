@@ -387,6 +387,22 @@ public class SidebarViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Dropbox_IsOneOfTheLocations_WithItsOwnSignInState()
+    {
+        var h = await BuildAsync(configure: s =>
+        {
+            s.IsDropboxAuthenticated = true;
+            s.DropboxAccountLabel = "alice@dropbox.example";
+        });
+
+        var dropbox = Location(h.Shell.Sidebar, ProviderId.Dropbox);
+
+        Assert.Equal("Dropbox", dropbox.Title);
+        Assert.True(dropbox.IsSignedIn);
+        Assert.False(Location(h.Shell.Sidebar, ProviderId.Nextcloud).IsSignedIn); // not Dropbox's flag by mistake
+    }
+
+    [Fact]
     public async Task FailingPairCount_FollowsTheSyncPanel_AndTheLabelIsPlural()
     {
         var h = await BuildAsync();

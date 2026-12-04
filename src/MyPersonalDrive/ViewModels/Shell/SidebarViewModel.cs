@@ -31,6 +31,7 @@ public sealed class SidebarViewModel : ObservableObject
         nameof(MainWindowViewModel.IsProtonAuthenticated),
         nameof(MainWindowViewModel.IsOneDriveAuthenticated),
         nameof(MainWindowViewModel.IsGoogleDriveAuthenticated),
+        nameof(MainWindowViewModel.IsDropboxAuthenticated),
         nameof(MainWindowViewModel.IsNextcloudAuthenticated),
         nameof(MainWindowViewModel.IsS3Authenticated),
     ];

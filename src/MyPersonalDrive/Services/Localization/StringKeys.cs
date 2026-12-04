@@ -560,6 +560,10 @@ public static class StringKeys
     {
         public const string BandwidthLabel = "settings.bandwidth.label";
         public const string ConnectionTitle = "settings.connection.title";
+        public const string DropboxAppKeyLabel = "settings.dropbox.appkey.label";
+        public const string DropboxAppKeyPlaceholder = "settings.dropbox.appkey.placeholder";
+        public const string DropboxHint = "settings.dropbox.hint";
+        public const string DropboxTitle = "settings.dropbox.title";
         public const string GeneralTitle = "settings.general.title";
         public const string GoogleDriveClientIdLabel = "settings.googledrive.clientid.label";
         public const string GoogleDriveClientIdPlaceholder = "settings.googledrive.clientid.placeholder";

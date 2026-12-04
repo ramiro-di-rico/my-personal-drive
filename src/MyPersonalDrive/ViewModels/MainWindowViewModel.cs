@@ -11,6 +11,7 @@ using MyPersonalDrive.Services.Sync;
 using MyPersonalDrive.Services.Transfer;
 using MyPersonalDrive.Services.Providers.Proton;
 using MyPersonalDrive.Services.Providers.OneDrive;
+using MyPersonalDrive.Services.Providers.Dropbox;
 using MyPersonalDrive.Services.Providers.GoogleDrive;
 using MyPersonalDrive.Services.Providers.Generic;
 using MyPersonalDrive.ViewModels.Local;
@@ -73,6 +74,7 @@ public sealed class MainWindowViewModel : ObservableObject
     private string _oneDriveClientId;
     private string _googleDriveClientId;
     private string _googleDriveClientSecret;
+    private string _dropboxAppKey;
     private readonly IPdfMergeService _pdfMerge;
     private string _currentPath;
     private readonly StatusSurface _status;
@@ -236,6 +238,7 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProtonAuthenticated));
         OnPropertyChanged(nameof(IsOneDriveAuthenticated));
         OnPropertyChanged(nameof(IsGoogleDriveAuthenticated));
+        OnPropertyChanged(nameof(IsDropboxAuthenticated));
         OnPropertyChanged(nameof(IsNextcloudAuthenticated));
         OnPropertyChanged(nameof(IsS3Authenticated));
     }
@@ -331,6 +334,8 @@ public sealed class MainWindowViewModel : ObservableObject
 
     public bool IsGoogleDriveActive => _provider.Id == ProviderId.GoogleDrive;
 
+    public bool IsDropboxActive => _provider.Id == ProviderId.Dropbox;
+
     public bool IsNextcloudActive => _provider.Id == ProviderId.Nextcloud;
 
     public bool IsS3Active => _provider.Id == ProviderId.S3;
@@ -349,6 +354,8 @@ public sealed class MainWindowViewModel : ObservableObject
     public bool IsOneDriveAuthenticated => IsProviderAuthenticated(ProviderId.OneDrive);
 
     public bool IsGoogleDriveAuthenticated => IsProviderAuthenticated(ProviderId.GoogleDrive);
+
+    public bool IsDropboxAuthenticated => IsProviderAuthenticated(ProviderId.Dropbox);
 
     public bool IsNextcloudAuthenticated => IsProviderAuthenticated(ProviderId.Nextcloud);
 
@@ -372,6 +379,12 @@ public sealed class MainWindowViewModel : ObservableObject
     public string GoogleDriveAccountLabel
         => _provider is GoogleDriveProvider googleDrive && googleDrive.Auth is GoogleDriveAuthenticator { AccountLabel: { } googleLabel }
             ? googleLabel
+            : Loc.T(StringKeys.Provider.NoSession);
+
+    /// <summary>The signed-in Dropbox account's email, or a "not signed in" placeholder for the card.</summary>
+    public string DropboxAccountLabel
+        => _provider is DropboxProvider dropbox && dropbox.Auth is DropboxAuthenticator { AccountLabel: { } dropboxLabel }
+            ? dropboxLabel
             : Loc.T(StringKeys.Provider.NoSession);
 
     public MainWindowViewModel(
@@ -469,6 +482,7 @@ public sealed class MainWindowViewModel : ObservableObject
         _oneDriveClientId = appSettings.OneDriveClientId;
         _googleDriveClientId = appSettings.GoogleDriveClientId;
         _googleDriveClientSecret = appSettings.GoogleDriveClientSecret;
+        _dropboxAppKey = appSettings.DropboxAppKey;
         // Which AppSettings field backs this VM's single IsAuthenticated flag depends on which
         // provider is active — the two providers have entirely different connection cards (CLI
         // path + version vs. sign-in/out), so there is one bool per provider in AppSettings but
@@ -528,6 +542,7 @@ public sealed class MainWindowViewModel : ObservableObject
         SwitchToProtonCommand = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.Proton), () => !IsLoading && !IsProtonActive, HandleUnexpectedError);
         SwitchToOneDriveCommand = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.OneDrive), () => !IsLoading && !IsOneDriveActive, HandleUnexpectedError);
         SwitchToGoogleDriveCommand = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.GoogleDrive), () => !IsLoading && !IsGoogleDriveActive, HandleUnexpectedError);
+        SwitchToDropboxCommand = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.Dropbox), () => !IsLoading && !IsDropboxActive, HandleUnexpectedError);
         SwitchToNextcloudCommand = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.Nextcloud), () => !IsLoading && !IsNextcloudActive, HandleUnexpectedError);
         SwitchToS3Command = new AsyncCommand(() => SwitchBrowserAccountAsync(ProviderId.S3), () => !IsLoading && !IsS3Active, HandleUnexpectedError);
         ViewSelectedFileCommand = new AsyncCommand(ViewSelectedFileAsync, CanViewSelectedFile, HandleUnexpectedError);
@@ -705,6 +720,8 @@ public sealed class MainWindowViewModel : ObservableObject
     public AsyncCommand SwitchToOneDriveCommand { get; }
 
     public AsyncCommand SwitchToGoogleDriveCommand { get; }
+
+    public AsyncCommand SwitchToDropboxCommand { get; }
 
     public AsyncCommand SwitchToNextcloudCommand { get; }
 
@@ -1233,6 +1250,20 @@ public sealed class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>The Dropbox app's public App key (docs/PLAN-CLOUD-PROVIDERS.md §9.1): not a secret, and there is no secret beside it.</summary>
+    public string DropboxAppKey
+    {
+        get => _dropboxAppKey;
+        set
+        {
+            if (SetProperty(ref _dropboxAppKey, value))
+            {
+                _settings.Update(settings => settings.DropboxAppKey = value);
+                RaiseCommandStates();
+            }
+        }
+    }
+
     public string RootPath => _rootPath;
 
     public string CurrentPath
@@ -1687,6 +1718,7 @@ public sealed class MainWindowViewModel : ObservableObject
     {
         ProviderId.OneDrive => !string.IsNullOrWhiteSpace(OneDriveClientId),
         ProviderId.GoogleDrive => !string.IsNullOrWhiteSpace(GoogleDriveClientId),
+        ProviderId.Dropbox => !string.IsNullOrWhiteSpace(DropboxAppKey),
         ProviderId.Proton => !string.IsNullOrWhiteSpace(CliPath),
         _ => true,
     };
@@ -1822,6 +1854,7 @@ public sealed class MainWindowViewModel : ObservableObject
                 {
                     OneDriveProvider { Auth: GraphAuthenticator { AccountLabel: { } oneDriveLabel } } => oneDriveLabel,
                     GoogleDriveProvider { Auth: GoogleDriveAuthenticator { AccountLabel: { } googleDriveLabel } } => googleDriveLabel,
+                    DropboxProvider { Auth: DropboxAuthenticator { AccountLabel: { } dropboxLabel } } => dropboxLabel,
                     GenericCloudDriveProvider { AccountIdentity: { } identity } => identity,
                     _ => null
                 };
@@ -1837,6 +1870,7 @@ public sealed class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(SelectedProviderIndex));
             OnPropertyChanged(nameof(OneDriveAccountLabel));
             OnPropertyChanged(nameof(GoogleDriveAccountLabel));
+            OnPropertyChanged(nameof(DropboxAccountLabel));
             await GoToRootAsync();
         }
         catch (InvalidOperationException ex)
@@ -1871,6 +1905,7 @@ public sealed class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(SelectedProviderIndex));
             OnPropertyChanged(nameof(OneDriveAccountLabel));
             OnPropertyChanged(nameof(GoogleDriveAccountLabel));
+            OnPropertyChanged(nameof(DropboxAccountLabel));
             ResetBrowserState();
             SetStatus(StringKeys.Status.AuthSignedOut, _provider.DisplayName);
         }
@@ -2009,11 +2044,13 @@ public sealed class MainWindowViewModel : ObservableObject
         OnPropertyChanged(nameof(IsProtonActive));
         OnPropertyChanged(nameof(IsOneDriveActive));
         OnPropertyChanged(nameof(IsGoogleDriveActive));
+        OnPropertyChanged(nameof(IsDropboxActive));
         OnPropertyChanged(nameof(IsNextcloudActive));
         OnPropertyChanged(nameof(IsS3Active));
         OnPropertyChanged(nameof(HasDiagnostics));
         OnPropertyChanged(nameof(OneDriveAccountLabel));
         OnPropertyChanged(nameof(GoogleDriveAccountLabel));
+        OnPropertyChanged(nameof(DropboxAccountLabel));
         OnPropertyChanged(nameof(RootPath));
         RaiseCommandStates();
 
@@ -4351,6 +4388,7 @@ public sealed class MainWindowViewModel : ObservableObject
         SwitchToProtonCommand.RaiseCanExecuteChanged();
         SwitchToOneDriveCommand.RaiseCanExecuteChanged();
         SwitchToGoogleDriveCommand.RaiseCanExecuteChanged();
+        SwitchToDropboxCommand.RaiseCanExecuteChanged();
         SwitchToNextcloudCommand.RaiseCanExecuteChanged();
         SwitchToS3Command.RaiseCanExecuteChanged();
     }

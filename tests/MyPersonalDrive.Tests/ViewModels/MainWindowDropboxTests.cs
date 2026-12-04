@@ -240,3 +240,69 @@ public class MainWindowDropboxTests : IDisposable
         Assert.True(sut.IsDropboxActive);
     }
 }
+
+/// <summary>The listing's sync badges compare a row's remote hash with the baseline's, so the row must be tagged with the algorithm its own provider reports.</summary>
+[Collection(AppDataCollection.Name)]
+public class MainWindowListingFingerprintTests : IDisposable
+{
+    private readonly string _tempAppData = Directory.CreateTempSubdirectory("MyPersonalDrive.Tests.Fingerprint").FullName;
+    private readonly string? _originalAppData;
+
+    public MainWindowListingFingerprintTests()
+    {
+        _originalAppData = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _tempAppData);
+    }
+
+    public void Dispose()
+    {
+        Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", _originalAppData);
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            Directory.Delete(_tempAppData, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static readonly DriveItem WithHash = new("/a.txt", "a.txt", IsFolder: false, Size: 10, ContentHash: "abc");
+
+    [Theory]
+    [InlineData(RemoteHashAlgorithm.Sha1)]
+    [InlineData(RemoteHashAlgorithm.Sha256)]
+    [InlineData(RemoteHashAlgorithm.QuickXor)]
+    [InlineData(RemoteHashAlgorithm.DropboxContentHash)]
+    public void ARowIsTaggedWithTheAlgorithmItsProviderReports(RemoteHashAlgorithm algorithm)
+        => Assert.Equal(algorithm, MainWindowViewModel.FingerprintOf(WithHash, "a.txt", algorithm).HashAlgorithm);
+
+    [Fact]
+    public void ARowWithNoHash_HasNoAlgorithmTag()
+        => Assert.Null(MainWindowViewModel.FingerprintOf(new DriveItem("/Folder", "Folder", IsFolder: true), "Folder", RemoteHashAlgorithm.DropboxContentHash).HashAlgorithm);
+
+    [Fact]
+    public async Task ADropboxListing_SeesAChangedFile_BecauseTheRowCarriesDropboxsAlgorithm()
+    {
+        var store = new SyncStateStore(Path.Combine(_tempAppData, "sync.db"));
+        var pair = await store.CreatePairAsync("/Docs", "/home/user/Docs", SyncDirection.TwoWay, ConflictPolicy.KeepBoth);
+        var at = new DateTimeOffset(2026, 12, 4, 10, 0, 0, TimeSpan.Zero);
+        await store.UpsertBaselineAsync(pair.Id, new SyncBaselineEntry("a.txt", false,
+            new NodeFingerprint("a.txt", false, 100, at, null, "dropbox-hash", RemoteHashAlgorithm.DropboxContentHash),
+            new NodeFingerprint("a.txt", false, 100, at, null, "dropbox-hash", RemoteHashAlgorithm.DropboxContentHash)), at);
+        var lookup = await new SyncStatusService(store, "Dropbox").LookupRemoteAsync("/Docs");
+        var unchanged = new DriveItem("/Docs/a.txt", "a.txt", false, 100, at, ContentHash: "dropbox-hash");
+        var changed = new DriveItem("/Docs/a.txt", "a.txt", false, 100, at, ContentHash: "another-hash");
+
+        var withTheRightTag = MainWindowViewModel.ComputeRemoteStatuses(lookup!, [unchanged, changed], RemoteHashAlgorithm.DropboxContentHash);
+
+        Assert.Equal(SyncNodeStatus.Synced, withTheRightTag[0].Status);
+        Assert.Equal(SyncNodeStatus.OutOfDate, withTheRightTag[1].Status);
+
+        // Why the tag has to be the provider's own: tagged SHA-1 (the old behaviour for every provider), the comparer sees two
+        // different algorithms, skips the hash, and falls back to size and time. A file whose content changed but whose size
+        // and time did not then reads as synced.
+        var withTheOldTag = MainWindowViewModel.ComputeRemoteStatuses(lookup!, [unchanged, changed], RemoteHashAlgorithm.Sha1);
+        Assert.Equal(SyncNodeStatus.Synced, withTheOldTag[1].Status);
+    }
+}

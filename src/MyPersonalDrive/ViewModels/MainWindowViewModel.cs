@@ -3888,7 +3888,7 @@ public sealed class MainWindowViewModel : ObservableObject
         }
 
         var context = lookup.Index.Pair.RemotePath;
-        var statuses = ComputeRemoteStatuses(lookup, rows.Select(row => row.Item).ToList());
+        var statuses = ComputeRemoteStatuses(lookup, rows.Select(row => row.Item).ToList(), _provider.Capabilities.RemoteHash);
 
         // Posted, not awaited, for the same reason AnnotateFolderSizesAsync posts: nothing waits
         // on this, and awaiting a dispatcher hop would hang wherever no dispatcher loop runs.
@@ -3930,7 +3930,8 @@ public sealed class MainWindowViewModel : ObservableObject
     /// </summary>
     internal static IReadOnlyList<(DriveItem Item, SyncNodeStatus Status)> ComputeRemoteStatuses(
         SyncStatusLookup lookup,
-        IReadOnlyList<DriveItem> items)
+        IReadOnlyList<DriveItem> items,
+        RemoteHashAlgorithm remoteHash = RemoteHashAlgorithm.Sha1)
     {
         var index = lookup.Index;
         var statuses = new List<(DriveItem, SyncNodeStatus)>(items.Count);
@@ -3939,19 +3940,19 @@ public sealed class MainWindowViewModel : ObservableObject
             var relative = lookup.RelativePath.Length == 0 ? item.Name : $"{lookup.RelativePath}/{item.Name}";
             statuses.Add((item, item.IsFolder
                 ? index.StatusForFolder(relative, [], SyncSide.Remote)
-                : index.StatusForFile(relative, FingerprintOf(item, relative), SyncSide.Remote)));
+                : index.StatusForFile(relative, FingerprintOf(item, relative, remoteHash), SyncSide.Remote)));
         }
 
         return statuses;
     }
 
     /// <summary>
-    /// The listing row as the engine's own vocabulary sees it. The remote hash is SHA-1 for every
-    /// provider that reports one today (docs/PLAN-CLOUD-PROVIDERS.md P6); tagging it lets
-    /// <c>NodeFingerprintComparer</c> apply P3's algorithm guard rather than comparing two digests
-    /// that were never comparable.
+    /// The listing row as the engine's own vocabulary sees it. The remote hash is tagged with the active provider's own
+    /// algorithm (<see cref="ProviderCapabilities.RemoteHash"/>), so <c>NodeFingerprintComparer</c> applies P3's algorithm guard
+    /// to what was actually reported rather than comparing digests that were never comparable. It used to say SHA-1 for every
+    /// provider, which was only true of Proton, and gave Google Drive, OneDrive and Dropbox rows the wrong tag.
     /// </summary>
-    private static NodeFingerprint FingerprintOf(DriveItem item, string relativePath)
+    internal static NodeFingerprint FingerprintOf(DriveItem item, string relativePath, RemoteHashAlgorithm remoteHash)
         => new(
             relativePath,
             item.IsFolder,
@@ -3959,7 +3960,7 @@ public sealed class MainWindowViewModel : ObservableObject
             item.ModifiedAt,
             item.NodeId,
             item.ContentHash,
-            item.ContentHash is null ? null : RemoteHashAlgorithm.Sha1);
+            item.ContentHash is null ? null : remoteHash);
 
     /// <summary>
     /// Fills in <see cref="DriveNodeViewModel.DeepSizeText"/> for the folders on screen that someone

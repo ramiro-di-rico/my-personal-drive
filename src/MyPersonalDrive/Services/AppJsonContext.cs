@@ -48,6 +48,7 @@ namespace MyPersonalDrive.Services;
 [JsonSerializable(typeof(GoogleDriveCopyRequest))]
 [JsonSerializable(typeof(GoogleDrivePermissionRequest))]
 // Dropbox (docs/PLAN-CLOUD-PROVIDERS.md P11).
+[JsonSerializable(typeof(StoredDropboxToken))]
 [JsonSerializable(typeof(DropboxMetadata))]
 [JsonSerializable(typeof(DropboxSharingInfo))]
 [JsonSerializable(typeof(DropboxListFolderRequest))]

@@ -55,11 +55,20 @@
 - [ ] **B3.1** — `FakeCliExecutor.Calls` is a bare `List<T>` read while a fire-and-forget refresh
       may still be appending to it. Seen three times in about twenty runs during
       [PLAN-UX-ROUND-3.md](PLAN-UX-ROUND-3.md) and round 4, never captured by name; see §5.
-- [ ] **Round 4's open items** live in [PLAN-UX-ROUND-4.md](PLAN-UX-ROUND-4.md), not here: Y2 (the
-      quota total is a constant), Y3 (a recovery button on warnings with no remedy), Y4 (the
-      keyboard map is unverified), Y6's viewer-zoom half (a slider that writes settings.json on
-      every tick) and Y7's `CliVersion`/`CliUpdateStatus` half (localized text stored once, plus two
-      comparisons against a rendered display string).
+- [x] **Round 4's open items** — closed. Y2 and Y3 (Round 5's W1 and W2) were fixed after those
+      plans were last updated, without their checkboxes being ticked: the quota gauge comes from
+      `IStorageUsageSource` and never shows a per-provider constant (`MainWindowViewModel.QuotaDisplay`),
+      and the recovery button needs a known remedy (`StatusSurface.HasAction`/`HasRemedy`). Y4, Y6
+      and Y7 were done in Round 4 itself. The one gap left, Shift+F10, is B7.1.
+- [ ] **B7 — Carried over from archived plans** (2026-12-04). The finished plans moved to
+      `docs/archive/`, and what each still had open moved here. See §13.
+  - [ ] **B7.1** — Shift+F10 opening the context menu is still untested (Round 4 Y4, Round 5 W3).
+  - [ ] **B7.2** — *Optional.* What is left of `MainWindowViewModel` (Round 5 W6).
+  - [ ] **B7.3** — Round 6's Wave 4 verification (Q1–Q5) was never ticked.
+  - [ ] **B7.4** — Round 6's follow-ups: B-X1 to B-X9 and C11b.
+  - [ ] **B7.5** — Round 6's dead view-model members and 11 unused string keys.
+  - [ ] **B7.6** — Thumbnails T6: live verification of both thumbnail endpoints.
+  - [ ] **B7.7** — Cloud transfer T5: the headless runner.
 
 ---
 
@@ -923,3 +932,68 @@ change observable behavior and deserve a manual pass against a real drive.
 - [ ] `DriveItem.ModifiedAt` is a `DateTimeOffset?`.
 - [ ] A crash log and an app log exist and are written to under normal operation.
 - [ ] `ARCHITECTURE.md §9` is rewritten to reflect what actually remains.
+
+## 13. Batch B7 — Carried over from archived plans
+
+On 2026-12-04 the finished plans moved to `docs/archive/`. They are still the record of why the
+code is the way it is, and code comments still cite them by section. This section holds only what
+they still had open, so nothing unfinished stays filed under a finished plan. Each item links to
+where it was found. The details stay there and are not copied here.
+
+### B7.1 — Shift+F10 is an untested claim
+
+Found in [PLAN-UX-ROUND-4.md](PLAN-UX-ROUND-4.md) §4 (Y4), carried as
+[PLAN-UX-ROUND-5.md](PLAN-UX-ROUND-5.md) W3. `KeyboardTests` presses eight gestures against the
+real window. Shift+F10, which should open the context menu, is not one of them: the check was
+written and then removed, and the comment in `KeyboardTests.cs` explains why. Blocked in practice
+by B6.7, because `KeyboardTests` is the flaky test that closes the UI test project to new cases.
+
+### B7.2 — *Optional:* what is left of `MainWindowViewModel`
+
+[PLAN-UX-ROUND-5.md](PLAN-UX-ROUND-5.md) §6 (W6) makes the case for and against continuing the
+split. It counted 3394 lines. The class has 4659 today: Round 6 and the provider work since then
+grew it again. The transfer and settings clusters are still the self-contained candidates W6 named.
+
+### B7.3 — Round 6's Wave 4 verification
+
+[PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md) shipped Waves 0–3, and the Workspace shell is on `main`.
+Wave 4 (Q1 tests, Q2 captures and contrast, Q3 AOT, Q4 smoke by the user, Q5 PR) was never ticked.
+The acceptance criteria are in the external pack's `07-QA-ACCEPTANCE.md`. Part of this may have
+happened without being recorded. Run Q2 and Q4 again, rather than assuming they passed.
+
+### B7.4 — Round 6's follow-ups
+
+From [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md), "Follow-ups still open". They are listed as recorded
+on 2026-11-30 and not re-checked against the code since:
+
+- Out of Option B by design: **B-X1** "This computer" as a full location, **B-X2** the inspector's
+  Activity tab (needs per-item history), **B-X3** a density setting, **B-X4** a bundled monospace font.
+- Found while building it: **B-X5** `StatusSeverity`, **B-X6** `TransferQueue` strings don't
+  follow a language change, **B-X7** the idle sync `LastStatus` glyph, **B-X8** emoji in the
+  remote-browser strings, **B-X9** the SyncFailures dialog's "Apply to all" `ComboBox` starts
+  empty, and **C11b** the local pane's header is cramped below about 440 px.
+
+### B7.5 — Dead view-model members and unused string keys
+
+From [PLAN-UX-ROUND-6.md](PLAN-UX-ROUND-6.md). Several view-model members were used only by the
+views Round 6 deleted. Eleven `StringKeys` constants and their locale entries were already unused
+before Round 6. The exact lists are in that plan. Check each one is unused before deleting it.
+`BrowserHeaderTitle`/`BrowserHeaderSubtitle` are still read by `MainWindowLanguageTests`, so
+those tests go with them.
+
+### B7.6 — Thumbnails: live verification (T6)
+
+[PLAN-THUMBNAILS.md](PLAN-THUMBNAILS.md) T6. OneDrive's `thumbnails/0/large/content` and Google's
+`thumbnailLink` at `=s512` were built from the public docs only. Neither has been called against a
+real account. Its Appendix A lists what to confirm.
+
+### B7.7 — Cloud transfer: the headless runner (T5)
+
+[PLAN-CLOUD-TRANSFER.md](PLAN-CLOUD-TRANSFER.md) §6. Splits `Services/` and `Models/` into a
+`MyPersonalDrive.Core` library and adds a console host that runs `RelayPair`s as a systemd
+service. Not started, and it depends on T3. T4 (a streaming relay) was ruled out by measurement
+and is not carried over.
+
+**Not carried over, and why.** Round 5's W1 and W2 are fixed (see the Status block). W4 is B3.1
+under its own name. W5, three screenshots of the old shell, is obsolete because Round 6 deleted
+that shell.

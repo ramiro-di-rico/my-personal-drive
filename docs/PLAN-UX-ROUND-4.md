@@ -32,14 +32,17 @@
       folder, so double-clicking a text file, an image or a PDF only selected it. Fixed, and the
       preview rule moved into `Services/PreviewPolicy` because two callers now need it —
       see [§1](#1-y1--opening-a-file-did-nothing).
-- [ ] **Y2 — The quota gauge asserts a total nobody measured.** `— / 500 GB` for Proton, `1 TB` for
+- [x] **Y2 — The quota gauge asserts a total nobody measured.** `— / 500 GB` for Proton, `1 TB` for
       OneDrive, `15 GB` for Google Drive: hardcoded constants, rendered as though they were the
       account's. Round 2's U3 fixed exactly this defect on the *used* half of the same string —
       see [§2](#2-y2--the-quota-gauge-asserts-a-total-nobody-measured).
-- [ ] **Y3 — The recovery button is offered for every warning.** `HasStatusAction => _isWarning`,
+- [x] **Y3 — The recovery button is offered for every warning.** `HasStatusAction => _isWarning`,
       so a refusal the user cannot act on ("not moving X over the existing file") gets a Retry
       button. U1's own plan said the action appears "when `IsWarning` is set by a failure that has a
       known remedy" — see [§3](#3-y3--the-recovery-button-is-offered-for-every-warning).
+      *Y2 and Y3 were fixed after this round but never ticked here. The gauge reads
+      `IStorageUsageSource`, and the button needs `StatusSurface.HasRemedy`
+      ([PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) Status, 2026-12-04).*
 - [x] **Y4 — The keyboard map is verified now, and one of X5's claims was wrong.** Eight gestures
       are pressed against the real window in the headless harness: Ctrl+A in list *and* icons mode,
       F2 with one row and with several, Delete, Escape, Ctrl+F, Ctrl+Shift+N. Delete on a lone file

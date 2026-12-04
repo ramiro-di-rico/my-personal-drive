@@ -12,12 +12,16 @@
 
 ## Status
 
-> **Nothing here is implemented.** Six items: two are UX defects with a known fix, one is a test
+> **2026-12-04:** W1 and W2 were fixed after this was written. W3 and W6 moved to
+> [PLAN-TECH-DEBT.md](PLAN-TECH-DEBT.md) B7.1/B7.2. W4 is B3.1 there. W5 is obsolete, since Round 6
+> replaced the shell it wanted pictures of.
+>
+> **As written:** nothing here is implemented. Six items: two are UX defects with a known fix, one is a test
 > gap, one is a flake, one is a set of pictures nobody has taken, and one is the rest of a refactor
 > that is at a sensible stopping point.
 
-- [ ] **W1 — The quota gauge asserts a total nobody measured.** Round 4's Y2, unchanged.
-- [ ] **W2 — The recovery button is offered for every warning.** Round 4's Y3, unchanged, with the
+- [x] **W1 — The quota gauge asserts a total nobody measured.** Round 4's Y2, unchanged.
+- [x] **W2 — The recovery button is offered for every warning.** Round 4's Y3, unchanged, with the
       seam it needs (`StatusSurface.HasRemedy`) already built.
 - [ ] **W3 — `Shift+F10` is still an untested claim.** Round 4's Y4 gap.
 - [ ] **W4 — The `FakeCliExecutor.Calls` race.** PLAN-TECH-DEBT B3.1, still uncaptured by name.

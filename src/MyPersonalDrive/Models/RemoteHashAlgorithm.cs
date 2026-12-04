@@ -11,5 +11,12 @@ public enum RemoteHashAlgorithm
     None,
     Sha1,
     Sha256,
-    QuickXor
+    QuickXor,
+
+    /// <summary>
+    /// Dropbox's <c>content_hash</c>: SHA-256 over the concatenated SHA-256 digests of 4 MiB blocks
+    /// (docs/PLAN-CLOUD-PROVIDERS.md §9.4). Not plain SHA-256 for any file over 4 MiB. Appended last:
+    /// <c>SyncStateStore</c> persists these by name, so the existing members must not move.
+    /// </summary>
+    DropboxContentHash
 }

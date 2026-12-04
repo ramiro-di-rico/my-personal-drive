@@ -18,6 +18,7 @@ public static class ContentHashers
         RemoteHashAlgorithm.Sha1 => new Sha1ContentHasher(),
         RemoteHashAlgorithm.Sha256 => new Sha256ContentHasher(),
         RemoteHashAlgorithm.QuickXor => new QuickXorHasher(),
+        RemoteHashAlgorithm.DropboxContentHash => new DropboxContentHasher(),
         _ => null,
     };
 }
